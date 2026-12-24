@@ -77,7 +77,11 @@ def epochs_from_segment(segment, window_size=5.0):
     random_id = int(random.randrange(2147483647))  # In Python2 sys.maxint = 2147483647, in Python3 it doesn't exist
     events = make_fixed_length_events(raw, random_id, window_duration=window_size)
     # AR(2021-04-17): Adding extra arg baseline=(0, 0)). Python2.7 used to use: add_eeg_ref=False
-    epochs = mne.Epochs(raw, events, event_id=random_id, tmin=0, tmax=window_size, baseline=(0, 0))
+    # tmax is included in the epoch, so stop one sample early. Otherwise the last window runs past the end of the
+    # segment and is dropped.
+    samples_per_window = int(np.floor(sample_rate * window_size))
+    epochs = mne.Epochs(raw, events, event_id=random_id, tmin=0, tmax=(samples_per_window - 1) / sample_rate,
+                        baseline=(0, 0))
 
     return epochs
 
