@@ -5,7 +5,7 @@ import numpy as np
 import logging
 
 from scipy import signal
-from scipy.signal import resample, hann, filtfilt, iirfilter, lfilter, butter
+from scipy.signal import resample, filtfilt, iirfilter, lfilter, butter
 
 from sklearn import preprocessing
 
@@ -240,7 +240,7 @@ class ResampleHanning:
 
     def apply(self, data):
         axis = data.ndim - 1
-        out = resample(data, self.f, axis=axis, window=hann(M=data.shape[axis]))
+        out = resample(data, self.f, axis=axis, window=signal.windows.hann(M=data.shape[axis]))
         return out
 
 
@@ -568,7 +568,7 @@ class TimeCorrelation:
         # So that correlation matrix calculation doesn't crash
 
         for ch in data:
-            if np.alltrue(ch == 0.0):
+            if np.all(ch == 0.0):
                 ch[-1] += 0.00001
 
         data1 = data
