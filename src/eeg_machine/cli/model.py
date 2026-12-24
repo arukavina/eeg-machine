@@ -84,7 +84,7 @@ def get_cli_args():
                               " to use. The folder must have the string "
                               "'wavelet' in it for the wavelet features and "
                               "the string 'corr' in it for cross correlation"
-                              " features."),
+                              " features or the string 'hills' for hills features."),
                         choices=["wavelets",
                                  "cross-correlations",
                                  "xcorr",
@@ -157,7 +157,7 @@ def get_cli_args():
     parser.add_argument("--submission-file",
                         help="""If this argument is supplied, a score file
                         with the scores for the the test segments will be produced""",
-                        dest='submission_file')
+                        dest='scores_file')
     parser.add_argument("--frame-length",
                         help="The size in windows each frame (feature vector) should be.",
                         dest='frame_length', default=12, type=int)

@@ -7,8 +7,12 @@ import logging
 import numpy as np
 import pandas as pd
 
-import sklearn
-from sklearn import model_selection
+import sklearn.ensemble
+import sklearn.linear_model
+import sklearn.metrics
+import sklearn.neighbors
+import sklearn.svm
+from scipy.special import expit
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
 # Own modules
@@ -58,16 +62,17 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
     min_c = sklearn.svm.l1_min_c(training_data_x, training_data_y, loss='log')
 
     if method == 'logistic':
-        clf = sklearn.linear_model.LogisticRegression(C=1, random_state=random_state)
-        param_grid = {'C': np.linspace(min_c, 1e5, 10), 'penalty': ['l1', 'l2'], 'random_state': [random_state]}
+        clf = sklearn.linear_model.LogisticRegression(random_state=random_state)
+        # alpha is 1/C, and an l1_ratio of 0 or 1 gives a pure L2 or L1 penalty
+        param_grid = {'alpha': 1 / np.linspace(min_c, 1e5, 10), 'l1_ratio': [0, 1]}
 
     elif method == 'svm':
-        clf = sklearn.svm.SVC(probability=True, class_weight='auto', cache_size=1000)
-        param_grid = [{'kernel': ['rbf'], 'gamma': [0, 1e-1, 1e-3],
+        clf = sklearn.svm.SVC(class_weight='balanced', cache_size=1000)
+        param_grid = [{'kernel': ['rbf'], 'gamma': ['auto', 1e-1, 1e-3],
                        'C': np.linspace(min_c, 1000, 3)}]
 
     elif method == 'mirowski-svm':
-        clf = sklearn.svm.SVC(probability=True, class_weight='auto')
+        clf = sklearn.svm.SVC(class_weight='balanced')
         # Below are the parameters used by Mirowski et.al
         # param_grid =  [{'kernel': ['rbf'], 'C': [min_c, 2**3, 2**6, 2**9],
         #                 'gamma': [2**(-13), 2**(-7), 0.5]}]
@@ -77,7 +82,7 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
 
     elif method == 'sgd':
         clf = sklearn.linear_model.SGDClassifier()
-        param_grid = [{'loss': ['hinge', 'log'],
+        param_grid = [{'loss': ['hinge', 'log_loss'],
                        'penalty': ['l1', 'l2', 'elasticnet'],
                        'alpha': [0.0001, 0.001, 0.01, 0.1]}]
 
@@ -89,8 +94,8 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
 
     elif method == 'nearest-centroid':
         clf = sklearn.neighbors.NearestCentroid()
-        param_grid = [{'shrink_threshold': None},
-                      {'shrink_threshold': np.linspace(0, 2, 10)}]
+        param_grid = [{'shrink_threshold': [None]},
+                      {'shrink_threshold': np.linspace(0.2, 2, 10)}]
 
     elif method == 'knn':
         clf = sklearn.neighbors.KNeighborsClassifier()
@@ -99,15 +104,13 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
 
     elif method == 'bagging':
         base = sklearn.svm.SVC(
-            probability=False, class_weight='auto', cache_size=1000,
+            class_weight='balanced', cache_size=1000,
             kernel='rbf', C=500, random_state=random_state)
         if model_params is not None:
-            model_params['base_estimator'] = base
-            if 'max_samples' not in model_params:
-                model_params['max_samples'] = 0.5
+            model_params = {'max_samples': 0.5, **model_params}
 
         clf = sklearn.ensemble.BaggingClassifier(
-            base_estimator=base)
+            estimator=base)
         param_grid = [{'n_estimators': [10, 20],
                        'bootstrap_features': [True, False]}]
 
@@ -116,26 +119,30 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
 
     # Model params overrides the default param_grid
     if model_params is not None:
-        param_grid = model_params
+        # The grid search needs a list of values for every parameter, so wrap single values
+        param_grid = {name: value if isinstance(value, (list, tuple)) else [value]
+                      for name, value in model_params.items()}
 
     return dict(estimator=clf, param_grid=param_grid)
 
 
-def get_cv_generator(training_data, do_segment_split=True, random_state=None):
+def get_cv_generator(training_data, do_segment_split=True):
     """
     Returns a cross validation generator.
     :param training_data: The training data to create the folds from.
     :param do_segment_split: If True, the folds will be generated based on the segment names.
-    :param random_state: A constant to use as a random seed.
     :return: A generator which can be used by the grid search to generate cross validation folds.
     """
-    k_fold_kwargs = dict(n_splits=10, random_state=random_state)
+    labels = training_data['Preictal']
     if do_segment_split:
-        return dataset.SegmentCrossValidator(
-            training_data, model_selection.StratifiedKFold, **k_fold_kwargs
-        )
+        labels = labels.groupby(level='segment').first()
+
+    # Every fold needs at least one sample of each class
+    n_splits = min(10, labels.value_counts().min())
+    if do_segment_split:
+        return dataset.SegmentCrossValidator(training_data, n_splits=n_splits)
     else:
-        return StratifiedKFold(training_data['Preictal'], **k_fold_kwargs)
+        return StratifiedKFold(n_splits=n_splits)
 
 
 def train_model(interictal,
@@ -212,14 +219,13 @@ def refit_model(interictal, preictal, clf):
     :param interictal: The interictal training data.
     :param preictal: The preictal training data.
     :param clf: The classifier to fit. Can be either a grid search or a classifier.
-    :return: None. The classifier is fit inplace.
+    :return: The fitted classifier. A grid search is replaced by its best estimator.
     """
 
     training_data = dataset.merge_interictal_preictal(interictal, preictal)
     if hasattr(clf, 'best_estimator_'):
-        clf.best_estimator_.fit(training_data.drop('Preictal', axis=1), training_data['Preictal'])
-    else:
-        clf.fit(training_data.drop('Preictal', axis=1), training_data['Preictal'])
+        clf = clf.best_estimator_
+    return clf.fit(training_data.drop('Preictal', axis=1), training_data['Preictal'])
 
 
 def predict(clf, test_data, probabilities=True):
@@ -245,6 +251,10 @@ def predict(clf, test_data, probabilities=True):
             classes = clf.classes_
         class_index = list(classes).index(1)
         predictions = predictions[:, class_index]
+    elif probabilities and hasattr(clf, 'decision_function'):
+        # Models such as SVMs only give a signed distance to the decision boundary. Squash it to the range [0,1],
+        # which keeps the ranking of the segments but isn't a calibrated probability.
+        predictions = expit(clf.decision_function(test_data))
     else:
         predictions = clf.predict(test_data)
     return predictions
@@ -276,7 +286,7 @@ def get_report(clf, test_data_x, test_data_y):
         "",
         sklearn.metrics.classification_report(test_data_y, test_data_y_pred),
         "",
-        cm_report(sklearn.metrics.confusion_matrix(test_data_y, test_data_y_pred),
+        cm_report(sklearn.metrics.confusion_matrix(test_data_y, test_data_y_pred, labels=[0, 1]),
                   labels=['Interictal', 'Preictal']),
         "",
     ]
@@ -292,8 +302,9 @@ def grid_scores(clf):
     :return: A string containing a report of the grid scores for the given grid search object.
     """
     score_lines = ["Grid scores on development set:", ""]
-    for params, mean_score, scores in clf.grid_scores_:
-        score_lines.append("{:0.3f} (+/-{:0.03f}) for {}".format(mean_score, scores.std()/2, params))
+    results = clf.cv_results_
+    for params, mean, std in zip(results['params'], results['mean_test_score'], results['std_test_score']):
+        score_lines.append("{:0.3f} (+/-{:0.03f}) for {}".format(mean, std/2, params))
 
     score_lines.append("")
     return '\n'.join(score_lines)
@@ -322,7 +333,7 @@ def select_model(training_data, method='logistic',
     training_data_x = training_data.drop('Preictal', axis=1)
     training_data_y = training_data['Preictal']
 
-    cv = get_cv_generator(training_data, do_segment_split=do_segment_split, random_state=random_state)
+    cv = get_cv_generator(training_data, do_segment_split=do_segment_split)
 
     scorer = sklearn.metrics.make_scorer(sklearn.metrics.roc_auc_score, average='weighted')
     model_dict = get_model(method,
@@ -335,8 +346,7 @@ def select_model(training_data, method='logistic',
                             n_jobs=processes,
                             pre_dispatch='2*n_jobs',
                             refit=True,
-                            verbose=cv_verbosity,
-                            iid=False)
+                            verbose=cv_verbosity)
 
     cv_kwargs = dict(common_cv_kwargs)
     cv_kwargs.update(model_dict)

@@ -28,7 +28,7 @@ def load_csv(filename, frame_length=12, sliding_frames=False):
     assert (from_file_array.shape[1] % 12) == 0, assert_msg.format(filename, from_file_array.shape[1])
 
     # Number of windows in the csv frame
-    window_size = from_file_array.shape[1] / 12
+    window_size = from_file_array.shape[1] // 12
     # Number of rows in the csv file
     n_rows = from_file_array.shape[0]*12
 
@@ -39,7 +39,7 @@ def load_csv(filename, frame_length=12, sliding_frames=False):
     if sliding_frames:
         return pd.DataFrame(data=dataset.extend_data_with_sliding_frames(reshaped_array, frame_length))
 
-    n_frames = reshaped_array.shape[0]/frame_length
+    n_frames = reshaped_array.shape[0] // frame_length
     frame_size = window_size*frame_length
     return pd.DataFrame(data=reshaped_array.reshape(n_frames, frame_size))
 
@@ -47,7 +47,6 @@ def load_csv(filename, frame_length=12, sliding_frames=False):
 def load_data_frames(feature_folder,
                      rebuild_data=False,
                      processes=4,
-                     file_pattern="extract_features_for_segment.csv",
                      frame_length=12,
                      sliding_frames=False):
     return dataset.load_data_frames(feature_folder,
@@ -55,6 +54,5 @@ def load_data_frames(feature_folder,
                                     find_features_function=file_utils.find_feature_files,
                                     rebuild_data=rebuild_data,
                                     processes=processes,
-                                    file_pattern=file_pattern,
                                     frame_length=frame_length,
                                     sliding_frames=sliding_frames)

@@ -13,11 +13,7 @@ import numpy as np
 from collections import defaultdict
 
 TEST_SEGMENT_NAMES_FILE = 'data/test_segment_names.json'
-
-
-class FileSystemException(RuntimeError):
-    def __init__(self, arg):
-        self.arg = arg
+SUBJECTS = ('Dog_1', 'Dog_2', 'Dog_3', 'Dog_4', 'Dog_5', 'Patient_1', 'Patient_2')
 
 
 class FileHelper:
@@ -107,7 +103,8 @@ class FileHelper:
                 new_files.append(fn)
         return new_files
 
-    def expand_folders(self, feature_folders, canonical_folders=None):
+    @staticmethod
+    def expand_folders(feature_folders, canonical_folders=SUBJECTS):
         """
         Goes through the list of *feature_folders* and replaces any directory which contains the canonical subject
         folders with the path to those folders. Folders not containing any canonical feature folder is left as is.
@@ -116,11 +113,6 @@ class FileHelper:
         :return: A list of paths where any folder in the original feature folders list containing canonical folders has
                  been replaced with the path to those folders.
         """
-        self.logger.debug("args: feature_folders: {} - canonical_folders: {}".format(feature_folders, canonical_folders))
-
-        if canonical_folders is None:
-            canonical_folders = self.class_labels
-
         canonical_folders = set(canonical_folders)
         new_folders = []
         for folder in feature_folders:
@@ -191,18 +183,15 @@ class FileHelper:
             json.dump(formatted_names, fp, indent=4, separators=(',', ': '))
         return set(formatted_names)
 
-    def load_test_segment_names(self, name_file=TEST_SEGMENT_NAMES_FILE):
+    @staticmethod
+    def load_test_segment_names(name_file=TEST_SEGMENT_NAMES_FILE):
         """Loads the test segment names as a set of names.
         :param name_file: The file with names to load.
-        :return: A set of test segment names. """
-        self.logger.debug("args: name_file: {}".format(name_file))
-
-        try:
-            with open(name_file, 'r') as fp:
-                names = json.load(fp)
-                return set(names)
-        except FileSystemException:
-            return self.generate_test_segment_names(name_file)
+        :return: A set of test segment names, or None if the file doesn't exist. """
+        if not os.path.exists(name_file):
+            return None
+        with open(name_file, 'r') as fp:
+            return set(json.load(fp))
 
 
 def create_path(p):

@@ -68,7 +68,7 @@ def run_batch_classification(feature_folders,
     :param do_pca: If True, the the PCA feature reduction will be performed on the data.
     :param random_state: Seed
     :param kwargs: Incoming kwargs that will be passed on to the classifiers
-    :return: None. Creates the output classification and submission files in ../submissions.
+    :return: None. Writes the classification scores per subject and a submission file with all of them.
     """
 
     all_scores = []
@@ -89,6 +89,7 @@ def run_batch_classification(feature_folders,
                                             csv_directory=csv_directory,
                                             file_components=file_components,
                                             optional_file_components=optional_file_components,
+                                            do_segment_split=do_segment_split,
                                             random_state=random_state,
                                             **kwargs)
         score_dict = segment_scores.to_dict()['Preictal']
@@ -115,9 +116,10 @@ def run_batch_classification(feature_folders,
         elif csv_directory is not None:
             scores_file = os.path.join(csv_directory, filename)
         else:
-            scores_file = os.path.join('..', '..', 'scores', filename)
+            scores_file = os.path.join('scores', filename)
 
     eeg_logger.info("Saving scores to {}".format(scores_file))
+    os.makedirs(os.path.dirname(scores_file) or '.', exist_ok=True)
     with open(scores_file, 'w') as fp:
         submissions.write_scores(all_scores, output=fp, do_normalize=True)
 
@@ -188,9 +190,11 @@ def load_features(feature_folders,
 
     elif feature_type == 'combined':
         combined_folders = FileHelper.group_folders(feature_folders)
+        if not combined_folders:
+            raise ValueError("No subject folders found in {}".format(feature_folders))
         for subject, combo_folders in combined_folders.items():
             # We create an output folder which is based on the subject name
-            subject_folder = os.path.join('..', '..', 'data', 'combined', subject)
+            subject_folder = os.path.join('data', 'combined', subject)
             if not os.path.exists(subject_folder):
                 os.makedirs(subject_folder)
 
@@ -202,7 +206,13 @@ def load_features(feature_folders,
                                                   frame_length=frame_length,
                                                   sliding_frames=sliding_frames,
                                                   output_folder=subject_folder)
-            interictal, preictal, unlabeled = dataframes
+            interictal, preictal, unlabeled = preprocess_features(*dataframes,
+                                                                  do_downsample=do_downsample,
+                                                                  downsample_ratio=downsample_ratio,
+                                                                  do_standardize=do_standardize,
+                                                                  do_segment_split=do_segment_split,
+                                                                  do_pca=do_pca,
+                                                                  random_state=random_state)
             yield dict(interictal_data=interictal,
                        preictal_data=preictal,
                        unlabeled_data=unlabeled,
@@ -381,7 +391,7 @@ def write_scores(csv_directory, test_data, model, file_components=None, optional
     """
 
     if timestamp is None:
-        timestamp = datetime.datetime.now().replace(microsecond=0)
+        timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
 
     segment_scores = seizure_modeling.assign_segment_scores(test_data, model)
     if file_components is None:
@@ -405,7 +415,6 @@ def get_latest_model(feature_folder, method, model_pattern="model*{method}*.pick
              for model_file in files]
     if times:
         _, latest_model = max(times)
-        eeg_logger.info("Latest model is:", latest_model)
         with open(latest_model, 'rb') as fp:
             eeg_logger.info("Loading classifier from {}.".format(latest_model))
             model = pickle.load(fp, encoding='bytes')

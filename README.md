@@ -24,8 +24,8 @@ This is an old research project that is being modernized step by step.
 - The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
 - Segment loading, segment statistics, the hills, wavelet and cross-correlation feature extractors and
   `eeg-features` are covered by the test suite, which runs on synthetic data.
-- The classification stage (`eeg-model`) still uses pandas and scikit-learn APIs that were removed years ago, such
-  as `sortlevel`, `.ix` and `grid_scores_`. It will not complete until those are fixed in a later step.
+- The classification stage (`eeg-model`) runs end to end again on current pandas and scikit-learn. So far it has only
+  been checked on synthetic data, not on the Kaggle recordings.
 
 ## Setup
 
@@ -127,20 +127,21 @@ Feature extraction takes a long time, so raise `WORKERS` to run more segments in
 ### 3. Training and scoring
 
 ```bash
-uv run eeg-model features/combined -t combined --method logistic
+uv run eeg-model features/combined/{hills,xcorr,wavelets} -t combined --method logistic
 ```
 
 | Option | What it does |
 | --- | --- |
 | `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn` or `bagging` |
-| `--model-params` | Fixed parameters instead of the grid search, as a dictionary literal such as `"{'C': [0.1, 1.0]}"` |
+| `--model-params` | Parameters to search instead of the default grid, as a dictionary literal such as `"{'alpha': [0.1, 1.0]}"`. With `--no-cv`, give single values |
 | `--random-state` | Integer seed, or `None` to turn seeding off |
 | `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |
 | `--standardize`, `--pca` | Optional preprocessing |
 | `--no-cv` | Skip cross-validation |
 
 This stage trains one model per subject and pickles it into the subject's feature folder. It then writes a submission
-CSV.
+CSV to `scores/`, or to the path given with `--submission-file`. Later runs reuse the pickled model unless you pass
+`--rebuild-model`.
 
 ### 4. Merging score files
 

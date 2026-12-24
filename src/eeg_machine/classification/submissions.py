@@ -26,7 +26,7 @@ def scores_to_results(score_dicts, **kwargs):
     has the keys 'clip' and 'preictal', where the 'clip' item gives the clip filename. The list is sorted by clip.
     """
     all_scores = merge_scores(score_dicts)
-    canonical_names = fu.load_testsegment_names()  # TODO: Andrei check this as you deleted
+    canonical_names = fu.FileHelper.load_test_segment_names()
     return create_results_rows(all_scores, canonical_names=canonical_names, **kwargs)
 
 
@@ -91,7 +91,7 @@ def old_normalize_scores(clip_scores):
 
     new_clip_scores = dict()
     for segment, score in clip_scores.items():
-        subject = fu.get_subject(segment)
+        subject = fu.FileHelper.get_subject(segment)
         new_score = old_normalize_score(score, subject_max[subject], subject_min[subject])
         new_clip_scores[segment] = new_score
     return new_clip_scores
@@ -114,7 +114,7 @@ def normalize_scores(clip_scores):
 
     new_clip_scores = dict()
     for segment, score in clip_scores.items():
-        subject = fu.get_subject(segment)
+        subject = fu.FileHelper.get_subject(segment)
         new_score = normalize_score(score, subject_means[subject], subject_stds[subject])
         new_clip_scores[segment] = new_score
     return new_clip_scores
@@ -129,7 +129,7 @@ def collect_subject_scores(clip_scores):
     """
     subject_scores = defaultdict(list)
     for segment, score in clip_scores.items():
-        subject = fu.get_subject(segment)
+        subject = fu.FileHelper.get_subject(segment)
         subject_scores[subject].append(score)
     return subject_scores
 

@@ -37,7 +37,7 @@ def old_load_and_pivot(dataframe):
 
     dataframe.drop(['channel_i', 'channel_j', 'end_sample', 't_offset'], axis=1, inplace=True)
     max_corrs = dataframe.groupby(['channels', 'start_sample'], as_index=False).max()
-    return max_corrs.pivot('start_sample', 'channels', 'correlation')
+    return max_corrs.pivot(index='start_sample', columns='channels', values='correlation')
 
 
 def new_load_and_pivot(dataframe):

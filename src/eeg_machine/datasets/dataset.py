@@ -26,46 +26,36 @@ from eeg_machine.util import file_utils as fu
 dataset_logger = logging.getLogger(__name__)
 
 
-def first(iterable):
-    """Returns the first element of an iterable"""
-    for element in iterable:
-        return element
-
-
 class SegmentCrossValidator:
     """Wrapper for the scikit_learn CV generators to generate folds on a segment basis."""
-    def __init__(self, dataframe, base_cv=None, **cv_kwargs):
+    def __init__(self, dataframe, base_cv=StratifiedKFold, **cv_kwargs):
         """
 
-        :param dataframe:
-        :param base_cv:
-        :param cv_kwargs: Example: cv_kwargs = dict(n_splits=10, random_state=random_state)
+        :param dataframe: A dataframe with a 'segment' index level and a 'Preictal' column.
+        :param base_cv: The scikit-learn splitter class used to split the segments.
+        :param cv_kwargs: Arguments for *base_cv*. Example: cv_kwargs = dict(n_splits=10)
         """
         # We create a copy of the dataframe with a new last level
         # index which is an enumeration of the rows (like proper indices)
         self.all_segments = pd.DataFrame({'Preictal': dataframe['Preictal'], 'i': np.arange(len(dataframe))})
-        self.all_segments.set_index('i', append=True, inplace=True)
+        self.all_segments = self.all_segments.set_index('i', append=True)
 
         # Now create a series with only the segments as rows. This is what we will pass into the wrapped cross
         # validation generator
         self.segments = self.all_segments['Preictal'].groupby(level='segment').first()
-        self.segments.sort(inplace=True)
+        self.segments = self.segments.sort_values(kind='stable')
 
-        if base_cv is None:
-            skf = StratifiedKFold()
-            self.cv = skf.split(self.segments)
-        else:
-            self.cv = base_cv(self.segments, **cv_kwargs)
+        self.cv = base_cv(**cv_kwargs)
 
     def __iter__(self):
         """
         Return a generator object which returns a pair of indices for every iteration.
         """
-        for training_indices, test_indices in self.cv:
+        for training_indices, test_indices in self.cv.split(self.segments, self.segments):
             # The indices returned from self.cv are relative to the segment name data series, we pick out the segment
             # names they belong to
-            training_segments = list(self.segments[training_indices].index)
-            test_segments = list(self.segments[test_indices].index)
+            training_segments = list(self.segments.iloc[training_indices].index)
+            test_segments = list(self.segments.iloc[test_indices].index)
             # Now that we have the segment names, we pick out the rows in the properly indexed dataframe
             all_training_indices = self.all_segments.loc[training_segments]
             all_test_indices = self.all_segments.loc[test_segments]
@@ -77,7 +67,7 @@ class SegmentCrossValidator:
             yield original_df_training_indices, original_df_test_indices
 
     def __len__(self):
-        return len(self.cv)
+        return self.cv.get_n_splits()
 
 
 def mean(*dataframes):
@@ -220,19 +210,8 @@ def merge_interictal_preictal(interictal, preictal):
     """
 
     dataset_logger.info("Merging interictal and preictal datasets")
-    try:
-        preictal.sortlevel('segment', inplace=True)
-        if isinstance(preictal.columns, pd.MultiIndex):
-            preictal.sortlevel(axis=1, inplace=True)
-
-        interictal.sortlevel('segment', inplace=True)
-        if isinstance(interictal.columns, pd.MultiIndex):
-            interictal.sortlevel(axis=1, inplace=True)
-    except TypeError:
-        dataset_logger.warning("TypeError when trying to merge interictal and preictal sets.")
-
-    dataset = pd.DataFrame(pd.concat((interictal, preictal)))
-    dataset.sort_index('segment', inplace=True)
+    dataset = pd.concat((interictal, preictal))
+    dataset = dataset.sort_index(level='segment')
     return dataset
 
 
@@ -262,12 +241,11 @@ def downsample(df1, n_samples, do_segment_split=True, random_state=None):
             return df1
 
     else:
+        n_samples = int(n_samples)
         if n_samples < len(df1):
-            print('N_samples: {}'.format(n_samples))
             sample_indices = random.sample(range(len(df1)), n_samples)
             return df1.iloc[sample_indices]
         else:
-            print('N_samples: {}'.format(len(df1)))
             return df1
 
 
@@ -290,41 +268,18 @@ def split_dataset(dataframe, training_ratio=.8, do_segment_split=True, shuffle=F
     # by the total number of folds. This gives us *k* = 1/(1-*r*)
     k = int(np.floor(1/(1 - training_ratio)))
 
+    # scikit-learn only accepts a random state when shuffling
+    cv_kwargs = dict(n_splits=k, shuffle=shuffle, random_state=random_state if shuffle else None)
+
     if do_segment_split:
         # We use the segment based cross validator to get a stratified split.
-        cv = SegmentCrossValidator(dataframe,
-                                   n_folds=k,
-                                   shuffle=shuffle,
-                                   random_state=random_state)
+        folds = SegmentCrossValidator(dataframe, **cv_kwargs)
     else:
         # Don't split by segment, but still do a stratified split
-        cv = StratifiedKFold(dataframe['Preictal'],
-                                              n_folds=k,
-                                              shuffle=shuffle,
-                                              random_state=random_state)
+        folds = StratifiedKFold(**cv_kwargs).split(dataframe, dataframe['Preictal'])
 
-    training_indices, test_indices = first(cv)
+    training_indices, test_indices = next(iter(folds))
     return dataframe.iloc[training_indices], dataframe.iloc[test_indices]
-
-
-def test_k_fold_segment_split():
-    """ Test function for the k-fold segment split """
-    interictal_classes = np.zeros(120)
-    preictal_classes = np.ones(120)
-    classes = np.concatenate((interictal_classes, preictal_classes,))
-    segments = np.arange(12)
-    i = np.arange(240)
-
-    index = pd.MultiIndex.from_product([segments, np.arange(20)], names=('segment', 'start_sample'))
-
-    dataframe = pd.DataFrame({'Preictal': classes, 'i': i}, index=index)
-
-    # With a 6-fold cross validator, we expect each held-out fold to contain exactly 2 segments, one from each class
-    cv1 = SegmentCrossValidator(dataframe, n_folds=6, shuffle=True, random_state=42)
-    cv2 = SegmentCrossValidator(dataframe, n_folds=6, shuffle=True, random_state=42)
-
-    for (training_fold1, test_fold1), (training_fold2, test_fold2) in zip(cv1, cv2):
-        assert np.all(training_fold1 == training_fold2) and np.all(test_fold1 == test_fold2)
 
 
 def combine_features(dataframes, labeled=True):
@@ -342,7 +297,7 @@ def combine_features(dataframes, labeled=True):
     else:
         combined_dataframes = pd.DataFrame(pd.concat(dataframes, axis=1))
 
-    combined_dataframes.sort_index('segment', inplace=True)
+    combined_dataframes = combined_dataframes.sort_index(level='segment')
     return combined_dataframes
 
 
@@ -355,7 +310,7 @@ def normalize_segment_names(df, inplace=False):
              orignal dataframe is returned, otherwise a copy is returned.
     """
 
-    index_values = df.index.get_values()
+    index_values = df.index
     fixed_values = [(fu.get_segment_name(filename), frame) for filename, frame in index_values]
     if not inplace:
         df = df.copy()
@@ -392,9 +347,7 @@ def load_preictal_dataframes(feature_folder, sliding_frames=False, **kwargs):
                                   sliding_frames=sliding_frames,
                                   **kwargs)
     preictal['Preictal'] = 1
-    preictal.sort_index('segment', inplace=True)
-    if isinstance(preictal.columns, pd.MultiIndex):
-        preictal.sortlevel(axis=1, inplace=True)
+    preictal = preictal.sort_index(level='segment')
     return preictal
 
 
@@ -408,13 +361,11 @@ def load_interictal_dataframes(feature_folder, sliding_frames=False, **kwargs):
     """
 
     interictal = load_feature_files(feature_folder,
-                                    class_name="preictal",
+                                    class_name="interictal",
                                     sliding_frames=sliding_frames,
                                     **kwargs)
     interictal['Preictal'] = 0
-    interictal.sort_index('segment', inplace=True)
-    if isinstance(interictal.columns, pd.MultiIndex):
-        interictal.sortlevel(axis=1, inplace=True)
+    interictal = interictal.sort_index(level='segment')
     return interictal
 
 
@@ -431,9 +382,7 @@ def load_test_dataframes(feature_folder, **kwargs):
                               # Never use sliding frames for the test-data
                               sliding_frames=False,
                               **kwargs)
-    test.sort_index('segment', inplace=True)
-    if isinstance(test.columns, pd.MultiIndex):
-        test.sortlevel(axis=1, inplace=True)
+    test = test.sort_index(level='segment')
     return test
 
 
@@ -484,6 +433,8 @@ def load_feature_files(feature_folder,
         feature_files = find_features_function(feature_folder,
                                                class_name=class_name,
                                                file_pattern=file_pattern)
+        if not feature_files:
+            raise FileNotFoundError("No {} feature files found in {}".format(class_name, feature_folder))
         complete_frame = rebuild_features(feature_files,
                                           load_function,
                                           processes=processes,
@@ -538,7 +489,9 @@ def rebuild_features(feature_file_dicts,
 
     complete_frame = pd.DataFrame(pd.concat(segment_frames, names=('segment', 'frame'), keys=segment_names))
 
-    complete_frame.sort_index('segment', inplace=True)
+    complete_frame = complete_frame.sort_index(level='segment')
+    if isinstance(complete_frame.columns, pd.MultiIndex):
+        complete_frame = complete_frame.sort_index(axis=1)
     if np.count_nonzero(np.isnan(complete_frame)) != 0:
         dataset_logger.warning("NaN values found, using interpolation")
         complete_frame = complete_frame.interpolate(method='linear')
@@ -599,17 +552,13 @@ def reshape_frames(dataframe, frame_length=12):
                          " is not divisible by the frame"
                          " length {}".format(n_windows, frame_length))
     values = dataframe.values
-    n_frames = n_windows / frame_length
+    n_frames = n_windows // frame_length
     frame_width = window_width * frame_length
     window_columns = dataframe.columns
     column_index = pd.MultiIndex.from_product([range(frame_length),
                                                window_columns],
                                               names=['window', 'feature'])
-    reshaped_frame = pd.DataFrame(data=values.reshape(n_frames,
-                                                      frame_width),
-                                  columns=column_index)
-    reshaped_frame.sortlevel(axis=1)
-    return reshaped_frame
+    return pd.DataFrame(data=values.reshape(n_frames, frame_width), columns=column_index)
 
 
 def create_sliding_frames(dataframe, frame_length=12):
@@ -621,7 +570,7 @@ def create_sliding_frames(dataframe, frame_length=12):
     :param frame_length: The frame length to use in the resulting extended data frame.
     :return: A new data frame where the original dataframe has been extended with sliding frames.
     """
-    extended_array = extend_data_with_sliding_frames(dataframe.values)
+    extended_array = extend_data_with_sliding_frames(dataframe.values, frame_length)
     # We should preserve the columns of the dataframe, otherwise
     # concatenating different dataframes along the row-axis will give
     # wrong results
@@ -655,7 +604,3 @@ def extend_data_with_sliding_frames(source_array, frame_length=12):
         dest_array[i] = source_array[i:i+frame_length].reshape(1, frame_size)
 
     return dest_array
-
-
-if __name__ == '__main__':
-    test_k_fold_segment_split()
