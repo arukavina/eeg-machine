@@ -1,6 +1,3 @@
-#!/bin/env python
-# -*- coding: utf-8 -*-
-
 """
 Module for running the feature extraction and model training.
 """
@@ -15,14 +12,6 @@ from eeg_machine import setup_logging
 from eeg_machine.features import hills, wavelets, cross_correlate
 from eeg_machine.util import settings_util as su
 from eeg_machine.util import file_utils as fu
-
-__author__ = 'Andrei Rukavina'
-__copyright__ = '2021, EGG-Machine'
-__credits__ = ['Andrei Rukavina']
-__license__ = 'GPL'
-__version__ = '0.3.0'
-__email__ = 'rukavina.andrei@gmail.com'
-__status__ = 'dev'
 
 
 def extract_features(settings, fh):

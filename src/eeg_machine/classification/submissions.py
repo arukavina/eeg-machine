@@ -1,6 +1,3 @@
-#!/bin/env python
-# -*- coding: utf-8 -*-
-
 """
 Module for dealing with scoring results
 GPL

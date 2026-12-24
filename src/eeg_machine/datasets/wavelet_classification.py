@@ -1,5 +1,3 @@
-#!/bin/env python
-
 """
 Module for wavelet classification
 """

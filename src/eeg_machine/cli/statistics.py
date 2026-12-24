@@ -1,6 +1,3 @@
-#!/bin/env python
-# -*- coding: utf-8 -*-
-
 """
 Module for running basic segment statistics.
 """
@@ -12,14 +9,6 @@ import logging
 # Own
 from eeg_machine import setup_logging
 from eeg_machine.features import basic_segment_statistics as bss
-
-__author__ = 'Andrei Rukavina'
-__copyright__ = '2021, EGG-Machine'
-__credits__ = ['Andrei Rukavina']
-__license__ = 'GPL'
-__version__ = '0.3.0'
-__email__ = 'rukavina.andrei@gmail.com'
-__status__ = 'dev'
 
 
 def main():

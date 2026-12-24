@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 Module for calculating the cross correlation between channels.
 """

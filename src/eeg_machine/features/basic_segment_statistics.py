@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 """Module for getting and plotting some basic statistics of segments"""
 
 # Built-in/Generic Imports

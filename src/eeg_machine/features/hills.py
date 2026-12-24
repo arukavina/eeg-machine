@@ -1,6 +1,3 @@
-#!/bin/env python
-# -*- coding: utf-8 -*-
-
 """
 Module for Extracting Hills features.
 Creates a feature dictionary from a Segment object, according to the provided transformation function.

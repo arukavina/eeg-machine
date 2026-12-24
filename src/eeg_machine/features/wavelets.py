@@ -1,6 +1,3 @@
-#!/bin/env python
-# -*- coding: utf-8 -*-
-
 """
 Module for Extracting Wavelet features.
 Creates an SPLV [1] feature dictionary from a Segment object
