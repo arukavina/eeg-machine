@@ -459,9 +459,28 @@ class FFTWithOverlappingFFTDeltas:
         return np.concatenate(out, axis=axis)
 
 
+def average_per_hz(magnitudes, frequencies, start, end):
+    """
+    Averages FFT magnitudes into bands of 1 Hz, so that the bands don't depend on the length of the window.
+    :param magnitudes: An array with the FFT bins on the last axis.
+    :param frequencies: The frequency in Hz of each FFT bin.
+    :param start: The start in Hz of the first band.
+    :param end: The end in Hz of the last band.
+    :return: An array with *end* - *start* bands on the last axis.
+    """
+    band_of_bin = np.floor(np.round(frequencies, 6))  # Rounding keeps e.g. 2.9999999 Hz out of the 2 Hz band
+    bands = []
+    for hz in range(start, end):
+        in_band = band_of_bin == hz
+        if not in_band.any():
+            raise ValueError("No FFT bins at {} Hz: the window or the sampling frequency is too small".format(hz))
+        bands.append(magnitudes[..., in_band].mean(axis=-1))
+    return np.stack(bands, axis=-1)
+
+
 class FreqCorrelation:
     """
-    Correlation in the frequency domain. First take FFT with (start, end) slice options,
+    Correlation in the frequency domain. First take the FFT magnitudes from start to end Hz in bands of 1 Hz,
     then calculate correlation co-efficients on the FFT output, followed by calculating
     eigenvalues on the correlation co-efficients matrix.
 
@@ -470,10 +489,11 @@ class FreqCorrelation:
     Features can be selected/omitted using the constructor arguments.
     """
 
-    def __init__(self, start, end, scale_option, with_fft=False, with_corr=True, with_eigen=True):
+    def __init__(self, start, end, scale_option, sample_rate, with_fft=False, with_corr=True, with_eigen=True):
         self.start = start
         self.end = end
         self.scale_option = scale_option
+        self.sample_rate = sample_rate
         self.with_fft = with_fft
         self.with_corr = with_corr
         self.with_eigen = with_eigen
@@ -496,9 +516,9 @@ class FreqCorrelation:
                                                    self.scale_option, selection_str)
 
     def apply(self, data):
-        data1 = FFT().apply(data)
-        data1 = Slice(self.start, self.end).apply(data1)
-        data1 = Magnitude().apply(data1)
+        frequencies = np.fft.rfftfreq(data.shape[-1], 1 / self.sample_rate)
+        data1 = Magnitude().apply(FFT().apply(data))
+        data1 = average_per_hz(data1, frequencies, self.start, self.end)
         data1 = Log10().apply(data1)
 
         data2 = data1
@@ -614,11 +634,12 @@ class TimeFreqCorrelation:
     Combines time and frequency correlation, taking both correlation coefficients and eigenvalues.
     """
 
-    def __init__(self, start, end, max_hz, scale_option):
+    def __init__(self, start, end, max_hz, scale_option, sample_rate):
         self.start = start
         self.end = end
         self.max_hz = max_hz
         self.scale_option = scale_option
+        self.sample_rate = sample_rate
         assert scale_option in ('us', 'usf', 'none')
 
     def get_name(self):
@@ -626,7 +647,7 @@ class TimeFreqCorrelation:
 
     def apply(self, data):
         data1 = TimeCorrelation(self.max_hz, self.scale_option).apply(data)
-        data2 = FreqCorrelation(self.start, self.end, self.scale_option).apply(data)
+        data2 = FreqCorrelation(self.start, self.end, self.scale_option, self.sample_rate).apply(data)
         assert data1.ndim == data2.ndim
         return np.concatenate((data1, data2), axis=data1.ndim - 1)
 
@@ -636,18 +657,19 @@ class FFTWithTimeFreqCorrelation(object):
     Combines FFT with time and frequency correlation, taking both correlation coefficients and eigenvalues.
     """
 
-    def __init__(self, start, end, max_hz, scale_option):
+    def __init__(self, start, end, max_hz, scale_option, sample_rate):
         self.start = start
         self.end = end
         self.max_hz = max_hz
         self.scale_option = scale_option
+        self.sample_rate = sample_rate
 
     def get_name(self):
         return 'fft-with-time-freq-corr-%d-%d-r%d-%s' % (self.start, self.end, self.max_hz, self.scale_option)
 
     def apply(self, data):
         data1 = TimeCorrelation(self.max_hz, self.scale_option).apply(data)
-        data2 = FreqCorrelation(self.start, self.end, self.scale_option, with_fft=True).apply(data)
+        data2 = FreqCorrelation(self.start, self.end, self.scale_option, self.sample_rate, with_fft=True).apply(data)
         assert data1.ndim == data2.ndim
         return np.concatenate((data1, data2), axis=data1.ndim - 1)
 
@@ -656,8 +678,7 @@ class FilteredFFTWithTFCorrelation(FFTWithTimeFreqCorrelation):
     """docstring for FilteredFFTWithTFCorrelation"""
 
     def __init__(self, start, end, max_hz, scale_option, sample_rate):
-        super(FilteredFFTWithTFCorrelation, self).__init__(start, end, max_hz, scale_option)
-        self.sample_rate = sample_rate
+        super(FilteredFFTWithTFCorrelation, self).__init__(start, end, max_hz, scale_option, sample_rate)
 
     def apply(self, data):
         data = Filter(self.sample_rate).apply(data)

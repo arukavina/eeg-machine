@@ -20,14 +20,14 @@ def test_segment_loading(segment_paths):
 def test_transforms(segment_paths):
     data = sg.Segment(segment_paths[0]).get_data()[:, :2000]
     assert np.all(np.isfinite(transforms.ResampleHanning(200).apply(data)))
-    assert np.all(np.isfinite(transforms.FFTWithTimeFreqCorrelation(1, 48, 400, "usf").apply(data.copy())))
+    assert np.all(np.isfinite(transforms.FFTWithTimeFreqCorrelation(1, 48, 400, "usf", 400).apply(data.copy())))
 
 
 def test_hills_features(segment_paths):
     segment = sg.Segment(segment_paths[0])
     features = hills.extract_hills_features_for_segment(segment, feature_length_seconds=60, window_size=5)
     assert len(features) == 2
-    assert all(len(f) > 0 for f in features.values())
+    assert len(features[0]) == len(features[1]) > 0  # No window may be missing from the last frame
     # The extraction must leave the segment alone and not write any plots
     assert segment.get_sampling_frequency() == 400.0
     assert not os.listdir()
@@ -37,6 +37,7 @@ def test_wavelet_synchrony(segment_paths):
     features = wavelets.calculate_segment_wavelet_synchrony(sg.Segment(segment_paths[0]),
                                                             feature_length_seconds=60, window_size=5)
     assert len(features) == 2
+    assert len(features[0]) == len(features[1]) > 0
 
 
 def test_cross_correlations(segment_paths):

@@ -43,7 +43,8 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
         number of channels and number of frequency bands we are examining.
     """
     if transformation is None:
-        transformation = FFT_TF_xcorr(1, 48, 400, 'usf')
+        # Frequencies from 1 to 48 Hz
+        transformation = FFT_TF_xcorr(1, 48, 400, 'usf', segment.get_sampling_frequency())
 
     eeg_logger.info("Using extraction function: HILLS using {} transformation".format(transformation))
 
@@ -78,14 +79,6 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
         break
 
     return feature_dict
-
-
-def get_transform(transformation=None, **kwargs):
-    eeg_logger.debug("Obtaining transform")
-    if transformation is None:
-        return FFT_TF_xcorr(1, 48, 400, 'usf')
-    else:
-        transformation(**kwargs)
 
 
 def extract_features(segment_paths,
