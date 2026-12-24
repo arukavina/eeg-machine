@@ -49,3 +49,24 @@ packages = ["src/eeg_machine"]
 [tool.uv]
 # Pillow is pulled in by matplotlib/seaborn; keep the floor that clears the GitHub security alerts.
 constraint-dependencies = ["pillow>=13.0.0"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Start with rules that catch real bugs; tighten style rules once the code is fixed.
+select = ["E9", "F", "B"]
+ignore = ["B905"]  # zip(strict=...) would change behaviour; review case by case
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+filterwarnings = ["ignore::DeprecationWarning:mne.*"]

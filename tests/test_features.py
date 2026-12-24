@@ -1,0 +1,62 @@
+import json
+
+import pytest
+
+import numpy as np
+
+from eeg_machine.cli import features as features_cli
+from eeg_machine.datasets import segment as sg
+from eeg_machine.features import cross_correlate, hills, transforms, wavelets
+
+
+def test_segment_loading(segment_paths):
+    segment = sg.Segment(segment_paths[0])
+    assert segment.get_sampling_frequency() == 400.0
+    assert len(segment.get_channels()) == 16
+    assert segment.get_n_samples() == 400 * 120
+
+
+def test_transforms(segment_paths):
+    data = sg.Segment(segment_paths[0]).get_data()[:, :2000]
+    assert np.all(np.isfinite(transforms.ResampleHanning(200).apply(data)))
+    assert np.all(np.isfinite(transforms.FFTWithTimeFreqCorrelation(1, 48, 400, "usf").apply(data.copy())))
+
+
+def test_hills_features(segment_paths):
+    features = hills.extract_hills_features_for_segment(sg.Segment(segment_paths[0]),
+                                                        feature_length_seconds=60, window_size=5)
+    assert len(features) == 2
+    assert all(len(f) > 0 for f in features.values())
+
+
+def test_wavelet_synchrony(segment_paths):
+    features = wavelets.calculate_segment_wavelet_synchrony(sg.Segment(segment_paths[0]),
+                                                            feature_length_seconds=60, window_size=5)
+    assert len(features) == 2
+
+
+def test_cross_correlations(segment_paths):
+    segment = sg.Segment(segment_paths[0])
+    config = {("default", "default"): (-0.05, 0.05, 0.025)}
+    features = cross_correlate.calculate_cross_correlations(segment, config, window_length=60)
+    assert len(features) > 0
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, workers):
+    settings = {
+        "TRAIN_DATA_PATH": [str(subject_dir)], "TEST_DATA_PATH": [str(subject_dir)], "STATS_FILES": "",
+        "MATLAB_SEGMENT_FORMAT": True, "MODEL_PATH": "models", "SCORES_PATH": "scores", "LOG_PATH": "logs",
+        "LOG_LEVEL": 30, "SAMPLE_SIZE": None, "CAT_COLUMN": "", "CLASS_LABELS": "",
+        "FEATURE_PATH": "features", "FEATURE_TYPE": "hills", "WORKERS": workers, "ONLY_MISSING_FILES": False,
+        "FEATURE_SETTINGS": {"WINDOW_SIZE": 5.0, "FRAME_LENGTH": 12.0, "RESAMPLE_FREQUENCY": None,
+                             "NORMALIZE_SIGNAL": False},
+    }
+    settings_path = tmp_path / "settings.json"
+    settings_path.write_text(json.dumps(settings))
+    monkeypatch.setattr("sys.argv", ["eeg-features", str(settings_path)])
+
+    features_cli.main()
+
+    written = sorted((tmp_path / "features").rglob("*.csv"))
+    assert len(written) == 5

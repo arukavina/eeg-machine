@@ -1,5 +1,7 @@
 # EEG Machine: Seizure Prediction
 
+[![CI](https://github.com/arukavina/eeg-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/arukavina/eeg-machine/actions/workflows/ci.yml)
+
 A feature-extraction and classification pipeline for intracranial EEG. It was built for the
 [American Epilepsy Society Seizure Prediction Challenge](http://www.kaggle.com/c/seizure-prediction) on Kaggle.
 
@@ -20,8 +22,8 @@ The code builds on:
 This is an old research project that is being modernized step by step.
 
 - The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
-- Segment loading, segment statistics, the hills and wavelet feature extractors and `eeg-features` have been
-  checked on synthetic data.
+- Segment loading, segment statistics, the hills, wavelet and cross-correlation feature extractors and
+  `eeg-features` are covered by the test suite, which runs on synthetic data.
 - The classification stage (`eeg-model`) still uses pandas and scikit-learn APIs that were removed years ago, such
   as `sortlevel`, `.ix` and `grid_scores_`. It will not complete until those are fixed in a later step.
 
@@ -48,6 +50,7 @@ src/eeg_machine/
   classification/         model selection, training, scoring, submissions
   util/                   file/settings helpers
   visualization/          PCA plots
+tests/                    pytest suite (runs on synthetic segments)
 pyproject.toml / uv.lock  dependencies and package metadata
 ```
 
@@ -87,7 +90,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | Standardize each segment using precomputed subject statistics |
-| `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-statistics.py` (needed when normalizing) |
+| `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
 | `WORKERS` | Number of parallel extraction processes |
 | `ONLY_MISSING_FILES` | Skip segments whose feature file already exists, which lets an interrupted run resume |
 | `LOG_PATH`, `LOG_LEVEL` | Logging output |
@@ -144,6 +147,15 @@ CSV.
 ```bash
 uv run eeg-submissions scores/*.csv -o submission.csv
 ```
+
+## Development
+
+```bash
+uv run ruff check      # lint
+uv run pytest          # tests; they build synthetic .mat segments, so no Kaggle data is needed
+```
+
+GitHub Actions runs both on every push to `master` and on pull requests.
 
 ## Security notes
 
