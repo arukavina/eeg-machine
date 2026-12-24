@@ -36,8 +36,8 @@ def parse_random_state(value):
         return None
     try:
         return int(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"--random-state must be an integer or 'None', got {value!r}")
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"--random-state must be an integer or 'None', got {value!r}") from e
 
 
 def main():

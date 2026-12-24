@@ -11,7 +11,6 @@ import glob
 import numpy as np
 
 from collections import defaultdict
-from glob import glob
 
 TEST_SEGMENT_NAMES_FILE = 'data/test_segment_names.json'
 
@@ -41,7 +40,7 @@ class FileHelper:
         train_df = pd.DataFrame([{'path': c_path,
                                   'image_name': os.path.basename(c_path),
                                   self.cat_column: os.path.basename(os.path.dirname(c_path))} for c_path in
-                                 glob(self.train_path)])
+                                 glob.glob(self.train_path)])
 
         train_df = train_df[1:]
         if sample_size is not None:
@@ -57,7 +56,7 @@ class FileHelper:
         self.logger.debug("args: sample_size: {} - random_state: {}".format(sample_size, random_state))
         test_df = pd.DataFrame([{'path': c_path,
                                  'image_name': os.path.basename(c_path)}
-                                for c_path in glob(self.test_path)])
+                                for c_path in glob.glob(self.test_path)])
 
         test_df = test_df[1:]
         if sample_size is not None:

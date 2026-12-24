@@ -442,10 +442,10 @@ def main():
 
     try:
         fh = fu.FileHelper(**fh_args_dict)
-    except AttributeError:
-        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__')
+    except AttributeError as e:
+        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__') from e
     except Exception as e:
-        raise AttributeError('Something else is really wrong: {}'.format(e))
+        raise AttributeError('Something else is really wrong: {}'.format(e)) from e
 
     channels = None
 

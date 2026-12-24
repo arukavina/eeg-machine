@@ -151,7 +151,7 @@ def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, wind
     # Combine the individual frequency bands and windows into features
     for index, offset in enumerate(range(0, total_windows, frames)):
         feature_list = []
-        for band_name, array_list in sorted(decomposition_dict.items()):
+        for _band_name, array_list in sorted(decomposition_dict.items()):
             for i in range(frames):
                 try:
                     sync_array = array_list[i + offset]
@@ -426,10 +426,10 @@ def main():
 
     try:
         fh = fu.FileHelper(**fh_args_dict)
-    except AttributeError:
-        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__')
+    except AttributeError as e:
+        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__') from e
     except Exception as e:
-        raise AttributeError('Something else is really wrong: {}'.format(e))
+        raise AttributeError('Something else is really wrong: {}'.format(e)) from e
 
     extract_features(args.segments,
                      output_dir=args.csv_directory,

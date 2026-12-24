@@ -16,7 +16,7 @@ from functools import partial
 import numpy as np
 import pandas as pd
 
-from sklearn import model_selection, preprocessing
+from sklearn import preprocessing
 from sklearn.decomposition import PCA
 from sklearn.model_selection import StratifiedKFold
 
@@ -324,7 +324,7 @@ def test_k_fold_segment_split():
     cv2 = SegmentCrossValidator(dataframe, n_folds=6, shuffle=True, random_state=42)
 
     for (training_fold1, test_fold1), (training_fold2, test_fold2) in zip(cv1, cv2):
-        assert np.all(training_fold1 == training_fold1) and np.all(test_fold1 == test_fold2)
+        assert np.all(training_fold1 == training_fold2) and np.all(test_fold1 == test_fold2)
 
 
 def combine_features(dataframes, labeled=True):

@@ -4,7 +4,6 @@
 import csv
 import multiprocessing
 import os.path
-import time
 import random
 import logging
 from logging.handlers import QueueHandler
@@ -75,7 +74,7 @@ def extract(feature_folder,
 
     if only_missing_files:
         processed_features = set()
-        for dir_path, dir_names, file_names in os.walk(output_dir):
+        for dir_path, _dir_names, file_names in os.walk(output_dir):
             processed_features.update([os.path.join(dir_path, file_name) for file_name in file_names if '.csv' in
                                        file_name])
 
@@ -102,26 +101,26 @@ def extract(feature_folder,
         eeg_logger.info('Starting process pool')
         pool = multiprocessing.Pool(processes=workers, initializer=worker_init, initargs=[queue])
 
-        results = []
+        try:
+            pending = [pool.apply_async(worker_function,
+                                        args=(segment, extractor_function, output_dir),
+                                        kwds=dict(matlab_segment_format=matlab_segment_format,
+                                                  normalize_signal=normalize_signal,
+                                                  stats_directory=stats_directory,
+                                                  extractor_kwargs=extractor_kwargs,
+                                                  naming_function=naming_function,
+                                                  resample_frequency=resample_frequency,
+                                                  file_handler=file_handler))
+                       for segment in segments]
 
-        r = [pool.apply_async(worker_function,
-                              args=(segment, extractor_function, output_dir),
-                              kwds=dict(matlab_segment_format=matlab_segment_format,
-                                        normalize_signal=normalize_signal,
-                                        stats_directory=stats_directory,
-                                        extractor_kwargs=extractor_kwargs,
-                                        naming_function=naming_function,
-                                        resample_frequency=resample_frequency,
-                                        file_handler=file_handler),
-                              callback=results.append) for segment in segments]
-
-        while len(results) != len(segments):
-            status = f'[Status: {round(100*len(results)/len(segments),2)}%] ({len(results)} segments out of {len(segments)})'
-            eeg_logger.info(status)
-            time.sleep(120)
-
-        pool.close()
-        pool.join()
+            # get() re-raises any exception from the worker instead of waiting forever for it.
+            for done, result in enumerate(pending, start=1):
+                result.get()
+                eeg_logger.info(f'[Status: {round(100 * done / len(segments), 2)}%] '
+                                f'({done} segments out of {len(segments)})')
+        finally:
+            pool.close()
+            pool.join()
 
     else:
         for segment in segments:
@@ -182,7 +181,8 @@ def worker_function(segment_path,
             ('train_path', segment_path.split('/')[-1]),
             ('test_path', ''),
             ('cat_column', ''),
-            ('class_labels', '')
+            ('class_labels', ''),
+            ('logger', eeg_logger),
         ])
         file_handler = fu.FileHelper(**fh_args_dict)
 
@@ -225,7 +225,7 @@ def write_features(features, segment_path, extractor_function, output_dir, extra
     with open(csv_file_path, 'w') as csv_file:
         if isinstance(features, dict):
             csv_writer = csv.writer(csv_file)
-            for index, feature in sorted(features.items()):
+            for _index, feature in sorted(features.items()):
                 csv_writer.writerow(feature)
         elif isinstance(features, list):
             csv_writer = csv.DictWriter(csv_file, fieldnames=features[0].keys(), delimiter='\t')
