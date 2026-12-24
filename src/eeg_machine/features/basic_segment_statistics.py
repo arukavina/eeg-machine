@@ -220,9 +220,8 @@ def read_stats(stat_file, metrics=None, use_cache=True):
     # else:
     stats_df = read_stats_csv(stat_file)
     if metrics is not None:
-        stats_df = stats_df.loc[metrics]
-    reshaped = stats_df.reset_index(['metric', 'class', 'segment']).drop('class', axis=1).pivot('segment', 'metric')
-    reshaped.sort_values(by='metric', axis=1)
+        stats_df = stats_df.loc[list(metrics)]
+    reshaped = stats_df.reset_index().drop('class', axis=1).pivot(index='segment', columns='metric')
     read_stats.cache[stat_file][metrics] = reshaped
     return reshaped
 

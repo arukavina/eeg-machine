@@ -59,7 +59,7 @@ def load_segment(segment_path,
 
 
 def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
-                         center_name='median', scale_name='mean', matlab_segment_format=True,
+                         center_name='median', scale_name='mad', matlab_segment_format=True,
                          k=10):
     """
     Loads the segment given by *mat_filename* and returns a standardized version. The values for standardization (
@@ -80,6 +80,9 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     """
     from eeg_machine.features import basic_segment_statistics
 
+    if not matlab_segment_format:
+        raise ValueError("Normalization is only supported with the matlab segment format")
+
     subject = fu.FileHelper.get_subject(mat_filename)
     stats_files = [filename for filename
                    in glob.glob(stats_glob)
@@ -91,11 +94,7 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     center = basic_segment_statistics.get_subject_metric(stats, center_name)
     scale = basic_segment_statistics.get_subject_metric(stats, scale_name)
 
-    if matlab_segment_format:
-        segment = Segment(mat_filename)
-    else:
-        segment = DFSegment.from_mat_file(mat_filename)
-
+    segment = Segment(mat_filename)
     segment.center(center)
     segment.winsorize(scale, k=k)  # We have to winsorize before scaling
     segment.scale(scale)
@@ -274,7 +273,7 @@ class Segment:
         :return: None, the scaling is done in-place.
         """
 
-        if scale.any() <= 0:
+        if (scale <= 0).any():
             segment_logger.error("Scale vector contains 0s, scaling is not possible. {}".format(scale))
             raise ZeroDivisionError("0 or NAs found in Scale vector. Check statistics or change scale metric")
 
