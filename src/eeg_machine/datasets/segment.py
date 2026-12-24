@@ -415,7 +415,7 @@ class DFSegment(object):
                 end_index = self.get_n_samples()
             else:
                 end_index = int(np.ceil(end_time * self.get_sampling_frequency()))
-            return self.dataframe.ix[start_index:end_index, channel_index]
+            return self.dataframe[channel_index].iloc[start_index:end_index]
 
     def get_data(self, start_time=None, end_time=None):
         if start_time is None and end_time is None:
@@ -571,7 +571,6 @@ def concat(segments):
     :return: A large DFSegment with all the segments concatenated.
     """
 
-    new_df = pd.concat([s.dataframe for s in segments])
+    new_df = pd.concat([s.dataframe for s in segments]).sort_index()
     sampling_frequency = segments[0].get_sampling_frequency()
-    new_df.sortlevel(inplace=True)
     return DFSegment(sampling_frequency, new_df)
