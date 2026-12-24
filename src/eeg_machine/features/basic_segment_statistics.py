@@ -338,8 +338,7 @@ def read_stats_csv(stat_path):
     :return: A DataFrame with the given metric.
     """
     stats_df = pd.read_csv(stat_path, sep='\t', index_col=['metric', 'class', 'segment'])
-    stats_df.sort_values('metric', inplace=True)
-    return stats_df
+    return stats_df.sort_values('metric')
 
 
 def read_subject_stats(stat_path):

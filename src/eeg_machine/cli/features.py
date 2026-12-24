@@ -16,81 +16,52 @@ from eeg_machine.util import settings_util as su
 def extract_features(settings):
     """
     Extract features based on the dictionary *settings*. The type of features extracted depends on the key
-    'FEATURE_TYPE' and should be either 'xcorr', 'wavelets' or 'hills'.
+    'FEATURE_TYPE' and should be 'xcorr', 'wavelets', 'hills' or 'combined'.
 
     :param settings: A dictionary with settings. Usually created from the json file 'FEATURE_SETTINGS.json' in the project root
                      directory.
     :return: None. The features will be saved as csv files to the directory given by the key 'FEATURE_PATH' in the
              settings dictionary.
     """
-    train_segment_paths = settings['TRAIN_DATA_PATH']
+    feature_type = settings['FEATURE_TYPE']
     output_path = settings['FEATURE_PATH']
-    stats_files = settings['STATS_FILES']
-
-    old_segment_format = settings['MATLAB_SEGMENT_FORMAT']
-    only_missing_files = settings['ONLY_MISSING_FILES']
-    sample_size = settings['SAMPLE_SIZE']
-
-    feature_types = settings['FEATURE_TYPE']
-
     window_size = settings['FEATURE_SETTINGS']['WINDOW_SIZE']
     frame_length = settings['FEATURE_SETTINGS']['FRAME_LENGTH']
-    resample_frequency = settings['FEATURE_SETTINGS']['RESAMPLE_FREQUENCY']
-    normalize_signal = settings['FEATURE_SETTINGS']['NORMALIZE_SIGNAL']
-
-    workers = settings['WORKERS']
 
     eeg_logger = logging.getLogger('eeg_machine.main')
     eeg_logger.info("Starting extract_features with the following arguments:")
     for s, v in settings.items():
         eeg_logger.info("\t{} = {}".format(s, v))
 
-    if 'hills' in feature_types:
-        hills.extract_features(segment_paths=train_segment_paths,
-                               output_dir=output_path,
-                               workers=workers,
-                               sample_size=sample_size,
-                               matlab_segment_format=old_segment_format,
-                               resample_frequency=resample_frequency,
-                               normalize_signal=normalize_signal,
-                               stats_glob=stats_files,
-                               only_missing_files=only_missing_files,
+    # 'combined' extracts every type into its own folder
+    if feature_type == 'combined':
+        output_dirs = {name: os.path.join(output_path, name) for name in ('hills', 'xcorr', 'wavelets')}
+    elif feature_type in ('hills', 'xcorr', 'wavelets'):
+        output_dirs = {feature_type: output_path}
+    else:
+        raise ValueError("Unknown FEATURE_TYPE {!r}, use hills, xcorr, wavelets or combined".format(feature_type))
+
+    common = dict(segment_paths=settings['TRAIN_DATA_PATH'],
+                  workers=settings['WORKERS'],
+                  sample_size=settings['SAMPLE_SIZE'],
+                  only_missing_files=settings['ONLY_MISSING_FILES'],
+                  resample_frequency=settings['FEATURE_SETTINGS']['RESAMPLE_FREQUENCY'],
+                  normalize_signal=settings['FEATURE_SETTINGS']['NORMALIZE_SIGNAL'],
+                  stats_glob=settings['STATS_FILES'],
+                  window_size=window_size)
+
+    if 'hills' in output_dirs:
+        hills.extract_features(output_dir=output_dirs['hills'],
+                               matlab_segment_format=settings['MATLAB_SEGMENT_FORMAT'],
                                feature_length_seconds=window_size * frame_length,
-                               window_size=window_size)
-
-    elif 'xcorr' in settings['FEATURE_TYPE'] or 'cross correlations' in settings['FEATURE_TYPE']:
-        # TODO: Andrei, seguir dubug de features aca
-        cross_correlate.extract_features(segment_paths=train_segment_paths,
-                                         output_dir=output_path,
-                                         workers=workers,
-                                         window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
-
-    elif 'wavelets' in settings['FEATURE_TYPE']:
-        wavelets.extract_features(segment_paths=train_segment_paths, output_dir=output_path, workers=workers,
+                               **common)
+    if 'xcorr' in output_dirs:
+        cross_correlate.extract_features(output_dir=output_dirs['xcorr'], **common)
+    if 'wavelets' in output_dirs:
+        wavelets.extract_features(output_dir=output_dirs['wavelets'],
+                                  matlab_segment_format=settings['MATLAB_SEGMENT_FORMAT'],
                                   feature_length_seconds=window_size * frame_length,
-                                  window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
-
-    elif 'combined' in settings['FEATURE_TYPE']:  # Must go first
-        hills.extract_features(segment_paths=train_segment_paths,
-                               output_dir=os.path.join(output_path, 'hills'),
-                               workers=workers,
-                               sample_size=sample_size,
-                               matlab_segment_format=old_segment_format,
-                               resample_frequency=resample_frequency,
-                               normalize_signal=normalize_signal,
-                               stats_glob=stats_files,
-                               only_missing_files=only_missing_files,
-                               feature_length_seconds=window_size * frame_length,
-                               window_size=window_size)
-
-        cross_correlate.extract_features(segment_paths=train_segment_paths,
-                                         output_dir=os.path.join(output_path, 'xcorr'),
-                                         workers=workers,
-                                         window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
-
-        wavelets.extract_features(segment_paths=train_segment_paths, output_dir=os.path.join(output_path, 'wavelets'),
-                                  workers=workers, feature_length_seconds=window_size * frame_length,
-                                  window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
+                                  **common)
 
 
 def main():

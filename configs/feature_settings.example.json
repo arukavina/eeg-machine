@@ -23,7 +23,7 @@
   "FEATURE_SETTINGS": {
     "WINDOW_SIZE": 5.0,
     "FRAME_LENGTH": 60.0,
-    "RESAMPLE_FREQUENCY": "",
+    "RESAMPLE_FREQUENCY": null,
     "NORMALIZE_SIGNAL": true
   },
   "WORKERS": 1,

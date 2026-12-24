@@ -43,19 +43,18 @@ def load_segment(segment_path,
     segment_logger.info("Starting Load Segment")
 
     if normalize_signal:
-        return load_and_standardize(segment_path,
-                                    stats_glob=stats_directory,
-                                    matlab_segment_format=matlab_segment_format)
+        segment = load_and_standardize(segment_path,
+                                       stats_glob=stats_directory,
+                                       matlab_segment_format=matlab_segment_format)
+    elif matlab_segment_format:
+        segment_logger.info("Using Matlab Segment format")
+        segment = Segment(segment_path)
     else:
-        if matlab_segment_format:
-            segment_logger.info("Using Matlab Segment format")
-            segment = Segment(segment_path)
-        else:
-            segment = DFSegment.from_mat_file(segment_path)
+        segment = DFSegment.from_mat_file(segment_path)
 
-        if resample_frequency is not None:
-            segment.resample_frequency(resample_frequency, inplace=True)
-        return segment
+    if resample_frequency:
+        segment.resample_frequency(resample_frequency, inplace=True)
+    return segment
 
 
 def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,

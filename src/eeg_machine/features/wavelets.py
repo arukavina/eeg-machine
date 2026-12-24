@@ -292,7 +292,7 @@ def extract_features(segment_paths,
                      matlab_segment_format=True,
                      resample_frequency=None,
                      normalize_signal=False,
-                     stats_directory=sg.DEFAULT_STATS_GLOB,
+                     stats_glob=sg.DEFAULT_STATS_GLOB,
                      feature_length_seconds=60,
                      window_size=5,
                      no_epochs=False,
@@ -309,7 +309,7 @@ def extract_features(segment_paths,
     :param matlab_segment_format:
     :param resample_frequency:
     :param normalize_signal:
-    :param stats_directory:
+    :param stats_glob: Glob for the statistics CSV files, used when normalizing
     :param feature_length_seconds:
     :param window_size:
     :param no_epochs:
@@ -328,7 +328,7 @@ def extract_features(segment_paths,
                               sample_size=sample_size,
                               matlab_segment_format=matlab_segment_format,
                               resample_frequency=resample_frequency,
-                              stats_directory=stats_directory,
+                              stats_directory=stats_glob,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
                               queue=queue,

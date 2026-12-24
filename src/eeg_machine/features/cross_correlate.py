@@ -15,6 +15,7 @@ import numpy as np
 
 # Own modules
 from eeg_machine import setup_logging
+from eeg_machine.datasets import segment as sg
 from eeg_machine.util import file_utils as fu
 from eeg_machine.features import feature_extractor
 
@@ -281,6 +282,8 @@ def extract_features(segment_paths,
                      workers=1,
                      resample_frequency=None,
                      normalize_signal=False,
+                     stats_glob=sg.DEFAULT_STATS_GLOB,
+                     sample_size=None,
                      window_size=5,
                      only_missing_files=True,
                      # Arguments for calculate_cross_correlations
@@ -303,6 +306,8 @@ def extract_features(segment_paths,
     :param workers: The numbers of processes to use for extracting features in parallel.
     :param resample_frequency: If this is not None, the segments will be resampled to this frequency.
     :param normalize_signal: Whether to normalize the signal before performing the feature extraction
+    :param stats_glob: Glob for the statistics CSV files, used when normalizing
+    :param sample_size: If given, only this many segments are used
     :param window_size:
     :param only_missing_files: If True, features will only be generated for files which are missing. Useful if you
     :param time_delta_config:
@@ -328,6 +333,8 @@ def extract_features(segment_paths,
                               workers=workers,
                               naming_function=csv_naming_function,
                               normalize_signal=normalize_signal,
+                              stats_directory=stats_glob,
+                              sample_size=sample_size,
                               only_missing_files=only_missing_files,
                               resample_frequency=resample_frequency,
                               # Arguments for calculate_cross_correlations

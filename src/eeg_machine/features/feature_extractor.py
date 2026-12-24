@@ -72,17 +72,18 @@ def extract(feature_folder,
                 in sorted(fu.FileHelper.expand_paths(feature_folder))
                 if segment_path.endswith('.mat')]
 
+    if sample_size is not None:
+        if sample_size < len(segments):
+            # Always pick the same segments, so that every feature type covers the same ones
+            segments = random.Random(0).sample(segments, sample_size)
+        else:
+            eeg_logger.error(f'Sample size: {sample_size} is greater than total number of segment {len(segments)}')
+            exit(-2)
+
     if only_missing_files:
         segments = [segment for segment in segments
                     if not os.path.exists(get_feature_path(segment, output_dir, extractor_function,
                                                            extractor_kwargs, naming_function))]
-
-    if sample_size is not None:
-        if sample_size < len(segments):
-            segments = random.sample(segments, sample_size)
-        else:
-            eeg_logger.error(f'Sample size: {sample_size} is greater than total number of segment {len(segments)}')
-            exit(-2)
 
     if workers > 1:
 

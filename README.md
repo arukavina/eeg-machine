@@ -91,6 +91,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | Standardize each segment using precomputed subject statistics |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
+| `SAMPLE_SIZE` | Use only this many segments, or `null` for all. Every feature type gets the same ones |
 | `WORKERS` | Number of parallel extraction processes |
 | `ONLY_MISSING_FILES` | Skip segments whose feature file already exists, which lets an interrupted run resume |
 | `LOG_PATH`, `LOG_LEVEL` | Logging output |

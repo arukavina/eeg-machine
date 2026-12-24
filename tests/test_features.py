@@ -7,7 +7,7 @@ import numpy as np
 
 from eeg_machine.cli import features as features_cli
 from eeg_machine.datasets import segment as sg
-from eeg_machine.features import cross_correlate, hills, transforms, wavelets
+from eeg_machine.features import basic_segment_statistics, cross_correlate, hills, transforms, wavelets
 
 
 def test_segment_loading(segment_paths):
@@ -47,15 +47,16 @@ def test_cross_correlations(segment_paths):
     assert len(features) > 0
 
 
-@pytest.mark.parametrize("workers", [1, 2])
-def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, workers):
+@pytest.mark.parametrize(("feature_type", "workers"), [("hills", 1), ("xcorr", 2)])
+def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_type, workers):
+    basic_segment_statistics.calculate_statistics(str(subject_dir), "stats")
     settings = {
-        "TRAIN_DATA_PATH": [str(subject_dir)], "TEST_DATA_PATH": [str(subject_dir)], "STATS_FILES": "",
+        "TRAIN_DATA_PATH": [str(subject_dir)], "TEST_DATA_PATH": [str(subject_dir)], "STATS_FILES": "stats/*.csv",
         "MATLAB_SEGMENT_FORMAT": True, "MODEL_PATH": "models", "SCORES_PATH": "scores", "LOG_PATH": "logs",
         "LOG_LEVEL": 30, "SAMPLE_SIZE": None, "CAT_COLUMN": "", "CLASS_LABELS": "",
-        "FEATURE_PATH": "features", "FEATURE_TYPE": "hills", "WORKERS": workers, "ONLY_MISSING_FILES": False,
+        "FEATURE_PATH": "features", "FEATURE_TYPE": feature_type, "WORKERS": workers, "ONLY_MISSING_FILES": False,
         "FEATURE_SETTINGS": {"WINDOW_SIZE": 5.0, "FRAME_LENGTH": 12.0, "RESAMPLE_FREQUENCY": None,
-                             "NORMALIZE_SIGNAL": False},
+                             "NORMALIZE_SIGNAL": True},
     }
     settings_path = tmp_path / "settings.json"
     settings_path.write_text(json.dumps(settings))
