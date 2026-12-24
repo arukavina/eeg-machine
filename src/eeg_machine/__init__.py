@@ -13,23 +13,18 @@ import logging.handlers
 from logging.handlers import QueueHandler, QueueListener
 import sys
 import os
-import time
-import datetime
-import random
 import multiprocessing
+from importlib.metadata import PackageNotFoundError, version
 
 # Own modules
 from eeg_machine.util import file_utils
 
+try:
+    __version__ = version('eeg-machine')
+except PackageNotFoundError:  # running from a source tree without installing
+    __version__ = '0.0.0'
+
 eeg_logger = logging.getLogger(__name__)
-
-
-def f(i):
-    time.sleep(random.uniform(.01, .05))
-    eeg_logger.info('function called with in worker thread.')
-    eeg_logger.debug('function called with in worker thread.')
-    time.sleep(random.uniform(.01, .05))
-    return i
 
 
 def worker_init(q):
@@ -101,23 +96,3 @@ def setup_logging(name, timestamp, level=logging.DEBUG, log_path=r'./../logs'):
 
     return q, ql
 
-
-def main():
-
-    ts = datetime.datetime.now().strftime("%d-%m-%Y_%H-%M-%S")
-    q, ql = setup_logging('eeg-init-test',
-                          timestamp=ts,
-                          level=logging.INFO)
-
-    eeg_logger.info('Main thread info. Should appear everywhere')
-    eeg_logger.debug('Main thread debug. Should only appear in log files')
-    pool = multiprocessing.Pool(4, worker_init, [q])
-    for _ in pool.map(f, range(10)):
-        pass
-    pool.close()
-    pool.join()
-    ql.stop()
-
-
-if __name__ == '__main__':
-    main()

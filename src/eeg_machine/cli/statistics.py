@@ -38,7 +38,7 @@ def main():
     parser.add_argument("--csv-directory",
                         help="Which directory the statistics CSV file be written to.",
                         dest='csv_directory',
-                        default='../../data/segment_statistics')
+                        default='data/segment_statistics')
     parser.add_argument("--metrics",
                         nargs='+',
                         help="A selection of statistics to collect",

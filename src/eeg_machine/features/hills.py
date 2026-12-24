@@ -188,7 +188,7 @@ def main():
     parser.add_argument("--stats-glob",
                         help="Statistics CSV directory to which read from.",
                         dest='stats_glob',
-                        default='../../data/segment_statistics')
+                        default='data/segment_statistics')
     parser.add_argument("--normalize-signal",
                         help="Whether to normalize the signal before performing the feature extraction",
                         action='store_true',

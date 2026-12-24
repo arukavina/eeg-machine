@@ -132,7 +132,8 @@ def main():
             ('train_path', settings['TRAIN_DATA_PATH']),
             ('test_path', settings['TEST_DATA_PATH']),
             ('cat_column', settings['CAT_COLUMN']),
-            ('class_labels', settings['CLASS_LABELS'])#, ('logger', eeg_logger)
+            ('class_labels', settings['CLASS_LABELS']),
+            ('logger', eeg_logger),
         ])
 
     try:

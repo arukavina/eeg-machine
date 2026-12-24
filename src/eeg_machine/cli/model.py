@@ -63,7 +63,7 @@ def main():
 
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
 
-    setup_logging('eeg-model', timestamp, args_dict['log_level'], args_dict['log_path'])
+    setup_logging('eeg-model', timestamp, logging.INFO, args_dict.pop('log_dir'))
     eeg_logger = logging.getLogger('eeg_machine.main')
 
     eeg_logger.info("Starting training with the following arguments: {}".format(args_dict))
@@ -182,7 +182,7 @@ def get_cli_args():
                         action='store_true')
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='../../classification_logs',
+                        default='logs',
                         dest='log_dir')
     parser.add_argument("--no-cv",
                         help="Turn off cross-validation and grid search.",

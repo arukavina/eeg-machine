@@ -1,26 +1,26 @@
-# General
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
 
+# Virtual environments
+/.venv/
+
+# IDEs / OS
 /.idea/
+.DS_Store
 
-# Data Files
-
+# Data, features and outputs (created by the pipeline)
+/data/
+/features/
+/models/
+/scores/
+logs/
 *.csv
-
-# Compiled files
-
-*.pyc
-
-# Log files
-
+*.pickle
 *.log
 
-# Data folder is created automatically
-
-# Img files
-
+# Images
 *.png
-
-/data/
-# Virtual environments
-
-/.venv/
