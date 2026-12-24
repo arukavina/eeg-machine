@@ -43,6 +43,7 @@ with `uv run <command>`.
 
 ```
 configs/                  example settings (copy and edit)
+docs/                     pipeline diagrams and full-run guide
 src/eeg_machine/
   cli/                    command-line entry points
   datasets/               .mat segment loading, feature-file loading, CV splits
@@ -88,7 +89,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | `FEATURE_PATH` | Where the feature CSV files are written |
 | `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr` or `combined` (all three) |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
-| `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector |
+| `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | Standardize each segment using precomputed subject statistics |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
 | `SAMPLE_SIZE` | Use only this many segments, or `null` for all. Every feature type gets the same ones |
@@ -100,6 +101,9 @@ Keys whose name contains `PATH` are resolved relative to the settings file's own
 is expected in `data/` at the repository root. `STATS_FILES` is resolved from the current directory.
 
 ## Pipeline
+
+**[docs/pipeline.md](docs/pipeline.md)** has diagrams of how the pipeline and the code fit together, and the steps for a
+full run from the Kaggle data to a submission. The sections below describe each command.
 
 ### 1. Segment statistics (needed only for `NORMALIZE_SIGNAL`)
 

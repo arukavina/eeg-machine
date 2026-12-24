@@ -2,12 +2,20 @@
   "TRAIN_DATA_PATH": [
     "../data/Dog_1",
     "../data/Dog_2",
-    "../data/Dog_3"
+    "../data/Dog_3",
+    "../data/Dog_4",
+    "../data/Dog_5",
+    "../data/Patient_1",
+    "../data/Patient_2"
   ],
   "TEST_DATA_PATH": [
     "../data/Dog_1",
     "../data/Dog_2",
-    "../data/Dog_3"
+    "../data/Dog_3",
+    "../data/Dog_4",
+    "../data/Dog_5",
+    "../data/Patient_1",
+    "../data/Patient_2"
   ],
   "STATS_FILES": "data/segment_statistics/*.csv",
   "MATLAB_SEGMENT_FORMAT": true,
@@ -15,14 +23,14 @@
   "SCORES_PATH": "../scores",
   "LOG_PATH": "../logs",
   "LOG_LEVEL": 20,
-  "SAMPLE_SIZE": 500,
+  "SAMPLE_SIZE": null,
   "CAT_COLUMN": "",
   "CLASS_LABELS": "",
   "FEATURE_PATH": "../features/combined",
   "FEATURE_TYPE": "combined",
   "FEATURE_SETTINGS": {
     "WINDOW_SIZE": 5.0,
-    "FRAME_LENGTH": 60.0,
+    "FRAME_LENGTH": 12,
     "RESAMPLE_FREQUENCY": null,
     "NORMALIZE_SIGNAL": true
   },
