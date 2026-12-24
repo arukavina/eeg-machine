@@ -32,7 +32,7 @@ def worker_init(q):
     logger.addHandler(qh)
 
 
-def setup_logging(name, timestamp, level=logging.DEBUG, log_path=r'./../logs'):
+def setup_logging(name, timestamp, level=logging.DEBUG, log_path='logs'):
     """
     Sets up the logger for the classification.
     :param name: Logger instance name

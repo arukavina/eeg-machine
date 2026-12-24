@@ -15,6 +15,7 @@ from itertools import chain
 
 # Own modules
 from eeg_machine import setup_logging
+from eeg_machine.datasets import segment as sg
 from eeg_machine.util import file_utils as fu
 from eeg_machine.features import feature_extractor
 from eeg_machine.features import wavelets
@@ -88,7 +89,7 @@ def extract_features(segment_paths,
                      matlab_segment_format=True,
                      resample_frequency=None,
                      normalize_signal=False,
-                     stats_glob='/Users/arukavina/Documents/EEG/Statistics/*.csv',
+                     stats_glob=sg.DEFAULT_STATS_GLOB,
                      only_missing_files=True,
                      file_handler=None,
                      feature_length_seconds=60,
@@ -173,9 +174,9 @@ def main():
                         type=float,
                         dest='sample_size')
     parser.add_argument("--stats-glob",
-                        help="Statistics CSV directory to which read from.",
+                        help="Glob for the statistics CSV files to read.",
                         dest='stats_glob',
-                        default='data/segment_statistics')
+                        default=sg.DEFAULT_STATS_GLOB)
     parser.add_argument("--normalize-signal",
                         help="Whether to normalize the signal before performing the feature extraction",
                         action='store_true',
@@ -183,7 +184,7 @@ def main():
                         default=False)
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='./../../logs',
+                        default='logs',
                         dest='log_path')
     parser.add_argument("--log-level",
                         help="Logging module verbosity level:"

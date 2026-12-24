@@ -410,7 +410,7 @@ def main():
                         dest='normalize_signal')
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='./../../logs',
+                        default='logs',
                         dest='log_path')
     parser.add_argument("--log-level",
                         help="Logging module verbosity level:"

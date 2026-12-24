@@ -294,7 +294,7 @@ def extract_features(segment_paths,
                      resample_frequency=None,
                      file_handler=None,
                      normalize_signal=False,
-                     stats_directory='/Users/arukavina/Documents/EEG/Statistics/*.csv',
+                     stats_directory=sg.DEFAULT_STATS_GLOB,
                      feature_length_seconds=60,
                      window_size=5,
                      no_epochs=False,
@@ -398,7 +398,7 @@ def main():
                         default=False)
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='./../../logs',
+                        default='logs',
                         dest='log_path')
     parser.add_argument("--log-level",
                         help="Logging module verbosity level:"

@@ -20,11 +20,14 @@ from eeg_machine.util import file_utils as fu
 
 segment_logger = logging.getLogger(__name__)
 
+# Where eeg-stats writes its files, relative to the current directory
+DEFAULT_STATS_GLOB = 'data/segment_statistics/*.csv'
+
 
 def load_segment(segment_path,
                  matlab_segment_format=True,
                  normalize_signal=False,
-                 stats_directory='/Users/arukavina/Documents/EEG/Statistics/*.csv',
+                 stats_directory=DEFAULT_STATS_GLOB,
                  resample_frequency=None):
     """
     Convenience function for loading segments
@@ -55,7 +58,7 @@ def load_segment(segment_path,
         return segment
 
 
-def load_and_standardize(mat_filename, stats_glob='/Users/arukavina/Documents/EEG/Statistics/*.csv',
+def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
                          center_name='median', scale_name='mean', matlab_segment_format=True,
                          k=10):
     """
@@ -573,23 +576,3 @@ def concat(segments):
     sampling_frequency = segments[0].get_sampling_frequency()
     new_df.sortlevel(inplace=True)
     return DFSegment(sampling_frequency, new_df)
-
-
-def test_segment_classes():
-    s_new = DFSegment.from_mat_file('../../data/Dog_1/Dog_1_preictal_segment_0001.mat')
-    s_old = Segment('../../data/Dog_1/Dog_1_preictal_segment_0001.mat')
-    segment_logger.info('Matching durations: ', s_old.get_duration() == s_new.get_duration())
-    for start in np.arange(0, s_new.get_duration(), 9.3):
-        for channel in s_new.get_channels():
-            c_new = s_new.get_channel_data(channel, start, start + 9.3)
-            c_old = s_old.get_channel_data(channel, start, start + 9.3)
-            segment_logger.info('Length of new: {}, length of old: {}'.format(len(c_new), len(c_old)))
-            segment_logger.info('Data matching for channel {}: {}'.format(channel, all(c_new == c_old)))
-
-
-def example_preictal():
-    return Segment('/Users/arukavina/Documents/EEG/Dog_1/Dog_1_preictal_segment_0001.mat')
-
-
-def example_interictal():
-    return Segment('/Users/arukavina/Documents/EEG/Dog_1/Dog_1_interictal_segment_0001.mat')

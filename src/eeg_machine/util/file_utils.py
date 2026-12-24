@@ -173,7 +173,7 @@ class FileHelper:
         :return: A set of all canonical test segment names.
         """
         import subprocess
-        filenames = subprocess.check_output(['find', '../../data/', '-name', '*test*.mat']).split()
+        filenames = subprocess.check_output(['find', 'data/', '-name', '*test*.mat']).split()
         decoded = [os.path.basename(name.decode()) for name in filenames]
         matched_names = [re.match(r'([DP][a-z]*_[1-5]_[a-z]*_segment_[0-9]{4}).*', name) for name in decoded]
         only_matches = [match.group(1) for match in matched_names if match]
