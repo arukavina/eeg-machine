@@ -11,17 +11,15 @@ import os
 from eeg_machine import setup_logging
 from eeg_machine.features import hills, wavelets, cross_correlate
 from eeg_machine.util import settings_util as su
-from eeg_machine.util import file_utils as fu
 
 
-def extract_features(settings, fh):
+def extract_features(settings):
     """
     Extract features based on the dictionary *settings*. The type of features extracted depends on the key
     'FEATURE_TYPE' and should be either 'xcorr', 'wavelets' or 'hills'.
 
     :param settings: A dictionary with settings. Usually created from the json file 'FEATURE_SETTINGS.json' in the project root
                      directory.
-    :param fh: File Handler
     :return: None. The features will be saved as csv files to the directory given by the key 'FEATURE_PATH' in the
              settings dictionary.
     """
@@ -57,7 +55,6 @@ def extract_features(settings, fh):
                                normalize_signal=normalize_signal,
                                stats_glob=stats_files,
                                only_missing_files=only_missing_files,
-                               file_handler=fh,
                                feature_length_seconds=window_size * frame_length,
                                window_size=window_size)
 
@@ -66,12 +63,11 @@ def extract_features(settings, fh):
         cross_correlate.extract_features(segment_paths=train_segment_paths,
                                          output_dir=output_path,
                                          workers=workers,
-                                         window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'],
-                                         file_handler=fh)
+                                         window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
 
     elif 'wavelets' in settings['FEATURE_TYPE']:
         wavelets.extract_features(segment_paths=train_segment_paths, output_dir=output_path, workers=workers,
-                                  file_handler=fh, feature_length_seconds=window_size * frame_length,
+                                  feature_length_seconds=window_size * frame_length,
                                   window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
 
     elif 'combined' in settings['FEATURE_TYPE']:  # Must go first
@@ -84,18 +80,16 @@ def extract_features(settings, fh):
                                normalize_signal=normalize_signal,
                                stats_glob=stats_files,
                                only_missing_files=only_missing_files,
-                               file_handler=fh,
                                feature_length_seconds=window_size * frame_length,
                                window_size=window_size)
 
         cross_correlate.extract_features(segment_paths=train_segment_paths,
                                          output_dir=os.path.join(output_path, 'xcorr'),
                                          workers=workers,
-                                         window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'],
-                                         file_handler=fh)
+                                         window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
 
         wavelets.extract_features(segment_paths=train_segment_paths, output_dir=os.path.join(output_path, 'wavelets'),
-                                  workers=workers, file_handler=fh, feature_length_seconds=window_size * frame_length,
+                                  workers=workers, feature_length_seconds=window_size * frame_length,
                                   window_size=settings['FEATURE_SETTINGS']['WINDOW_SIZE'])
 
 
@@ -117,23 +111,8 @@ def main():
     setup_logging('eeg-features', timestamp, settings['LOG_LEVEL'], settings['LOG_PATH'])
     eeg_logger = logging.getLogger('eeg_machine.main')
 
-    fh_args_dict = dict([
-            ('train_path', settings['TRAIN_DATA_PATH']),
-            ('test_path', settings['TEST_DATA_PATH']),
-            ('cat_column', settings['CAT_COLUMN']),
-            ('class_labels', settings['CLASS_LABELS']),
-            ('logger', eeg_logger),
-        ])
-
-    try:
-        fh = fu.FileHelper(**fh_args_dict)
-    except AttributeError as e:
-        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__') from e
-    except Exception as e:
-        raise AttributeError('Something else is really wrong: {}'.format(e)) from e
-
     eeg_logger.info("Extracting Features")
-    extract_features(settings, fh)
+    extract_features(settings)
 
 
 if __name__ == '__main__':

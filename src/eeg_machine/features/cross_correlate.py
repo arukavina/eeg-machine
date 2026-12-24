@@ -283,7 +283,6 @@ def extract_features(segment_paths,
                      normalize_signal=False,
                      window_size=5,
                      only_missing_files=True,
-                     file_handler=None,
                      # Arguments for calculate_cross_correlations
                      time_delta_config=None,
                      time_delta_begin=0,
@@ -306,7 +305,6 @@ def extract_features(segment_paths,
     :param normalize_signal: Whether to normalize the signal before performing the feature extraction
     :param window_size:
     :param only_missing_files: If True, features will only be generated for files which are missing. Useful if you
-    :param file_handler: instance of gh to create files correctly.
     :param time_delta_config:
     :param time_delta_begin:
     :param time_delta_end:
@@ -332,7 +330,6 @@ def extract_features(segment_paths,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
                               resample_frequency=resample_frequency,
-                              file_handler=file_handler,
                               # Arguments for calculate_cross_correlations
                               time_delta_config=time_delta_config,
                               window_length=window_size,
@@ -436,17 +433,6 @@ def main():
 
     eeg_logger.info("Calculating Cross-Correlation (XCorr) features")
 
-    fh_args_dict = dict([
-        ('train_path', args.segments)
-    ])
-
-    try:
-        fh = fu.FileHelper(**fh_args_dict)
-    except AttributeError as e:
-        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__') from e
-    except Exception as e:
-        raise AttributeError('Something else is really wrong: {}'.format(e)) from e
-
     channels = None
 
     extract_features(segment_paths=args.segments,
@@ -456,7 +442,6 @@ def main():
                      normalize_signal=args.normalize_signal,
                      window_size=args.window_length,
                      only_missing_files=args.only_missing_files,
-                     file_handler=fh,
                      # Arguments for calculate_cross_correlations
                      time_delta_config=args.time_delta_config,
                      time_delta_begin=args.time_delta_begin,

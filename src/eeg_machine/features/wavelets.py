@@ -20,7 +20,6 @@ from itertools import chain
 # Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
-from eeg_machine.util import file_utils as fu
 from eeg_machine.features import feature_extractor
 
 mne.set_log_level(verbose='WARNING')
@@ -51,7 +50,7 @@ def epochs_from_segment(segment, window_size=5.0):
 
     assert isinstance(segment, sg.Segment) or isinstance(segment, sg.DFSegment)
 
-    ch_names = segment.get_channels()  # .tolist()
+    ch_names = list(segment.get_channels())
     ch_types = ['eeg' for _ in range(len(ch_names))]
     sample_rate = segment.get_sampling_frequency()
 
@@ -67,7 +66,7 @@ def epochs_from_segment(segment, window_size=5.0):
     # reshaped = sliced_data.reshape(n_epochs, size(ch_names), samples_per_epoch)
     # sliced_data = segment.get_data()[:, :(samples_per_epoch*n_epochs)]
 
-    raw = mne.io.RawArray(segment.get_data(), info)
+    raw = mne.io.RawArray(np.asarray(segment.get_data()), info)
 
     # raw.set_eeg_reference('average', projection=True)  # set EEG average reference
     # raw.plot(block=True, title=segment.get_filename())
@@ -292,7 +291,6 @@ def extract_features(segment_paths,
                      sample_size=None,
                      matlab_segment_format=True,
                      resample_frequency=None,
-                     file_handler=None,
                      normalize_signal=False,
                      stats_directory=sg.DEFAULT_STATS_GLOB,
                      feature_length_seconds=60,
@@ -312,7 +310,6 @@ def extract_features(segment_paths,
     :param resample_frequency:
     :param normalize_signal:
     :param stats_directory:
-    :param file_handler: fh instance
     :param feature_length_seconds:
     :param window_size:
     :param no_epochs:
@@ -334,7 +331,6 @@ def extract_features(segment_paths,
                               stats_directory=stats_directory,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
-                              file_handler=file_handler,
                               queue=queue,
                               # Worker function kwargs:
                               feature_length_seconds=feature_length_seconds,
@@ -389,7 +385,7 @@ def main():
                         dest='resample_frequency')
     parser.add_argument("--sample-size",
                         help="Optionally sample this many samples from the input files.",
-                        type=float,
+                        type=int,
                         dest='sample_size')
     parser.add_argument("--normalize-signal",
                         help="Whether to normalize the signal before performing the feature extraction",
@@ -424,25 +420,13 @@ def main():
 
     eeg_logger.info("Calculating Wavelets features")
 
-    fh_args_dict = dict([
-        ('train_path', args.segments)
-    ])
-
-    try:
-        fh = fu.FileHelper(**fh_args_dict)
-    except AttributeError as e:
-        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__') from e
-    except Exception as e:
-        raise AttributeError('Something else is really wrong: {}'.format(e)) from e
-
     extract_features(args.segments,
                      output_dir=args.csv_directory,
                      workers=args.workers,
                      sample_size=args.sample_size,
                      matlab_segment_format=args.matlab_segment_format,
                      resample_frequency=args.resample_frequency,
-                     file_handler=fh,
-                     normalize_signal=False,
+                     normalize_signal=args.normalize_signal,
                      feature_length_seconds=args.feature_length,
                      window_size=args.window_size,
                      no_epochs=args.no_epochs,

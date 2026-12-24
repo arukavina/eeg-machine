@@ -16,7 +16,6 @@ from itertools import chain
 # Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
-from eeg_machine.util import file_utils as fu
 from eeg_machine.features import feature_extractor
 from eeg_machine.features import wavelets
 from eeg_machine.features.transforms import FFTWithTimeFreqCorrelation as FFT_TF_xcorr
@@ -91,7 +90,6 @@ def extract_features(segment_paths,
                      normalize_signal=False,
                      stats_glob=sg.DEFAULT_STATS_GLOB,
                      only_missing_files=True,
-                     file_handler=None,
                      feature_length_seconds=60,
                      window_size=5):
     """
@@ -106,7 +104,6 @@ def extract_features(segment_paths,
     :param stats_glob: Directory where to find the stats of files. Center must be calculated in advance
     :param normalize_signal:
     :param only_missing_files:
-    :param file_handler: fh instance
     :param feature_length_seconds:
     :param window_size:
     :return:
@@ -124,7 +121,6 @@ def extract_features(segment_paths,
                               stats_directory=stats_glob,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
-                              file_handler=file_handler,
                               # Worker function kwargs:
                               feature_length_seconds=feature_length_seconds,
                               window_size=window_size)
@@ -157,10 +153,9 @@ def main():
                         type=float,
                         default=5.0)
     parser.add_argument("--frame-length",
-                        help="The length of the feature vectors in seconds, will be produced by concatenating the "
-                             "phase lock values from the windows.",
-                        type=float,
-                        default=6.0)
+                        help="The number of windows in each feature vector. eeg-model expects a multiple of 12.",
+                        type=int,
+                        default=12)
     parser.add_argument("--workers",
                         help="The number of worker processes used for calculating the cross-correlations.",
                         type=int,
@@ -171,7 +166,7 @@ def main():
                         dest='resample_frequency')
     parser.add_argument("--sample-size",
                         help="Optionally sample this many samples from the input files.",
-                        type=float,
+                        type=int,
                         dest='sample_size')
     parser.add_argument("--stats-glob",
                         help="Glob for the statistics CSV files to read.",
@@ -210,17 +205,6 @@ def main():
 
     eeg_logger.info("Calculating Hills features")
 
-    fh_args_dict = dict([
-        ('train_path', args.segments)
-    ])
-
-    try:
-        fh = fu.FileHelper(**fh_args_dict)
-    except AttributeError as e:
-        raise AttributeError('Attribute error when trying to instantiate class. Check __init__ or __doc__') from e
-    except Exception as e:
-        raise AttributeError('Something else is really wrong: {}'.format(e)) from e
-
     extract_features(segment_paths=args.segments,
                      output_dir=args.csv_directory,
                      workers=args.workers,
@@ -230,7 +214,6 @@ def main():
                      normalize_signal=args.normalize_signal,
                      stats_glob=args.stats_glob,
                      only_missing_files=args.only_missing_files,
-                     file_handler=fh,
                      feature_length_seconds=args.frame_length * args.window_size,
                      window_size=args.window_size)
 
