@@ -20,20 +20,36 @@ The code builds on:
 This is an old research project that is being modernized step by step.
 
 - The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
-- Segment loading, segment statistics and the hills and wavelet feature extractors have been checked on synthetic
-  data.
-- The classification stage (`eeg-model.py`) still uses pandas and scikit-learn APIs that were removed years ago, such
+- Segment loading, segment statistics, the hills and wavelet feature extractors and `eeg-features` have been
+  checked on synthetic data.
+- The classification stage (`eeg-model`) still uses pandas and scikit-learn APIs that were removed years ago, such
   as `sortlevel`, `.ix` and `grid_scores_`. It will not complete until those are fixed in a later step.
 
 ## Setup
 
+The project uses [uv](https://docs.astral.sh/uv/) with Python 3.14:
+
 ```bash
-python3.14 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+brew install uv        # or see the uv docs for other installers
+uv sync                # creates .venv and installs the locked dependencies
 ```
 
-The scripts import the package as `eeg_machine`, so run them from the repository root with the root on `PYTHONPATH`.
+`uv sync` also installs four commands: `eeg-features`, `eeg-model`, `eeg-stats` and `eeg-submissions`. Run them
+with `uv run <command>`.
+
+## Project layout
+
+```
+configs/                  example settings (copy and edit)
+src/eeg_machine/
+  cli/                    command-line entry points
+  datasets/               .mat segment loading, feature-file loading, CV splits
+  features/               hills (FFT + correlation), wavelets, cross-correlation, statistics
+  classification/         model selection, training, scoring, submissions
+  util/                   file/settings helpers
+  visualization/          PCA plots
+pyproject.toml / uv.lock  dependencies and package metadata
+```
 
 ## Data
 
@@ -56,7 +72,12 @@ Each `.mat` file holds one struct with the fields `data` (channels × samples), 
 
 ## Configuration
 
-`FEATURE_SETTINGS.json` controls feature extraction:
+Feature extraction is controlled by a JSON settings file. Copy the example and edit it:
+
+```bash
+cp configs/feature_settings.example.json configs/feature_settings.json
+```
+
 
 | Key | Meaning |
 | --- | --- |
@@ -71,31 +92,31 @@ Each `.mat` file holds one struct with the fields `data` (channels × samples), 
 | `ONLY_MISSING_FILES` | Skip segments whose feature file already exists, which lets an interrupted run resume |
 | `LOG_PATH`, `LOG_LEVEL` | Logging output |
 
-Relative paths are resolved against the directory of the settings file. The checked-in file contains absolute paths
-from the original author's machine, so edit them before running.
+Keys whose name contains `PATH` are resolved relative to the settings file's own directory. In the example the data
+is expected in `data/` at the repository root. `STATS_FILES` is resolved from the current directory.
 
 ## Pipeline
 
 ### 1. Segment statistics (needed only for `NORMALIZE_SIGNAL`)
 
 ```bash
-PYTHONPATH=. python eeg_machine/eeg-statistics.py /path/to/Dog_1 --csv-directory /path/to/Statistics
+uv run eeg-stats data/Dog_1 --csv-directory data/segment_statistics
 ```
 
 ### 2. Feature extraction
 
-Run the driver for all configured feature types:
+Extract the feature types configured in `FEATURE_TYPE`:
 
 ```bash
-PYTHONPATH=. python eeg_machine/deprecated/20210524_eeg-features.py FEATURE_SETTINGS.json
+uv run eeg-features configs/feature_settings.json
 ```
 
 You can also run one extractor directly. Run each with `--help` to see its options:
 
 ```bash
-PYTHONPATH=. python -m eeg_machine.features.hills --help
-PYTHONPATH=. python -m eeg_machine.features.wavelets --help
-PYTHONPATH=. python -m eeg_machine.features.cross_correlate --help
+uv run python -m eeg_machine.features.hills --help
+uv run python -m eeg_machine.features.wavelets --help
+uv run python -m eeg_machine.features.cross_correlate --help
 ```
 
 Feature extraction takes a long time, so raise `WORKERS` to run more segments in parallel.
@@ -103,7 +124,7 @@ Feature extraction takes a long time, so raise `WORKERS` to run more segments in
 ### 3. Training and scoring
 
 ```bash
-PYTHONPATH=. python eeg_machine/eeg-model.py /path/to/Features -t hills --method logistic
+uv run eeg-model features/combined -t combined --method logistic
 ```
 
 | Option | What it does |
@@ -121,7 +142,7 @@ CSV.
 ### 4. Merging score files
 
 ```bash
-PYTHONPATH=. python -m eeg_machine.classification.submissions scores_*.csv -o submission.csv
+uv run eeg-submissions scores/*.csv -o submission.csv
 ```
 
 ## Security notes
