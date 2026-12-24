@@ -182,7 +182,7 @@ def train_model(interictal,
         training_x = training_data.drop('Preictal', axis=1)
         training_y = training_data['Preictal']
 
-        logging.info("Fitting data to a {} model".format(method))
+        seizure_logger.info("Fitting data to a {} model".format(method))
         clf.fit(training_x, training_y)
     else:
         training_data, test_data = dataset.split_experiment_data(interictal,
@@ -193,11 +193,11 @@ def train_model(interictal,
         test_data_x = test_data.drop('Preictal', axis=1)
         test_data_y = test_data['Preictal']
 
-        logging.info("Shapes after splitting experiment data:")
-        logging.info("training_data: {}".format(test_data_x.shape))
-        logging.info(test_data_x.head(10))
-        logging.info("test_data_y: {}".format(test_data_y.shape))
-        logging.info(test_data_y.head(10))
+        seizure_logger.info("Shapes after splitting experiment data:")
+        seizure_logger.info("training_data: {}".format(test_data_x.shape))
+        seizure_logger.info(test_data_x.head(10))
+        seizure_logger.info("test_data_y: {}".format(test_data_y.shape))
+        seizure_logger.info(test_data_y.head(10))
 
         clf = select_model(training_data, method=method,
                            do_segment_split=do_segment_split,
@@ -207,7 +207,7 @@ def train_model(interictal,
                            random_state=random_state)
 
         report = get_report(clf, test_data_x, test_data_y)
-        logging.info(report)
+        seizure_logger.info(report)
 
     return clf
 
@@ -328,7 +328,7 @@ def select_model(training_data, method='logistic',
     :return: The fitted grid search object.
     """
 
-    logging.info("Training a {} model".format(method))
+    seizure_logger.info("Training a {} model".format(method))
 
     training_data_x = training_data.drop('Preictal', axis=1)
     training_data_y = training_data['Preictal']
@@ -351,7 +351,7 @@ def select_model(training_data, method='logistic',
     cv_kwargs = dict(common_cv_kwargs)
     cv_kwargs.update(model_dict)
 
-    logging.info("Running grid search using the parameters: {}".format(model_dict))
+    seizure_logger.info("Running grid search using the parameters: {}".format(model_dict))
     clf = GridSearchCV(**cv_kwargs)
     clf.fit(training_data_x, training_data_y)
 
