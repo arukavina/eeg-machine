@@ -2,7 +2,13 @@
 
 [![CI](https://github.com/arukavina/eeg-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/arukavina/eeg-machine/actions/workflows/ci.yml)
 
-A feature-extraction and classification pipeline for intracranial EEG. It was built for the
+A research project for the Universidad de Buenos Aires, by Andrei Rukavina.
+
+EEG Machine is a starting point for researchers who want to get into signal processing in Python. It is a complete,
+working example that goes from raw recordings to features, trained models and scored predictions, and you can adapt it
+to your own data.
+
+The example is a feature-extraction and classification pipeline for intracranial EEG. It was built for the
 [American Epilepsy Society Seizure Prediction Challenge](http://www.kaggle.com/c/seizure-prediction) on Kaggle.
 
 For each subject (`Dog_1` … `Dog_5`, `Patient_1`, `Patient_2`), a separate classifier labels 10-minute EEG segments as
@@ -18,8 +24,6 @@ The code builds on:
   detection challenge. The FFT and correlation feature transforms come from here.
 
 ## Status
-
-This is an old research project that is being modernized step by step.
 
 - The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
 - Segment loading, segment statistics, the hills, wavelet and cross-correlation feature extractors and
