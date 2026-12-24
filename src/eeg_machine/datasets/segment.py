@@ -3,6 +3,7 @@ Module for loading and manipulating  EEG segments.
 """
 
 # Built-in/Generic Imports
+import copy
 import glob
 import os.path
 
@@ -299,7 +300,8 @@ class Segment:
         mad = np.median(np.abs(median_residuals), axis=1)[:, np.newaxis]
         return mad / c
 
-    def raw_plot(self, channel=1):
+    def raw_plot(self):
+        """Saves a plot of channels 1 to 3 at 20 Hz as a PNG in the current directory. The segment isn't changed."""
         import matplotlib.pyplot as plt
         import seaborn as sns
 
@@ -307,12 +309,14 @@ class Segment:
         plt.rc('ytick', labelsize=10)
         plt.rc('axes', labelsize=10)
 
-        self.resample_frequency(20.0, method='resample', inplace=True)
+        # Resampling is done in place, so plot a copy
+        segment = copy.deepcopy(self)
+        segment.resample_frequency(20.0)
 
-        x_limits = [0, self.get_duration()]
+        x_limits = [0, segment.get_duration()]
 
         # Creating the time axis for the plot
-        t_index = np.arange(0, self.get_duration(), 1 / self.get_sampling_frequency())
+        t_index = np.arange(0, segment.get_duration(), 1 / segment.get_sampling_frequency())
 
         width = 20
         height = width / 1.618
@@ -323,18 +327,18 @@ class Segment:
         fig.set_size_inches(width, height)
 
         ax1 = plt.subplot(311)
-        plt.plot(t_index * self.get_sampling_frequency(), self.get_channel_data(1))
+        plt.plot(t_index * segment.get_sampling_frequency(), segment.get_channel_data(1))
         plt.setp(ax1.get_xticklabels(), visible=False)
         plt.title('Segmento: {}\nCanal: {}'.format(self.get_filename(), 1), size=10)
 
         ax2 = plt.subplot(312, sharex=ax1, sharey=ax1)
-        plt.plot(t_index * self.get_sampling_frequency(), self.get_channel_data(2))
+        plt.plot(t_index * segment.get_sampling_frequency(), segment.get_channel_data(2))
         plt.setp(ax2.get_xticklabels(), visible=False)
         plt.title('Canal: {}'.format(2), size=10)
         plt.ylabel(u'Voltage (µV)', size=10)
 
         ax3 = plt.subplot(313, sharex=ax1, sharey=ax1)
-        plt.plot(t_index * self.get_sampling_frequency(), self.get_channel_data(3))
+        plt.plot(t_index * segment.get_sampling_frequency(), segment.get_channel_data(3))
         plt.setp(ax3.get_xticklabels(), fontsize=10)
         plt.title('Canal: {}'.format(3), size=10)
         plt.xlabel(u'Tiempo (seg)', size=10)
@@ -346,6 +350,7 @@ class Segment:
         #plt.show()
 
         plt.savefig('{}_segment.png'.format(self.get_name()))
+        plt.close(fig)
 
 
 class DFSegment(object):

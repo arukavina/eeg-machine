@@ -52,9 +52,6 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
     windows_in_frame = int(feature_length_seconds / window_size)
     iters = int(segment.get_duration() / feature_length_seconds)
 
-    # TODO: Do I still want this?
-    segment.raw_plot(2)
-
     # Create Epochs object according to defined window size
     epochs = wavelets.epochs_from_segment(segment, window_size)
 
