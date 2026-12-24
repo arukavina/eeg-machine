@@ -86,16 +86,9 @@ def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None):
 
     :param feature_folder: The folder containing the mat signal files to load.
     :param glob_suffix:
-    :param metrics: A list of string values or dictionary with string keys and values. The elements of the list or the
-                    values of the dictionary should be expressions which are evaluated to produce a dataframe results
-                    for a segment. The string can contain the formatting identifier '{dataframe}' which will be replaced
-                    by the segment dataframe in the evaluation. An example of an expression is '{dataframe}.mean()'
-                    which will return the mean of the dataframe.
-                    If metrics is a dictionary, the keys should be strings which identifies the metric. For example:
-                    metrics={'median absolute deviation': 'median_absolute_deviation({dataframe})'} would use
-                    'median absolute deviation' to identify the results of the evaluated expression
-                    'median_absolute_deviation({dataframe})'.
-                    If methods is a list, the expression will be used as an identifier.
+    :param metrics: A dictionary mapping a metric name to a function. Each function takes the segment DataFrame and
+                    returns the per-channel statistic, for example
+                    metrics={'median absolute deviation': median_absolute_deviation}.
     :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
              given by the metric name (for example 'median absolute deviation' above). The seconds level is the
              class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
@@ -116,14 +109,8 @@ def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None):
             eeg_logger.debug("Processing {}".format(f))
             basename = os.path.basename(f)
             seg = sg.DFSegment.from_mat_file(f)
-            if isinstance(metrics, dict):
-                for name, metric in metrics.items():
-                    expr = metric.format(dataframe='seg.dataframe')
-                    transformed[name][basename] = eval(expr)
-            else:
-                for metric in metrics:
-                    expr = metric.format(dataframe='seg.dataframe')
-                    transformed[metric][basename] = eval(expr)
+            for name, metric in metrics.items():
+                transformed[name][basename] = metric(seg.dataframe)
 
         for metric_name, results in transformed.items():
             segment_names, segment_series = zip(*results.items())
@@ -143,21 +130,22 @@ def get_default_metrics(subset=None):
     Returns a metrics dictionary with the default metrics.
     :param subset: If given as a list of strings, only those metrics whose key matches elements in this list will be
                    returned.
-    :return: A dictionary of identifier to metric expressions as used by load_and_transform_segments.
+    :return: A dictionary of identifier to metric functions as used by load_and_transform_segments.
     """
-    metrics = {'max': '{dataframe}.max()',
-               'min': '{dataframe}.min()',
-               'median': '{dataframe}.median()',
-               'mad': 'median_absolute_deviation({dataframe})',
-               'mean': '{dataframe}.mean()',
-               'mean absolute deviation': '{dataframe}.mad()',
-               'std': '{dataframe}.std()',
-               'sem': '{dataframe}.sem()',
-               'skew': '{dataframe}.skew()',
-               'kurtosis': '{dataframe}.kurtosis()',
-               'absolute median': '{dataframe}.abs().median()',
-               'absolute mean': '{dataframe}.abs().mean()',
-               'absolute max': '{dataframe}.abs().max()'}
+    metrics = {'max': lambda df: df.max(),
+               'min': lambda df: df.min(),
+               'median': lambda df: df.median(),
+               'mad': median_absolute_deviation,
+               'mean': lambda df: df.mean(),
+               # DataFrame.mad() was removed in pandas 2.0; this is its definition
+               'mean absolute deviation': lambda df: (df - df.mean()).abs().mean(),
+               'std': lambda df: df.std(),
+               'sem': lambda df: df.sem(),
+               'skew': lambda df: df.skew(),
+               'kurtosis': lambda df: df.kurtosis(),
+               'absolute median': lambda df: df.abs().median(),
+               'absolute mean': lambda df: df.abs().mean(),
+               'absolute max': lambda df: df.abs().max()}
     if subset is not None:
         metrics = {metric: expr for metric, expr in metrics.items() if metric in subset}
     return metrics
@@ -170,7 +158,7 @@ def process_subject(feature_folder,
     """
     Calculates summary statistics for the segments in the given feature folder.
     :param feature_folder: The folder holding the matlab segments.
-    :param metrics: An optional dictionary of identifier to expression mappings which are used to calculate the
+    :param metrics: An optional dictionary of identifier to function mappings which are used to calculate the
                     statistics.
     :param subset: A subset of the default metrics to use.
     :param glob_suffix: The suffix to use for matching segment files.
@@ -261,14 +249,17 @@ def read_folder(stats_folder, metrics=None):
         raise IOError("No segment statistics file in folder {}".format(stats_folder))
 
 
-def get_subject_metric(stats_df, metric_name, aggregator='{dataframe}.median()', channel_ordering=None, use_cache=True):
+AGGREGATORS = frozenset({'median', 'mean', 'min', 'max', 'std', 'sum'})
+
+
+def get_subject_metric(stats_df, metric_name, aggregator='median', channel_ordering=None, use_cache=True):
     """
     Returns the metric given by stats df as a NDArray-like of shape (n_channels, 1), obtained by aggregating the
     given metric from the dataframe.
     :param stats_df: The statistics dataframe acquired from read_stats.
     :param metric_name: The metric to collect.
-    :param aggregator: A string with an expression used to aggregate the per segment statistic to a single statistic for
-                       the whole subject.
+    :param aggregator: The name of the DataFrame reduction (one of AGGREGATORS, e.g. 'median') used to aggregate the
+                       per segment statistic to a single statistic for the whole subject.
     :param channel_ordering: An optional ordered sequence of channel names, which will ensure that the outputted
     statistics vector has the same order as the segment which the statistic should be applied on.
     :param use_cache: If True, the metrics will be cached by the function so that calling it multiple times for the
@@ -288,8 +279,10 @@ def get_subject_metric(stats_df, metric_name, aggregator='{dataframe}.median()',
         segment_metrics = stats_df.loc[:, (slice(None), metric_name)]
     else:
         segment_metrics = stats_df.loc[:, (channel_ordering, metric_name)]
-    aggregated_metric = eval(aggregator.format(dataframe='segment_metrics'))
-    added_axis = aggregated_metric[:, np.newaxis]
+    if aggregator not in AGGREGATORS:
+        raise ValueError(f"Unknown aggregator {aggregator!r}, expected one of {sorted(AGGREGATORS)}")
+    aggregated_metric = getattr(segment_metrics, aggregator)()
+    added_axis = aggregated_metric.to_numpy()[:, np.newaxis]
     cache[id(stats_df)][(metric_name, aggregator)] = added_axis
     return added_axis
 

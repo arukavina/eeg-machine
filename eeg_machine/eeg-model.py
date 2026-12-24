@@ -6,6 +6,8 @@ Module for running model training.
 """
 
 # Built-in/Generic Imports
+import argparse
+import ast
 import datetime
 import logging
 
@@ -27,7 +29,27 @@ __status__ = 'dev'
 
 
 def fix_model_params(model_params_string):
-    return eval(model_params_string)
+    """
+    Parses the --model-params argument. Only Python literals (dicts, lists, numbers, strings, None) are accepted, so
+    the argument can't execute arbitrary code.
+    """
+    try:
+        model_params = ast.literal_eval(model_params_string)
+    except (ValueError, SyntaxError) as e:
+        raise ValueError(f"--model-params must be a Python literal, e.g. \"{{'C': [0.1, 1.0]}}\": {e}") from e
+    if not isinstance(model_params, dict):
+        raise ValueError("--model-params must be a dictionary")
+    return model_params
+
+
+def parse_random_state(value):
+    """Parses --random-state: an integer seed, or 'None' to disable seeding."""
+    if value is None or value == 'None':
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"--random-state must be an integer or 'None', got {value!r}")
 
 
 def main():
@@ -53,7 +75,6 @@ def get_cli_args():
     Returns the command line arguments.
     :return: A dictionary with the command line argument keys
     """
-    import argparse
     parser = argparse.ArgumentParser(description="""Script for running the classification pipeline""")
 
     parser.add_argument("feature_folders",
@@ -188,11 +209,9 @@ def get_cli_args():
                         help=("Give a start seed for random stuff. Ensures repeatability between runs. "
                               "If set to 'None', The random functions won't be seeded (using default initialization)"),
                         dest='random_state',
-                        default='2806')
+                        type=parse_random_state,
+                        default=2806)
     args_dict = vars(parser.parse_args())
-
-    # Since we use 'None' to turn of constant seeding, we use eval here instead of just parsing the argument as an int
-    args_dict['random_state'] = eval(args_dict['random_state'])
     return args_dict
 
 

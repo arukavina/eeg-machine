@@ -8,7 +8,7 @@ import logging
 import logging.handlers
 import os
 
-import file_utils
+from eeg_machine.util import file_utils
 
 
 # def setup_logging(name, timestamp, file_components, optional_file_components, args, level=logging.INFO):
