@@ -16,6 +16,8 @@ eeg_logger = logging.getLogger(__name__)
 
 
 def worker_init(q):
+    if q is None:
+        return
     # All records from worker processes go to qh and then into q
     qh = QueueHandler(q)
     logger = logging.getLogger()
@@ -219,8 +221,8 @@ def write_features(features, segment_path, extractor_function, output_dir, extra
     else:
         csv_file_path = naming_function(segment_path, output_dir, **extractor_kwargs)
 
-    if not os.path.exists(os.path.dirname(csv_file_path)):
-        os.makedirs(os.path.dirname(csv_file_path))
+    # Several workers can get here at the same time, so the folder may already exist
+    os.makedirs(os.path.dirname(csv_file_path), exist_ok=True)
 
     with open(csv_file_path, 'w') as csv_file:
         if isinstance(features, dict):
