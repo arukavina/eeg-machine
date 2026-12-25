@@ -2,6 +2,7 @@
 
 # Built-in/Generic Imports
 import csv
+import itertools
 import multiprocessing
 import os.path
 import random
@@ -60,6 +61,8 @@ def extract(feature_folder,
                 in sorted(fu.FileHelper.expand_paths(feature_folder))
                 if segment_path.endswith('.mat')]
 
+    all_segments = segments
+
     if sample_size is not None:
         if sample_size <= len(segments):
             # Always pick the same segments, so that every feature type covers the same ones
@@ -109,6 +112,40 @@ def extract(feature_folder,
                             extractor_kwargs=extractor_kwargs,
                             naming_function=naming_function,
                             resample_frequency=resample_frequency)
+
+    training_segments = [segment for segment in all_segments if '_test_' not in os.path.basename(segment)]
+    for folder, folder_segments in itertools.groupby(
+            training_segments,
+            key=lambda segment: os.path.dirname(get_feature_path(segment, output_dir, extractor_function,
+                                                                 extractor_kwargs, naming_function))):
+        write_recordings(list(folder_segments), folder)
+
+
+def write_recordings(segment_paths, output_dir):
+    """
+    Writes a table with the recording each training segment belongs to. An hour of recording is cut into six segments,
+    numbered by their sequence. The segments of a recording are much alike, so they have to stay together when the data
+    is split for validation.
+    :param segment_paths: The sorted paths of the training segments of a subject.
+    :param output_dir: The folder with the features of the subject.
+    """
+    rows = []
+    previous_class, previous_sequence, recording = None, None, 0
+    for segment_path in segment_paths:
+        name = os.path.basename(segment_path)
+        segment_class = name.split('_segment_')[0]
+        sequence = sg.Segment(segment_path).get_sequence()
+        # Some recordings aren't complete, so only the restart of the sequence shows where the next one begins
+        if segment_class != previous_class or sequence <= previous_sequence:
+            recording += 1
+        rows.append([name, recording])
+        previous_class, previous_sequence = segment_class, sequence
+
+    os.makedirs(output_dir, exist_ok=True)
+    with open(os.path.join(output_dir, fu.RECORDINGS_FILE), 'w') as csv_file:
+        csv_writer = csv.writer(csv_file)
+        csv_writer.writerow(['segment', 'recording'])
+        csv_writer.writerows(rows)
 
 
 def worker_function(segment_path,

@@ -142,19 +142,14 @@ def get_cv_generator(training_data, do_segment_split=True):
     """
     Returns a cross validation generator.
     :param training_data: The training data to create the folds from.
-    :param do_segment_split: If True, the folds will be generated based on the segment names.
+    :param do_segment_split: If True, all the segments of a recording will be in the same fold.
     :return: A generator which can be used by the grid search to generate cross validation folds.
     """
-    labels = training_data['Preictal']
     if do_segment_split:
-        labels = labels.groupby(level='segment').first()
+        return dataset.RecordingCrossValidator(training_data, n_splits=10)
 
     # Every fold needs at least one sample of each class
-    n_splits = min(10, labels.value_counts().min())
-    if do_segment_split:
-        return dataset.SegmentCrossValidator(training_data, n_splits=n_splits)
-    else:
-        return StratifiedKFold(n_splits=n_splits)
+    return StratifiedKFold(n_splits=min(10, training_data['Preictal'].value_counts().min()))
 
 
 def train_model(interictal,
@@ -174,7 +169,7 @@ def train_model(interictal,
     :param preictal: A dataframe containing the preictal data
     :param method: A String describing the method to be used. See function get_model_class for valid values.
     :param training_ratio: The ratio of the data that will be used for the training set
-    :param do_segment_split: Do the cross-validation split by segment
+    :param do_segment_split: Do the validation splits by whole recordings
     :param processes: Number of processes to use for the cross-validation experiments.
     :param cv_verbosity: The verbosity level for the cross-validation experiments
     :param model_params: A dict containing the parameters to be passed to the model
@@ -284,6 +279,10 @@ def get_report(clf, test_data_x, test_data_y):
     """
     test_data_y_pred = predict(clf, test_data_x, probabilities=False)
 
+    segment_scores = assign_segment_scores(test_data_x, clf)['Preictal']
+    segment_labels = test_data_y.groupby(level='segment').first()
+    segment_auc = sklearn.metrics.roc_auc_score(segment_labels, segment_scores)
+
     report_lines = [
         "Classification report:",
         "Best parameters set found on development set:",
@@ -295,6 +294,9 @@ def get_report(clf, test_data_x, test_data_y):
         "",
         "The model is trained on the full development set.",
         "The scores are computed on the full evaluation set.",
+        "",
+        "AUC of the segment scores: {:0.3f} ({} interictal and {} preictal segments)".format(
+            segment_auc, (segment_labels == 0).sum(), (segment_labels == 1).sum()),
         "",
         sklearn.metrics.classification_report(test_data_y, test_data_y_pred),
         "",
@@ -331,7 +333,7 @@ def select_model(training_data, method='logistic',
     Fits a model given by *method* to the training data.
     :param training_data: The training data to fit the model with
     :param method: A string which specifies the model to use.
-    :param do_segment_split: If True, the training data will be split by segment.
+    :param do_segment_split: If True, the training data will be split by recording.
     :param processes: The number of processes to use for the grid search.
     :param cv_verbosity: The verbosity level of the grid search. 0 is silent, 2 is maximum verbosity.
     :param model_params: An optional dictionary with keyword arguments to tune the grid search.

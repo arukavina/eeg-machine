@@ -135,7 +135,8 @@ def get_cli_args():
                         dest='do_refit')
     parser.add_argument("--no-segment-split",
                         action='store_false',
-                        help="Disable splitting data by segment.",
+                        help=("Split the rows for validation without keeping recordings together. The validation "
+                              "scores will look too good."),
                         dest='do_segment_split',
                         default=True)
     parser.add_argument("--method",

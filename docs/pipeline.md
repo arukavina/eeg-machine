@@ -57,7 +57,7 @@ flowchart LR
         engine["features/feature_extractor.py<br>runs the extractor on each segment"]
         segment["datasets/segment.py<br>loads and normalizes .mat files"]
         pipeline["classification/<br>classification_pipeline.py"]
-        dataset["datasets/dataset.py<br>loads features, splits by segment"]
+        dataset["datasets/dataset.py<br>loads features, splits by recording"]
         modeling["classification/seizure_modeling.py<br>grid search, training, scoring"]
         submissions["classification/submissions.py<br>normalizes and merges scores"]
     end
@@ -87,8 +87,8 @@ Every subject gets its own model.
 flowchart TD
     load["Load the feature CSVs<br>(cached after the first run)"]
     prepare["Downsample the interictal class<br>optional: standardize, PCA"]
-    split["Hold out about 20% of the training segments"]
-    search["Grid search with cross-validation<br>a segment is never split between folds"]
+    split["Hold out about 20% of the training recordings"]
+    search["Grid search with cross-validation<br>a recording is never split between folds"]
     report["Write a report on the held-out segments to the log"]
     refit["Train the best model again on all training segments"]
     score["Score the test segments<br>average of the scores of their frames"]

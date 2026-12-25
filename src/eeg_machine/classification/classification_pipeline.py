@@ -67,7 +67,7 @@ def run_batch_classification(feature_folders,
     :param do_downsample: If true downsampling of the interictal features will be performed
     :param downsample_ratio: The ratio of interictal to preictal samples after downsampling.
     :param do_standardize: If True, the features will be standardized before classification
-    :param do_segment_split: If True, the cross-validation will be performed by splitting on whole segments
+    :param do_segment_split: If True, the cross-validation will be performed by splitting on whole recordings
     :param do_pca: If True, the PCA feature reduction will be performed on the data.
     :param random_state: Seed
     :param kwargs: Keyword arguments that will be passed on to run_classification
@@ -309,8 +309,8 @@ def run_classification(interictal_data,
     :param rebuild_model: If True, a new model will always be fitted. If False, the latest saved model for *method* in
                           *output_dir* is used if there is one.
     :param method: The model to use for classification.
-    :param do_segment_split: If True, all data manipulation (e.g. training/test split) will be on a per segment basis.
-                             If False, the data will be manipulated on a per row basis, ignoring segments.
+    :param do_segment_split: If True, the training/test splits keep all the segments of a recording together. If False,
+                             the rows are split without looking at segments.
     :param processes: The number of parallel processes to use for cross validation.
     :param csv_directory: If given, the subject classification scores will be written to this folder. If None, the
                           scores are saved to *output_dir*.

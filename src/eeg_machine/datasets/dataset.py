@@ -26,45 +26,33 @@ from eeg_machine.util import file_utils as fu
 dataset_logger = logging.getLogger(__name__)
 
 
-class SegmentCrossValidator:
-    """Wrapper for the scikit_learn CV generators to generate folds on a segment basis."""
-    def __init__(self, dataframe, base_cv=StratifiedKFold, **cv_kwargs):
+class RecordingCrossValidator:
+    """
+    Wrapper for the scikit-learn CV generators which keeps all the segments of a recording in the same fold. Segments of
+    the same recording are much alike, so a model is only tested fairly on recordings it hasn't seen.
+    """
+    def __init__(self, dataframe, n_splits, base_cv=StratifiedKFold, **cv_kwargs):
         """
 
-        :param dataframe: A dataframe with a 'segment' index level and a 'Preictal' column.
-        :param base_cv: The scikit-learn splitter class used to split the segments.
-        :param cv_kwargs: Arguments for *base_cv*. Example: cv_kwargs = dict(n_splits=10)
+        :param dataframe: A dataframe with a 'recording' index level and a 'Preictal' column.
+        :param n_splits: The number of folds. There will be fewer if there aren't enough recordings of each class.
+        :param base_cv: The scikit-learn splitter class used to split the recordings.
+        :param cv_kwargs: More arguments for *base_cv*.
         """
-        # We create a copy of the dataframe with a new last level
-        # index which is an enumeration of the rows (like proper indices)
-        self.all_segments = pd.DataFrame({'Preictal': dataframe['Preictal'], 'i': np.arange(len(dataframe))})
-        self.all_segments = self.all_segments.set_index('i', append=True)
+        self.row_recordings = dataframe.index.get_level_values('recording')
+        self.labels = dataframe['Preictal'].groupby(level='recording').first().sort_values(kind='stable')
 
-        # Now create a series with only the segments as rows. This is what we will pass into the wrapped cross
-        # validation generator
-        self.segments = self.all_segments['Preictal'].groupby(level='segment').first()
-        self.segments = self.segments.sort_values(kind='stable')
-
-        self.cv = base_cv(**cv_kwargs)
+        # Every fold needs at least one recording of each class
+        n_recordings = self.labels.value_counts().min()
+        if n_recordings < 2:
+            raise ValueError("Can't split the data, there is only one recording of one of the classes. "
+                             "Use --no-cv to train without validation")
+        self.cv = base_cv(n_splits=min(n_splits, n_recordings), **cv_kwargs)
 
     def __iter__(self):
-        """
-        Return a generator object which returns a pair of indices for every iteration.
-        """
-        for training_indices, test_indices in self.cv.split(self.segments, self.segments):
-            # The indices returned from self.cv are relative to the segment name data series, we pick out the segment
-            # names they belong to
-            training_segments = list(self.segments.iloc[training_indices].index)
-            test_segments = list(self.segments.iloc[test_indices].index)
-            # Now that we have the segment names, we pick out the rows in the properly indexed dataframe
-            all_training_indices = self.all_segments.loc[training_segments]
-            all_test_indices = self.all_segments.loc[test_segments]
-
-            # Now pick out the values for only the 'i' level index of the rows which matched the segment names
-            original_df_training_indices = all_training_indices.index.get_level_values('i')
-            original_df_test_indices = all_test_indices.index.get_level_values('i')
-
-            yield original_df_training_indices, original_df_test_indices
+        """Yields a pair of arrays with the row numbers of the training and test data for every fold."""
+        for folds in self.cv.split(self.labels, self.labels):
+            yield tuple(np.flatnonzero(self.row_recordings.isin(self.labels.index[fold])) for fold in folds)
 
     def __len__(self):
         return self.cv.get_n_splits()
@@ -142,7 +130,7 @@ def split_experiment_data(interictal,
     :param interictal: A data frame containing the interictal samples.
     :param preictal: A data frame containing the preictal samples.
     :param training_ratio: A value in the range (0,1) which indicates the ratio of samples to use for training.
-    :param do_segment_split: If True, will split the dataframes based on segment names.
+    :param do_segment_split: If True, all the segments of a recording will be in the same part.
     :param random_state: A set seed to ensure reproducibility of the experiments.
     :return: A partition of the concatenated interictal and preictal data frames into
     two separated and disjunctive data frames, such that the first partition
@@ -210,7 +198,7 @@ def split_dataset(dataframe, training_ratio=.8, do_segment_split=True, shuffle=F
     Splits the dataset into a training and test partition.
     :param dataframe: A data frame to split. Should have a 'Preictal' column.
     :param training_ratio: The ratio of the data to use for the first part.
-    :param do_segment_split: If True, the split will be done on whole segments.
+    :param do_segment_split: If True, the split will be done on whole recordings.
     :param shuffle: If true, the split will shuffle the data before splitting.
     :param random_state: Seed
     :return: A pair of disjoint data frames, where the first frame contains *training_ratio* of all the data.
@@ -228,8 +216,7 @@ def split_dataset(dataframe, training_ratio=.8, do_segment_split=True, shuffle=F
     cv_kwargs = dict(n_splits=k, shuffle=shuffle, random_state=random_state if shuffle else None)
 
     if do_segment_split:
-        # We use the segment based cross validator to get a stratified split.
-        folds = SegmentCrossValidator(dataframe, **cv_kwargs)
+        folds = RecordingCrossValidator(dataframe, **cv_kwargs)
     else:
         # Don't split by segment, but still do a stratified split
         folds = StratifiedKFold(**cv_kwargs).split(dataframe, dataframe['Preictal'])
@@ -246,12 +233,45 @@ def load_data_frames(feature_folder,
     :param feature_folder: A folder holding feature files.
     :param sliding_frames: If True, the training data will be extended by using sliding frames over the feature windows.
     :param kwargs: Keyword arguments to use for the load function.
-    :return: A triple of data frames (interictal, preictal, test)
+    :return: A triple of data frames (interictal, preictal, test), with the index levels segment, frame and recording.
     """
     preictal = load_preictal_dataframes(feature_folder, sliding_frames=sliding_frames, **kwargs)
     interictal = load_interictal_dataframes(feature_folder, sliding_frames=sliding_frames, **kwargs)
     test = load_test_dataframes(feature_folder, **kwargs)
-    return fill_missing_values(interictal, preictal, test)
+    interictal, preictal, test = fill_missing_values(interictal, preictal, test)
+
+    recordings = load_recordings(feature_folder)
+    training_segments = interictal.index.union(preictal.index).get_level_values('segment')
+    missing = set(training_segments) - set(recordings)
+    if missing:
+        dataset_logger.warning("{} training segments aren't in {}, so segments of the same recording can end up in "
+                               "both the training and validation data. The scores will look too good. Run the feature "
+                               "extraction again to create the file.".format(len(missing), fu.RECORDINGS_FILE))
+    return tuple(add_recording_level(frame, recordings) for frame in (interictal, preictal, test))
+
+
+def load_recordings(feature_folder):
+    """
+    Loads the recording of each training segment, written by the feature extraction.
+    :param feature_folder: A feature folder, or a list of feature folders of the same subject.
+    :return: A dictionary from segment name to recording. It's empty if there is no file with recordings.
+    """
+    recordings = {}
+    for folder in [feature_folder] if isinstance(feature_folder, str) else feature_folder:
+        path = os.path.join(folder, fu.RECORDINGS_FILE)
+        if os.path.exists(path):
+            table = pd.read_csv(path)
+            recordings.update(zip(table['segment'], 'recording_' + table['recording'].astype(str)))
+    return recordings
+
+
+def add_recording_level(dataframe, recordings):
+    """
+    Adds the index level 'recording'. Segments of an unknown recording, like the test segments, count as a recording of
+    their own.
+    """
+    names = [recordings.get(segment, segment) for segment in dataframe.index.get_level_values('segment')]
+    return dataframe.set_index(pd.Index(names, name='recording'), append=True)
 
 
 def fill_missing_values(interictal, preictal, test):

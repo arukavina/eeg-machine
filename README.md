@@ -169,6 +169,9 @@ This stage trains one model per subject and pickles it into `output/models/`. It
 `output/submissions/`, or to the path given with `--submission-file`. Later runs reuse the pickled model unless you pass
 `--rebuild-model`.
 
+Segments cut from the same recording are much alike, so all of them go to the same side of every validation split.
+`eeg-features` writes the recording of each training segment to `recordings.csv`, next to the features.
+
 ### 4. Merging score files
 
 ```bash

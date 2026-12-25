@@ -76,5 +76,8 @@ def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_ty
 
     features_cli.main()
 
-    written = sorted((tmp_path / "features").rglob("*.csv"))
-    assert len(written) == 5
+    folder = tmp_path / "features" / feature_type / "Dog_1"
+    assert len(list(folder.glob("*segment*.csv"))) == 5
+    # The two segments of each class are consecutive parts of one recording
+    recordings = [line.split(",")[1] for line in (folder / "recordings.csv").read_text().split()[1:]]
+    assert recordings == ["1", "1", "2", "2"]

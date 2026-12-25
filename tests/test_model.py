@@ -1,9 +1,26 @@
 import csv
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from eeg_machine.cli import model as model_cli
+from eeg_machine.datasets import dataset
+
+
+def test_recordings_are_never_split():
+    # Recordings of 6 segments, except for an incomplete preictal one, and with 2 frames per segment
+    recordings = ["r1"] * 6 + ["r2"] * 6 + ["r3"] * 6 + ["r4"] * 6 + ["r5"] * 3 + ["r6"] * 6
+    index = [(f"s{segment}", frame, r) for segment, r in enumerate(recordings) for frame in range(2)]
+    data = pd.DataFrame({"Preictal": [int(r > "r3") for _, _, r in index]},
+                        index=pd.MultiIndex.from_tuples(index, names=["segment", "frame", "recording"]))
+
+    splits = [(data.iloc[a], data.iloc[b]) for a, b in dataset.RecordingCrossValidator(data, n_splits=10)]
+    assert len(splits) == 3  # Not 10, there are only 3 recordings of each class
+    for training, test in [*splits, dataset.split_dataset(data)]:
+        assert len(training) + len(test) == len(data)
+        assert not set(training.index.get_level_values("recording")) & set(test.index.get_level_values("recording"))
+        assert set(training["Preictal"]) == set(test["Preictal"]) == {0, 1}
 
 
 @pytest.mark.parametrize("method", ["logistic", "xgboost"])
