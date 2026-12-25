@@ -1,13 +1,14 @@
 import json
 import os
 
+import numpy as np
 import pytest
 
-import numpy as np
-
 from eeg_machine.cli import features as features_cli
+from eeg_machine.datasets import correlation_convertion
 from eeg_machine.datasets import segment as sg
-from eeg_machine.features import basic_segment_statistics, cross_correlate, hills, transforms, wavelets
+from eeg_machine.features import (basic_segment_statistics, cross_correlate, feature_extractor, hills, transforms,
+                                  wavelets)
 
 
 def test_segment_loading(segment_paths):
@@ -20,11 +21,14 @@ def test_segment_loading(segment_paths):
 def test_transforms(segment_paths):
     data = sg.Segment(segment_paths[0]).get_data()[:, :2000]
     assert np.all(np.isfinite(transforms.ResampleHanning(200).apply(data)))
-    assert np.all(np.isfinite(transforms.FFTWithTimeFreqCorrelation(1, 48, 400, "usf", 400).apply(data.copy())))
+    for scale_option in ("usf", "us"):
+        transform = transforms.FFTWithTimeFreqCorrelation(1, 48, 400, scale_option, 400)
+        assert np.all(np.isfinite(transform.apply(data.copy())))
 
 
 def test_hills_features(segment_paths):
     segment = sg.Segment(segment_paths[0])
+    segment.get_data()[0, 2000:4000] = 0  # A channel that drops out for a window must not stop the extraction
     features = hills.extract_hills_features_for_segment(segment, feature_length_seconds=60, window_size=5)
     assert len(features) == 2
     assert len(features[0]) == len(features[1]) > 0  # No window may be missing from the last frame
@@ -41,10 +45,18 @@ def test_wavelet_synchrony(segment_paths):
 
 
 def test_cross_correlations(segment_paths):
+    """The channel pairs have their maximum at different time lags, and one channel drops out in the second window."""
     segment = sg.Segment(segment_paths[0])
+    segment.get_data()[0, 24000:] = 0
     config = {("default", "default"): (-0.05, 0.05, 0.025)}
     features = cross_correlate.calculate_cross_correlations(segment, config, window_length=60)
-    assert len(features) > 0
+    feature_extractor.write_features(features, segment_paths[0], None, "features", {},
+                                     cross_correlate.csv_naming_function)
+    loaded = correlation_convertion.load_and_pivot(
+        "features/Dog_1/Dog_1_interictal_segment_0001_cross_correlation.csv")
+    n_pairs = 16 * 15 // 2
+    assert loaded.shape == (2, n_pairs)
+    assert loaded.notna().sum(axis=1).tolist() == [n_pairs, n_pairs - 15]
 
 
 @pytest.mark.parametrize(("feature_type", "workers"), [("hills", 1), ("xcorr", 2)])
@@ -53,7 +65,7 @@ def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_ty
     settings = {
         "TRAIN_DATA_PATH": [str(subject_dir)], "TEST_DATA_PATH": [str(subject_dir)], "STATS_FILES": "stats/*.csv",
         "MATLAB_SEGMENT_FORMAT": True, "MODEL_PATH": "models", "SCORES_PATH": "scores", "LOG_PATH": "logs",
-        "LOG_LEVEL": 30, "SAMPLE_SIZE": None, "CAT_COLUMN": "", "CLASS_LABELS": "",
+        "LOG_LEVEL": 30, "SAMPLE_SIZE": 5,
         "FEATURE_PATH": "features", "FEATURE_TYPE": feature_type, "WORKERS": workers, "ONLY_MISSING_FILES": False,
         "FEATURE_SETTINGS": {"WINDOW_SIZE": 5.0, "FRAME_LENGTH": 12.0, "RESAMPLE_FREQUENCY": None,
                              "NORMALIZE_SIGNAL": True},

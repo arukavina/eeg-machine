@@ -1,5 +1,6 @@
-from __future__ import absolute_import
-from __future__ import print_function
+"""
+Module for plotting the two principal components of the features, to see how well they separate the classes.
+"""
 
 import datetime
 import logging
@@ -12,7 +13,7 @@ import pandas as pd
 from matplotlib import pyplot as plt
 from sklearn.decomposition import PCA
 
-from ..datasets import correlation_convertion, dataset, wavelet_classification
+from eeg_machine.datasets import correlation_convertion, dataset, wavelet_classification
 
 try:
     plt.style.use('ggplot')
@@ -29,12 +30,13 @@ def run_pca_analysis(feature_folder,
                      n_samples=100,
                      frame_length=12,
                      sliding_frames=False,
+                     do_standardize=False,
                      processes=1):
     """
     Performs a PCA analysis on the features provided.
 
     This function will use PCA decomposition to extract the 2 principal components from the feature files provided,
-    and the use those to plot the data. The assumption is that better features should provided clearer separation
+    and then use those to plot the data. The assumption is that better features should provide clearer separation
     between interictal and preictal data.
 
     :param feature_folder: The folder containing the feature files on which will perform the PCA analysis
@@ -43,7 +45,7 @@ def run_pca_analysis(feature_folder,
     transform faster
     :param frame_length: The number of windows that compose a frame in the extracted data
     :param sliding_frames: Whether sliding frames should be used for the features
-    :param segment_statistics: ???
+    :param do_standardize: If True, the features will be standardized before the PCA
     :param processes: The number of processes to use for loading the dataframes.
     :return: Returns fig, a matplotlib figure of the transformed samples, and pca, the PCA transform object.
     """
@@ -57,17 +59,10 @@ def run_pca_analysis(feature_folder,
               file=sys.stderr)
         sys.exit(1)
 
-    fig, pca = mould_data(interictal, preictal, test_data, do_downsample=do_downsample, n_samples=n_samples)
+    fig, pca = mould_data(interictal, preictal, test_data, do_downsample=do_downsample, n_samples=n_samples,
+                          do_standardize=do_standardize)
 
-    timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
-    pca_name = "pca_analysis_{}".format(timestamp)
-    fig_path = os.path.join(feature_folder, pca_name+".pdf")
-    pca_obj_path = os.path.join(feature_folder, pca_name + '.pickle')
-
-    fig.savefig(fig_path)
-    with open(pca_obj_path, 'wb') as fp:
-        pickle.dump(pca, fp)
-
+    save_analysis(fig, pca, feature_folder, "pca_analysis")
     return fig, pca
 
 
@@ -78,27 +73,32 @@ def run_xcorr_pca_analysis(feature_folder,
                            do_standardize=False,
                            sliding_frames=False,
                            processes=1):
+    """Performs the same analysis as run_pca_analysis on cross-correlation features."""
     interictal, preictal, test_data = correlation_convertion.load_data_frames(feature_folder,
                                                                               frame_length=frame_length,
                                                                               sliding_frames=sliding_frames,
                                                                               processes=processes)
-    fig, pca = mould_data(interictal, preictal, test_data, do_downsample=do_downsample, n_samples=n_samples)
+    fig, pca = mould_data(interictal, preictal, test_data, do_downsample=do_downsample, n_samples=n_samples,
+                          do_standardize=do_standardize)
 
-    timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
-    pca_name = "pca_analysis_frame_length_{}_{}".format(frame_length, timestamp)
-    fig_path = os.path.join(feature_folder, pca_name+".pdf")
-    pca_obj_path = os.path.join(feature_folder, pca_name + '.pickle')
-
-    fig.savefig(fig_path)
-    with open(pca_obj_path, 'wb') as fp:
-        pickle.dump(pca, fp)
-
+    save_analysis(fig, pca, feature_folder, "pca_analysis_frame_length_{}".format(frame_length))
     return fig, pca
 
 
+def save_analysis(fig, pca, feature_folder, name):
+    """Saves the plot as a PDF and pickles the PCA object, both in the feature folder."""
+    timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
+    base_path = os.path.join(feature_folder, "{}_{}".format(name, timestamp))
+
+    fig.savefig(base_path + '.pdf')
+    with open(base_path + '.pickle', 'wb') as fp:
+        pickle.dump(pca, fp)
+
+
 def mould_data(interictal, preictal, test_data, do_downsample=True, n_samples=100, do_standardize=False):
-    interictal.drop('Preictal', axis=1, inplace=True)
-    preictal.drop('Preictal', axis=1, inplace=True)
+    """Drops the class labels and optionally downsamples the data before plotting it with pca_transform."""
+    interictal = interictal.drop('Preictal', axis=1)
+    preictal = preictal.drop('Preictal', axis=1)
 
     if do_downsample:
         interictal = dataset.downsample(interictal, n_samples, do_segment_split=False)
@@ -107,7 +107,8 @@ def mould_data(interictal, preictal, test_data, do_downsample=True, n_samples=10
     return pca_transform(interictal, preictal, test_data, do_standardize=do_standardize)
 
 
-def pca_transform(interictal, preictal, test_data, label=None, do_standardize=False):
+def pca_transform(interictal, preictal, test_data, do_standardize=False):
+    """Plots the first two principal components of the data. Returns the figure and the PCA object."""
     concat_frames = [interictal, preictal, test_data]
     feature_matrix = pd.concat(concat_frames)
     if do_standardize:
@@ -116,27 +117,17 @@ def pca_transform(interictal, preictal, test_data, label=None, do_standardize=Fa
     pca = PCA(n_components=2)
     trans_pca = pca.fit_transform(feature_matrix)
 
-    interictal_start = 0
-    interictal_end = len(interictal)
-
-    preictal_start = interictal_end
-    preictal_end = preictal_start + len(preictal)
-
-    test_data_start = preictal_end
-    test_data_end = test_data_start + len(test_data)
+    # The rows are in the order interictal, preictal, test
+    preictal_start = len(interictal)
+    test_start = preictal_start + len(preictal)
 
     fig = plt.figure()
-    plt.plot(trans_pca[interictal_start:interictal_end, 0],
-             trans_pca[interictal_start:interictal_end, 1], 'o', markersize=7,
-             color='blue', label='Interictal')
-    plt.plot(
-        trans_pca[preictal_start:preictal_end, 0],
-        trans_pca[preictal_start:preictal_end, 1],
-        '^', markersize=7, color='red', alpha=0.5, label='Preictal')
-    plt.plot(
-        trans_pca[test_data_start:test_data_end, 0],
-        trans_pca[test_data_start:test_data_end, 1],
-        'x', markersize=7, color='green', alpha=0.5, label='Test')
+    plt.plot(trans_pca[:preictal_start, 0], trans_pca[:preictal_start, 1],
+             'o', markersize=7, color='blue', label='Interictal')
+    plt.plot(trans_pca[preictal_start:test_start, 0], trans_pca[preictal_start:test_start, 1],
+             '^', markersize=7, color='red', alpha=0.5, label='Preictal')
+    plt.plot(trans_pca[test_start:, 0], trans_pca[test_start:, 1],
+             'x', markersize=7, color='green', alpha=0.5, label='Test')
 
     plt.xlabel('x_values')
     plt.ylabel('y_values')
@@ -152,11 +143,6 @@ if __name__ == '__main__':
 
     parser.add_argument("feature_folder",
                         help="""The folder containing the features""",)
-
-    # parser.add_argument("--rebuild-data",
-    #                     action='store_true',
-    #                     help="Should the dataframes be re-read from the csv feature files",
-    #                     dest='rebuild_data')
 
     parser.add_argument("--no-downsample",
                         action='store_false',
@@ -176,21 +162,14 @@ if __name__ == '__main__':
                         help="Should the columns of the data be standardized (zero mean, standard deviation 1)",
                         dest='do_standardize')
 
-    # parser.add_argument("--no-segment-split",
-    #                     action='store_false',
-    #                     help="Disable splitting data by segment.",
-    #                     dest='do_segment_split',
-    #                     default=True)
-
     parser.add_argument("--processes",
-                        help="How many processes should be used for parellelized work.",
+                        help="How many processes should be used for parallelized work.",
                         dest='processes',
                         default=4,
                         type=int)
 
     parser.add_argument("--frame-length",
-                        help=("The size in windows each frame (feature vector) should be. Only applicable "
-                              "to --feature-type 'xcorr' at the moment"),
+                        help="The size in windows each frame (feature vector) should be.",
                         dest='frame_length',
                         default=12,
                         type=int)
@@ -213,6 +192,7 @@ if __name__ == '__main__':
                          n_samples=args.n_samples,
                          sliding_frames=args.sliding_frames,
                          frame_length=args.frame_length,
+                         do_standardize=args.do_standardize,
                          processes=args.processes)
     else:
         run_xcorr_pca_analysis(feature_folder=args.feature_folder,

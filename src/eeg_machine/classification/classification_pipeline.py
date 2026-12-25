@@ -55,7 +55,7 @@ def run_batch_classification(feature_folders,
     :param frame_length: The length of each frame, in number of windows
     :param sliding_frames: If True, sliding windows will be used
     :param rebuild_data: If True, the cache files will be rebuilt from the csv data.
-    :param feature_type: A string describing the type of features to use. If  'wavelets' is supplied, the feature files
+    :param feature_type: A string describing the type of features to use. If 'wavelets' is supplied, the feature files
     will be loaded as wavelets. If 'cross-correlations' or 'xcorr' is supplied, the features will be loaded as
     cross-correlation features. If 'combined' is supplied, the path of the feature folders will be used to determine
     which features it contains, and the results will be combined column-wise into longer feature vectors.
@@ -65,9 +65,9 @@ def run_batch_classification(feature_folders,
     :param downsample_ratio: The ratio of interictal to preictal samples after downsampling.
     :param do_standardize: If True, the features will be standardized before classification
     :param do_segment_split: If True, the cross-validation will be performed by splitting on whole segments
-    :param do_pca: If True, the the PCA feature reduction will be performed on the data.
+    :param do_pca: If True, the PCA feature reduction will be performed on the data.
     :param random_state: Seed
-    :param kwargs: Incoming kwargs that will be passed on to the classifiers
+    :param kwargs: Keyword arguments that will be passed on to run_classification
     :return: None. Writes the classification scores per subject and a submission file with all of them.
     """
 
@@ -137,12 +137,11 @@ def load_features(feature_folders,
                   do_pca=False,
                   random_state=None):
     """
-    Loads the features from the list of paths *feature_folder*. Returns an iterator of dictionaries, where each
-    dictionary has the keys 'subject_folder', 'interictal_data', ''preictal_data' and 'unlabeled_data'.
+    Loads and preprocesses the features of one subject at a time.
 
     :param feature_folders: A list of paths to folders containing features. The features in these folders will be
     combined into three data frames.
-    :param feature_type: A string describing the type of features to use. If  'wavelets' is supplied, the feature files
+    :param feature_type: A string describing the type of features to use. If 'wavelets' is supplied, the feature files
     will be loaded as wavelets. If 'cross-correlations' or 'xcorr' is supplied, the features will be loaded as
     cross-correlation features. If 'combined' is supplied, the path of the feature folders will be used to determine
     which features it contains, and the results will be combined column-wise into longer feature vectors.
@@ -151,7 +150,7 @@ def load_features(feature_folders,
     increasing the number of generated frames.
     :param rebuild_data: If True, will rebuild the feature data cache files.
     :param processes: Number of processes to use in the loading of the data
-    :param do_downsample:
+    :param do_downsample: See preprocess_features, as for the arguments below.
     :param downsample_ratio:
     :param do_standardize:
     :param do_segment_split:
@@ -161,62 +160,57 @@ def load_features(feature_folders,
     the keys 'subject_folder', 'interictal_data', 'preictal_data' and 'unlabeled_data'.
     """
 
+    for subject_folder, data_frames in load_subjects(feature_folders,
+                                                     feature_type,
+                                                     rebuild_data=rebuild_data,
+                                                     processes=processes,
+                                                     frame_length=frame_length,
+                                                     sliding_frames=sliding_frames):
+        interictal, preictal, unlabeled = preprocess_features(*data_frames,
+                                                              do_downsample=do_downsample,
+                                                              downsample_ratio=downsample_ratio,
+                                                              do_standardize=do_standardize,
+                                                              do_segment_split=do_segment_split,
+                                                              do_pca=do_pca,
+                                                              random_state=random_state)
+        yield dict(interictal_data=interictal,
+                   preictal_data=preictal,
+                   unlabeled_data=unlabeled,
+                   subject_folder=subject_folder)
+
+
+def load_subjects(feature_folders, feature_type, **load_kwargs):
+    """
+    Loads the feature files of one subject at a time.
+
+    :param feature_folders: See load_features.
+    :param feature_type: See load_features.
+    :param load_kwargs: Keyword arguments for the load_data_frames function of the feature type.
+    :return: A generator of pairs (subject_folder, (interictal, preictal, unlabeled)). The models and scores of the
+             subject are saved in subject_folder.
+    """
     feature_folders = sorted(FileHelper.expand_folders(feature_folders))
 
-    if feature_type in ['wavelets', 'hills', 'cross-correlations', 'xcorr']:
-
-        if feature_type in ['wavelets', 'hills']:
-            feature_module = wavelet_classification
-        else:
-            feature_module = correlation_convertion
-
+    if feature_type in ['wavelets', 'hills']:
         for feature_folder in feature_folders:
-            interictal, preictal, unlabeled = feature_module.load_data_frames(feature_folder,
-                                                                              rebuild_data=rebuild_data,
-                                                                              processes=processes,
-                                                                              frame_length=frame_length,
-                                                                              sliding_frames=sliding_frames)
-            interictal, preictal, unlabeled = preprocess_features(interictal, preictal, unlabeled,
-                                                                  do_downsample=do_downsample,
-                                                                  downsample_ratio=downsample_ratio,
-                                                                  do_standardize=do_standardize,
-                                                                  do_segment_split=do_segment_split,
-                                                                  do_pca=do_pca,
-                                                                  random_state=random_state)
-            yield dict(interictal_data=interictal,
-                       preictal_data=preictal,
-                       unlabeled_data=unlabeled,
-                       subject_folder=feature_folder)
+            yield feature_folder, wavelet_classification.load_data_frames(feature_folder, **load_kwargs)
+
+    elif feature_type in ['cross-correlations', 'xcorr']:
+        for feature_folder in feature_folders:
+            yield feature_folder, correlation_convertion.load_data_frames(feature_folder, **load_kwargs)
 
     elif feature_type == 'combined':
-        combined_folders = FileHelper.group_folders(feature_folders)
-        if not combined_folders:
+        folders_by_subject = FileHelper.group_folders(feature_folders)
+        if not folders_by_subject:
             raise ValueError("No subject folders found in {}".format(feature_folders))
-        for subject, combo_folders in combined_folders.items():
-            # We create an output folder which is based on the subject name
-            subject_folder = os.path.join('data', 'combined', subject)
-            if not os.path.exists(subject_folder):
-                os.makedirs(subject_folder)
-
-            dataframes = dataset.load_data_frames(combo_folders,
-                                                  load_function=features_combined.load,
-                                                  find_features_function=file_utils.find_grouped_feature_files,
-                                                  rebuild_data=rebuild_data,
-                                                  processes=processes,
-                                                  frame_length=frame_length,
-                                                  sliding_frames=sliding_frames,
-                                                  output_folder=subject_folder)
-            interictal, preictal, unlabeled = preprocess_features(*dataframes,
-                                                                  do_downsample=do_downsample,
-                                                                  downsample_ratio=downsample_ratio,
-                                                                  do_standardize=do_standardize,
-                                                                  do_segment_split=do_segment_split,
-                                                                  do_pca=do_pca,
-                                                                  random_state=random_state)
-            yield dict(interictal_data=interictal,
-                       preictal_data=preictal,
-                       unlabeled_data=unlabeled,
-                       subject_folder=subject_folder)
+        for subject, subject_feature_folders in folders_by_subject.items():
+            # The features come from several folders, so the subject gets a new folder for its cache, model and scores
+            output_folder = os.path.join('data', 'combined', subject)
+            yield output_folder, dataset.load_data_frames(subject_feature_folders,
+                                                          load_function=features_combined.load,
+                                                          find_features_function=file_utils.find_grouped_feature_files,
+                                                          output_folder=output_folder,
+                                                          **load_kwargs)
     else:
         raise NotImplementedError("No feature loading method implemented for feature type {}".format(feature_type))
 
@@ -243,7 +237,7 @@ def preprocess_features(interictal,
     :param do_standardize: If True, the data will be centered to 0 mean and scaled to std. deviation 1.
     :param do_segment_split: If True, all data manipulation (such as downsampling) will be on a segment basis.
                              If False, the data will be manipulated at the observation level.
-    :param do_pca: If True, the dataset will be projected on it's principal components.
+    :param do_pca: If True, the dataset will be projected on its principal components.
     :param random_state: If not None, this constant will be used to seed the random number generator.
     :return: A triple of DataFrames (interictal, preictal, test)
     """
@@ -279,7 +273,6 @@ def run_classification(interictal_data,
                        training_ratio=.8,
                        file_components=None,
                        optional_file_components=None,
-                       model_file=None,
                        rebuild_model=False,
                        method="logistic",
                        do_segment_split=False,
@@ -302,8 +295,8 @@ def run_classification(interictal_data,
     :param file_components: A list of strings which should be included in any filename generated.
     :param optional_file_components: A dictionary of strings as keys and booleans as values for filename components
                                      which should be included in generated filenames if the value is true.
-    :param model_file: If given, the model will be unpickled from the given path and used for classification.
-    :param rebuild_model: If given, a new model will always be fitted regardless of whether *model_file* is given.
+    :param rebuild_model: If True, a new model will always be fitted. If False, the latest saved model for *method* in
+                          *subject_folder* is used if there is one.
     :param method: The model to use for classification.
     :param do_segment_split: If True, all data manipulation (e.g. training/test split) will be on a per segment basis.
                              If False, the data will be manipulated on a per row basis, ignoring segments.
@@ -319,18 +312,14 @@ def run_classification(interictal_data,
     :param random_state: An optional constant to seed the random number generator with.
     :param no_crossvalidation: If True, no cross validation will be performed. If this is the case, *model_params* must
                                be given.
-    :return: A dictionary of scores
+    :return: A DataFrame with one row per segment and the score in the column 'Preictal'.
     """
     eeg_logger.info("Running classification on folder {}".format(subject_folder))
 
-    model = None
-    if model_file is None and not rebuild_model:
-        model = get_latest_model(subject_folder, method)
-        if model is None:
-            rebuild_model = True
+    model = None if rebuild_model else get_latest_model(subject_folder, method)
 
     timestamp = None
-    if rebuild_model:
+    if model is None:
         timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
         model = seizure_modeling.train_model(interictal_data,
                                              preictal_data,
@@ -342,21 +331,19 @@ def run_classification(interictal_data,
                                              model_params=model_params,
                                              random_state=random_state,
                                              no_crossvalidation=no_crossvalidation)
-        if model_file is None:
-            # Create a new filename based on the model method and the date
-            if file_components is None:
-                model_basename = "model_{}_{}.pickle".format(method, timestamp)
-            else:
-                model_basename = file_utils.generate_filename('model',
-                                                              '.pickle',
-                                                              components=file_components,
-                                                              optional_components=optional_file_components,
-                                                              timestamp=timestamp)
-            model_file = os.path.join(subject_folder, model_basename)
-        with open(model_file, 'wb') as fp:
+        # Create a new filename based on the model method and the date
+        if file_components is None:
+            model_basename = "model_{}_{}.pickle".format(method, timestamp)
+        else:
+            model_basename = file_utils.generate_filename('model',
+                                                          '.pickle',
+                                                          components=file_components,
+                                                          optional_components=optional_file_components,
+                                                          timestamp=timestamp)
+        with open(os.path.join(subject_folder, model_basename), 'wb') as fp:
             pickle.dump(model, fp)
 
-    # If we don't use cross-validation we shouldn't refit
+    # Without cross-validation there is no held-out data, the model is already trained on everything
     if do_refit and not no_crossvalidation:
         eeg_logger.info("Refitting model with held-out data.")
         model = seizure_modeling.refit_model(interictal_data, preictal_data, model)
@@ -407,17 +394,13 @@ def write_scores(csv_directory, test_data, model, file_components=None, optional
 
 def get_latest_model(feature_folder, method, model_pattern="model*{method}*.pickle"):
     """
-    Retrieve the latest cached model for specified feature folder
+    Returns the latest model saved in the given feature folder, or None if there isn't any.
     """
     model_glob = os.path.join(feature_folder, model_pattern.format(method=method))
     files = glob.glob(model_glob)
-    times = [(os.path.getctime(model_file), model_file)
-             for model_file in files]
-    if times:
-        _, latest_model = max(times)
-        with open(latest_model, 'rb') as fp:
-            eeg_logger.info("Loading classifier from {}.".format(latest_model))
-            model = pickle.load(fp, encoding='bytes')
-            return model
-    else:
+    if not files:
         return None
+    latest_model = max(files, key=os.path.getctime)
+    eeg_logger.info("Loading classifier from {}.".format(latest_model))
+    with open(latest_model, 'rb') as fp:
+        return pickle.load(fp)

@@ -23,10 +23,7 @@ def convert_channel_name(name):
     :return: A shortened version of the name if possible, otherwise the original name.
     """
     match = re.match(channel_pattern, name)
-    if match:
-        return match.group(1) or match.group(2)
-    else:
-        return name
+    return match.group(1) if match else name
 
 
 def old_load_and_pivot(dataframe):
@@ -35,14 +32,14 @@ def old_load_and_pivot(dataframe):
     channel_j = dataframe['channel_j'].map(convert_channel_name)
     dataframe['channels'] = channel_i.str.cat(channel_j, sep=":")
 
-    dataframe.drop(['channel_i', 'channel_j', 'end_sample', 't_offset'], axis=1, inplace=True)
+    dataframe = dataframe.drop(['channel_i', 'channel_j', 'end_sample', 't_offset'], axis=1)
     max_corrs = dataframe.groupby(['channels', 'start_sample'], as_index=False).max()
     return max_corrs.pivot(index='start_sample', columns='channels', values='correlation')
 
 
 def new_load_and_pivot(dataframe):
-    """New version which assumes the columns where the channel pairs are already columns"""
-    dataframe.drop(['end_sample', 't_offset'], axis=1, inplace=True)
+    """New version which assumes that the channel pairs are already columns"""
+    dataframe = dataframe.drop(['end_sample', 't_offset'], axis=1)
     return dataframe.groupby('start_sample').max()
 
 

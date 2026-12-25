@@ -6,7 +6,6 @@ Module for calculating the cross correlation between channels.
 import csv
 import os
 import datetime
-import re
 import logging
 from collections import defaultdict
 
@@ -16,22 +15,11 @@ import numpy as np
 # Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
+from eeg_machine.datasets.correlation_convertion import convert_channel_name
 from eeg_machine.util import file_utils as fu
 from eeg_machine.features import feature_extractor
 
 eeg_logger = logging.getLogger(__name__)
-
-csv_fieldnames = ['channel_i', 'channel_j', 'start_sample', 'end_sample', 't_offset', 'correlation']
-channel_pattern = re.compile(r'(?:[a-zA-Z0-9]*_)*(c[0-9]*|[A-Z]*_[0-9]*)$')
-
-
-def convert_channel_name(name):
-    """Pass"""
-    match = re.match(channel_pattern, name)
-    if match:
-        return match.group(1) or match.group(2)
-    else:
-        return name
 
 
 def calculate_cross_correlations(s,
@@ -68,7 +56,7 @@ def calculate_cross_correlations(s,
              channel pairs for a specific window and time lag.
     """
 
-    eeg_logger.info("Using extraction function: XCORR {}".format('calculate_cross_correlations'))
+    eeg_logger.info("Using extraction function: XCORR calculate_cross_correlations")
 
     if channels is None:
         channels = s.get_channels()
@@ -120,39 +108,53 @@ def calculate_cross_correlations(s,
                                                                 t_offset,
                                                                 correlation))
 
-    table = []
-    # We should return a list of dictionaries, where the keys of each dictionary are the same and will be the columns
-    # of the csv file
     if old_csv_format:
-        for (channel_i, channel_j), result_tuples in sorted(results.items()):
-            for start_sample, end_sample, t_offset, correlation in sorted(result_tuples):
-                table.append(dict(channel_i=channel_i,
-                                  channel_j=channel_j,
-                                  start_sample=start_sample,
-                                  end_sample=end_sample,
-                                  t_offset=t_offset,
-                                  correlation=correlation))
-    else:
-        start_sample_grouped = defaultdict(lambda: defaultdict(dict))
+        return rows_per_channel_pair(results)
+    return rows_per_time_lag(results)
 
-        # We group the correlations by start_sample and t_offset
-        for (channel_i, channel_j), result_tuples in results.items():
-            channel_i_name = convert_channel_name(channel_i)
-            channel_j_name = convert_channel_name(channel_j)
-            pair_name = channel_i_name + ':' + channel_j_name
-            for start_sample, end_sample, t_offset, correlation in result_tuples:
-                start_sample_grouped[(start_sample, end_sample)][t_offset].update({pair_name: correlation})
 
-        table = []
-        for (start_sample, end_sample), t_offsets in sorted(start_sample_grouped.items()):
-            for t_offset, channel_correlations in sorted(t_offsets.items()):
-                row = dict(start_sample=start_sample,
-                           end_sample=end_sample,
-                           t_offset=t_offset)
-                row.update(channel_correlations)
-                table.append(row)
+def rows_per_channel_pair(results):
+    """
+    Creates the rows of the old csv format, with one channel pair, window and time lag per row.
+    :param results: A dictionary with channel pairs as keys and lists of (window_start, window_end, t_offset,
+                    correlation) as values.
+    :return: A list of dictionaries with the column names as keys.
+    """
+    rows = []
+    for (channel_i, channel_j), result_tuples in sorted(results.items()):
+        for window_start, window_end, t_offset, correlation in sorted(result_tuples):
+            rows.append(dict(channel_i=channel_i,
+                             channel_j=channel_j,
+                             # In spite of the column names, these are in seconds
+                             start_sample=window_start,
+                             end_sample=window_end,
+                             t_offset=t_offset,
+                             correlation=correlation))
+    return rows
 
-    return table
+
+def rows_per_time_lag(results):
+    """
+    Creates the rows of the new csv format, with one window and time lag per row and one column per channel pair.
+    :param results: See rows_per_channel_pair.
+    :return: A list of dictionaries with the column names as keys.
+    """
+    pair_names = []
+    correlations = defaultdict(dict)  # Maps each (window_start, window_end, t_offset) to {pair_name: correlation}
+    for (channel_i, channel_j), result_tuples in results.items():
+        pair_name = convert_channel_name(channel_i) + ':' + convert_channel_name(channel_j)
+        pair_names.append(pair_name)
+        for window_start, window_end, t_offset, correlation in result_tuples:
+            correlations[window_start, window_end, t_offset][pair_name] = correlation
+
+    rows = []
+    for (window_start, window_end, t_offset), pair_correlations in sorted(correlations.items()):
+        # In spite of the column names, start_sample and end_sample are in seconds
+        row = dict(start_sample=window_start, end_sample=window_end, t_offset=t_offset)
+        # The pairs can have their maximum at different time lags, so a row doesn't always have a value for every pair
+        row.update({name: pair_correlations.get(name, np.nan) for name in pair_names})
+        rows.append(row)
+    return rows
 
 
 def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
@@ -163,11 +165,12 @@ def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
     :param y: The second vector to use in the cross correlation.
     :param time_delta_range: A triple specifying the time lag range. The format is the same as for the range built-in
                              function but the upper bound is included.
-                             For example (-20, 20, 5) will calculate the time lags at [-20, -15, -10, -5, 0, 5, 10, 15].
+                             For example (-20, 20, 5) will calculate the time lags at
+                             [-20, -15, -10, -5, 0, 5, 10, 15, 20].
     :param all_time_deltas: If True, all correlation values will be kept and returned during calculations. If False
                             only the time lag with the maximal correlation is kept.
     :return: A list of (time_lag, correlation) pairs. If all_time_deltas is False, only the maximal correlation pair is
-             kept.
+             kept. The correlation is NaN if one of the vectors only has zeros.
     """
 
     current_max = -1
@@ -203,6 +206,8 @@ def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
 
     if all_time_deltas:
         return time_deltas
+    elif best_t is None:  # The correlation is NaN at every time lag
+        return [(0, np.nan)]
     else:
         return [(best_t, current_max)]
 
@@ -227,34 +232,29 @@ def corr(x, y, t):
     elif t == 0:
         sig_corr = np.dot(x, y)
     else:
-        raise ValueError("The time shift has to be greater or equal to t")
+        raise ValueError("The time shift has to be greater or equal to 0")
     return sig_corr.take(0) / (n - t)
 
 
-def get_csv_name(f, csv_directory, window_length=None):
-    name, ext = os.path.splitext(f)
-    if csv_directory is not None:
-        basename = os.path.basename(name)
-        name = os.path.join(csv_directory, basename)
-    csv_name = "{}_cross_correlation".format(name)
-    if window_length is not None:
-        csv_name += "_{}s".format(window_length)
-
-    return csv_name + '.csv'
-
-
 def csv_naming_function(segment_path, output_dir, window_length=None, **kwargs):
-    """Wrapper for get_csv_name for use as a feature_extrator naming function."""
+    """Returns the path of the feature file for a segment. Used as the naming function of feature_extractor."""
     if fu.FileHelper.get_subject(output_dir) is None:
         subject = fu.FileHelper.get_subject(segment_path)
         output_dir = os.path.join(output_dir, subject)
 
-    return get_csv_name(segment_path, output_dir, window_length)
+    basename, _ = os.path.splitext(os.path.basename(segment_path))
+    csv_name = "{}_cross_correlation".format(basename)
+    if window_length is not None:
+        csv_name += "_{}s".format(window_length)
+    return os.path.join(output_dir, csv_name + '.csv')
 
 
 def setup_time_delta(time_delta_begin, time_delta_end, time_delta_step, time_delta_config_file):
-    """Returns a timedelta specification"""
-
+    """
+    Returns the time lags to use for each channel pair, see the argument time_delta_config of
+    calculate_cross_correlations. The arguments are in seconds, and time_delta_config_file is an optional tab separated
+    file with the columns channel_i, channel_j, begin, end and step.
+    """
     time_delta_config = {
         ('default', 'default'): (
             min(time_delta_begin, -time_delta_begin),
@@ -295,31 +295,20 @@ def extract_features(segment_paths,
                      segment_start=None,
                      segment_end=None,
                      all_time_deltas=False,
-                     matlab_file_format=False):
+                     old_csv_format=False):
     """
     Calculates the cross-correlation between the channels in the given segments.
     Saves the results to a csv file per segment file.
 
-    :param segment_paths: The folder in which the feature extraction will be performed. This should be a folder
-                          containing the .mat data files.
-    :param output_dir: The directory the features will be written to. Will be created if it doesn't exist.
-    :param workers: The numbers of processes to use for extracting features in parallel.
-    :param resample_frequency: If this is not None, the segments will be resampled to this frequency.
-    :param normalize_signal: Whether to normalize the signal before performing the feature extraction
-    :param stats_glob: Glob for the statistics CSV files, used when normalizing
-    :param sample_size: If given, only this many segments are used
-    :param window_size:
-    :param only_missing_files: If True, features will only be generated for files which are missing. Useful if you
-    :param time_delta_config:
-    :param time_delta_begin:
-    :param time_delta_end:
-    :param time_delta_step:
-    :param channels:
-    :param segment_start:
-    :param segment_end:
-    :param all_time_deltas:
-    :param matlab_file_format:
-    :return: None
+    See feature_extractor.extract and calculate_cross_correlations for the arguments that aren't listed here.
+
+    :param segment_paths: A list of .mat files, or folders holding such files.
+    :param output_dir: The directory the features will be written to, in one folder per subject.
+    :param window_size: The length of the windows in seconds. If None, the whole segment is used as one window.
+    :param time_delta_config: An optional file with time lags for the different channel pairs, see setup_time_delta.
+    :param time_delta_begin: The first time lag in seconds, for the pairs which aren't in the file.
+    :param time_delta_end: The last time lag in seconds.
+    :param time_delta_step: The step between the time lags in seconds.
     """
 
     eeg_logger.info("Starting XCorrelations (XCrorr) extractor")
@@ -344,7 +333,7 @@ def extract_features(segment_paths,
                               segment_start=segment_start,
                               segment_end=segment_end,
                               all_time_deltas=all_time_deltas,
-                              old_csv_format=matlab_file_format)
+                              old_csv_format=old_csv_format)
 
 
 def main():
@@ -365,7 +354,7 @@ def main():
     parser.add_argument("--matlab-segment-format",
                         help="Use the old CSV format where the channel pairs are rows",
                         action='store_true',
-                        dest='matlab_file_format')
+                        dest='old_csv_format')
     parser.add_argument("--time-delta-begin",
                         help=("Time delta in seconds to shift 'left' for the cross-correlations. May be a floating "
                               "point number. Should be a negative number, if not it will be negated."),
@@ -377,7 +366,7 @@ def main():
     parser.add_argument("--time-delta-step", help="Time delta range step in seconds.", type=float, default=0)
     parser.add_argument("--time-delta-config", help="A file holding time delta values for the different channels.")
     parser.add_argument("--all-time-deltas",
-                        help=("Includes the time delta vs correlation for all time deltas, and not just the minimal, "
+                        help=("Includes the time delta vs correlation for all time deltas, and not just the maximal, "
                               "that is, all the correlations for all time steps in the time delta range. Warning: this "
                               "might use a lot of memory. A factor of (time_delta_begin - time_delta_end)/time_step "
                               "more memory."),
@@ -395,7 +384,7 @@ def main():
     parser.add_argument("--workers", help="The number of worker processes used for calculating the cross-correlations.",
                         type=int, default=1)
     parser.add_argument("--new-segment-format",
-                        help="Use the old Segment format where the data is accesses through a numpy array",
+                        help="Has no effect, it's only kept so that old commands still work",
                         action='store_false',
                         dest='new_segment_format',
                         default=False)
@@ -435,12 +424,11 @@ def main():
 
     setup_logging('eeg-xcorr-features', timestamp, args.log_level, args.log_path)
 
+    # When run with python -m, __name__ is '__main__', which isn't covered by setup_logging
     global eeg_logger
     eeg_logger = logging.getLogger('eeg_machine.features.cross_correlate')
 
     eeg_logger.info("Calculating Cross-Correlation (XCorr) features")
-
-    channels = None
 
     extract_features(segment_paths=args.segments,
                      output_dir=args.csv_directory,
@@ -455,10 +443,9 @@ def main():
                      time_delta_end=args.time_delta_end,
                      time_delta_step=args.time_delta_step,
                      segment_start=args.segment_start,
-                     channels=channels,
                      segment_end=args.segment_end,
                      all_time_deltas=args.all_time_deltas,
-                     matlab_file_format=args.matlab_file_format)
+                     old_csv_format=args.old_csv_format)
 
 
 if __name__ == '__main__':

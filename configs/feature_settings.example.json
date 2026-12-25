@@ -24,8 +24,6 @@
   "LOG_PATH": "../logs",
   "LOG_LEVEL": 20,
   "SAMPLE_SIZE": null,
-  "CAT_COLUMN": "",
-  "CLASS_LABELS": "",
   "FEATURE_PATH": "../features/combined",
   "FEATURE_TYPE": "combined",
   "FEATURE_SETTINGS": {

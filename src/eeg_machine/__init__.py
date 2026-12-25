@@ -25,21 +25,25 @@ eeg_logger = logging.getLogger(__name__)
 
 
 def worker_init(q):
-    # All records from worker processes go to qh and then into q
-    qh = QueueHandler(q)
+    """
+    Initializer for multiprocessing workers. Sends the log records of the worker to the queue *q*, which is the first
+    value returned by setup_logging. If *q* is None, the logging of the worker is left as it is.
+    """
+    if q is None:
+        return
     logger = logging.getLogger()
-    logger.setLevel(logging.DEBUG)
-    logger.addHandler(qh)
+    logger.setLevel(logging.INFO)
+    logger.addHandler(QueueHandler(q))
 
 
 def setup_logging(name, timestamp, level=logging.DEBUG, log_path='logs'):
     """
     Sets up the logger for the classification.
-    :param name: Logger instance name
+    :param name: The first part of the log file names
     :param timestamp: The timestamp to apply to the file
-    :param level: Logging level from logging
-    :param log_path: Logging path
-    :return: None
+    :param level: The logging level for the console. The log files always get every record.
+    :param log_path: The folder for the log files. Will be created if it doesn't exist.
+    :return: A pair (queue, listener). Worker processes can log through the queue, see worker_init.
     """
 
     if not os.path.exists(log_path):
@@ -85,9 +89,6 @@ def setup_logging(name, timestamp, level=logging.DEBUG, log_path='logs'):
     # Variable ql gets records from the queue and sends them to the handler
     ql = QueueListener(q, std_handler, file_handler, file_handler_hist)
     ql.start()
-
-    # Add the handler to the logger so records from this process are handled
-    eeg_logger.addHandler(std_handler)
 
     eeg_logger.info('Logging configured at project level!')
 

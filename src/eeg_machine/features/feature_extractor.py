@@ -6,23 +6,13 @@ import multiprocessing
 import os.path
 import random
 import logging
-from logging.handlers import QueueHandler
 
 # Own modules
+from eeg_machine import worker_init
 from eeg_machine.datasets import segment as sg
 from eeg_machine.util import file_utils as fu
 
 eeg_logger = logging.getLogger(__name__)
-
-
-def worker_init(q):
-    if q is None:
-        return
-    # All records from worker processes go to qh and then into q
-    qh = QueueHandler(q)
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
-    logger.addHandler(qh)
 
 
 def extract(feature_folder,
@@ -38,31 +28,29 @@ def extract(feature_folder,
             resample_frequency=None,
             queue=None,
             **extractor_kwargs):
-
     """
     Performs feature extraction of the segment files found in *feature_folder*. The features are written to csv
-    files in *output_directory*.
+    files in *output_dir*.
 
-    :param feature_folder: The folder in which the feature extraction will be performed. This should be a folder
-                           containing the .mat data files.
+    :param feature_folder: A list of .mat files, or folders holding such files.
     :param extractor_function: A function to extract the segment data. Should accept a segment object as its first
                                argument.
     :param output_dir: The directory the features will be written to. Will be created if it doesn't exist.
-    :param matlab_segment_format: Should the segment object be loaded with the old segment format.
+    :param matlab_segment_format: If True, the segments are loaded as segment.Segment, otherwise as segment.DFSegment.
     :param normalize_signal: Whether to normalize the signal before performing the feature extraction
-    :param stats_directory: Directory where to find the stats of files. Center must be calculated in advance
+    :param stats_directory: Glob for the statistics CSV files produced by eeg-stats, used when normalizing
     :param workers: The numbers of processes to use for extracting features in parallel.
     :param naming_function: A function to use for generating the name of the feature file, should accept the two
                             positional arguments segment_path and output_dir, as well as the keyword arguments accepted
-                            by the extractor function. If a naming function isn't supplied, a name will be generate
+                            by the extractor function. If a naming function isn't supplied, a name will be generated
                             based on the name of the extractor function.
-    :param sample_size: optionally sample this many samples from the input files.
+    :param sample_size: If given, only this many segments are used.
     :param only_missing_files: If True, features will only be generated for files which are missing. Useful if you
                                started a feature extraction job but it failed before performing the extraction on all
                                files. To determine if the files are present, the naming function will be used.
     :param resample_frequency: If this is not None, the segments will be resampled to this frequency.
     :param extractor_kwargs: Keyword arguments for the extractor function
-    :param queue:
+    :param queue: The queue from setup_logging, which lets the worker processes write to the same log.
     :return: None. The feature csv files are created by this function.
     """
     eeg_logger.info("Starting Feature Extraction")
@@ -73,11 +61,11 @@ def extract(feature_folder,
                 if segment_path.endswith('.mat')]
 
     if sample_size is not None:
-        if sample_size < len(segments):
+        if sample_size <= len(segments):
             # Always pick the same segments, so that every feature type covers the same ones
             segments = random.Random(0).sample(segments, sample_size)
         else:
-            eeg_logger.error(f'Sample size: {sample_size} is greater than total number of segment {len(segments)}')
+            eeg_logger.error(f'Sample size: {sample_size} is greater than total number of segments {len(segments)}')
             exit(-2)
 
     if only_missing_files:
@@ -133,7 +121,7 @@ def worker_function(segment_path,
                     naming_function=None,
                     resample_frequency=None):
     """
-    Worker function for the feature extractor. Reads the segment from *segment_path* and runs uses it as the first
+    Worker function for the feature extractor. Reads the segment from *segment_path* and uses it as the first
     argument to *extractor_function*.
 
     :param segment_path: A path to the segment file to work on.
@@ -142,7 +130,7 @@ def worker_function(segment_path,
     :param matlab_segment_format: Toggles which class should be used to represent the segment. If True, a segment.Segment
     object is used, otherwise a segment.DFSegment object is used.
     :param normalize_signal: Whether to normalize the signal before performing the feature extraction
-    :param stats_directory: Directory where to find the stats of files. Center must be calculated in advance
+    :param stats_directory: Glob for the statistics CSV files produced by eeg-stats, used when normalizing
     :param extractor_kwargs: A dictionary of keyword arguments which will be sent to the extractor function as well as
     the naming function.
     :param naming_function: A function to use for generating the file name for this feature. It should accept a segment
@@ -174,8 +162,8 @@ def write_features(features, segment_path, extractor_function, output_dir, extra
     """
     Creates the csv output files for the feature extraction
 
-    :param features: A dict containing the extracted features. Each item in the dict corresponds to one frame in the
-    extraction
+    :param features: The extracted features. Either a dict with the feature values of each frame, or a list with one
+    dict per row, where the keys are the column names.
     :param segment_path: A path to the segment file for which the features were extracted.
     :param extractor_function: A function which accepts a segment object as its first positional argument.
     :param output_dir: The directory where the resulting features will be written to.
@@ -191,8 +179,8 @@ def write_features(features, segment_path, extractor_function, output_dir, extra
     with open(csv_file_path, 'w') as csv_file:
         if isinstance(features, dict):
             csv_writer = csv.writer(csv_file)
-            for _index, feature in sorted(features.items()):
-                csv_writer.writerow(feature)
+            for _frame, feature_values in sorted(features.items()):
+                csv_writer.writerow(feature_values)
         elif isinstance(features, list):
             csv_writer = csv.DictWriter(csv_file, fieldnames=features[0].keys(), delimiter='\t')
             csv_writer.writeheader()
@@ -223,7 +211,3 @@ def default_naming_function(segment_path, output_dir, extractor_function):
         output_dir = os.path.join(output_dir, subject)
     basename, ext = os.path.splitext(os.path.basename(segment_path))
     return os.path.join(output_dir, "{}_{}.csv".format(basename, extractor_function.__name__))
-
-
-def test_extractor(segment):
-    return {'channels': segment.get_channels()}

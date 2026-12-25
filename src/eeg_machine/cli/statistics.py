@@ -17,15 +17,15 @@ def main():
     parser = argparse.ArgumentParser(description="""Script for generating statistics about the segments""")
 
     parser.add_argument("feature_folder",
-                        help="""The folder containing the features to be analyzed""")
+                        help="""The folder containing the .mat segments to be analyzed""")
     parser.add_argument("--glob-suffix",
-                        help=("Unix-style glob patterns to select which files to run the analysis over."
+                        help=("Unix-style glob patterns to select which files to run the analysis over. "
                               "This suffix will be appended to the class label (eg 'interictal') so should not be "
                               "expressed here. "
                               "Be sure to encase the pattern in \" so it won't be expanded by the shell."),
                         dest='glob_suffix', default='*')
     parser.add_argument("--csv-directory",
-                        help="Which directory the statistics CSV file be written to.",
+                        help="Which directory the statistics CSV file should be written to.",
                         dest='csv_directory',
                         default='data/segment_statistics')
     parser.add_argument("--metrics",

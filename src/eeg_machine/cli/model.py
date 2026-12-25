@@ -55,7 +55,7 @@ def main():
     eeg_logger = logging.getLogger('eeg_machine.main')
 
     eeg_logger.info("Starting training with the following arguments: {}".format(args_dict))
-    classification_pipeline.run_batch_classification(timestamp=timestamp,  **args_dict)
+    classification_pipeline.run_batch_classification(timestamp=timestamp, **args_dict)
 
 
 def get_cli_args():
@@ -79,8 +79,8 @@ def get_cli_args():
     parser.add_argument("-t", "--feature-type",
                         help=("The type of the features for the classification."
                               " 'cross-correlations' and 'xcorr' are synonyms."
-                              "If the method is 'combined', the name of the "
-                              "folder wil be used to decide which feature loader"
+                              " If the type is 'combined', the name of the "
+                              "folder will be used to decide which feature loader"
                               " to use. The folder must have the string "
                               "'wavelet' in it for the wavelet features and "
                               "the string 'corr' in it for cross correlation"
@@ -103,7 +103,7 @@ def get_cli_args():
                         dest='training_ratio')
     parser.add_argument("--rebuild-model",
                         action='store_true',
-                        help="Should the model be rebuild, or should a cached version (if available) be used.",
+                        help="Should the model be rebuilt, or should a cached version (if available) be used.",
                         dest='rebuild_model')
     parser.add_argument("--no-downsample",
                         action='store_false',
@@ -157,7 +157,7 @@ def get_cli_args():
                         dest='csv_directory')
     parser.add_argument("--submission-file",
                         help="""If this argument is supplied, a score file
-                        with the scores for the the test segments will be produced""",
+                        with the scores for the test segments will be produced""",
                         dest='scores_file')
     parser.add_argument("--frame-length",
                         help="The size in windows each frame (feature vector) should be.",
@@ -188,11 +188,11 @@ def get_cli_args():
                         dest='cv_verbosity')
     parser.add_argument("--model-params", "--p",
                         help=("Allows setting model parameters for the method"
-                              " used. This should be a string with a sics_seizure_prediction"
-                              " expression containing a similar data structure"
-                              " to the grid_param argument to the cross "
-                              "validation grid search, but the values doesn't have to be sequences. "
-                              "It will be used instead of the default grid_params."),
+                              " used. This should be a string with a Python"
+                              " dictionary containing a similar data structure"
+                              " to the param_grid argument to the cross "
+                              "validation grid search, but the values don't have to be sequences. "
+                              "It will be used instead of the default param_grid."),
                         dest='model_params')
     parser.add_argument("--random-state",
                         help=("Give a start seed for random stuff. Ensures repeatability between runs. "

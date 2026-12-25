@@ -28,7 +28,7 @@ eeg_logger = logging.getLogger(__name__)
 
 def get_filenames(feature_folder, glob_pattern, sample_size=None):
     """
-    Finds the all the files in the given feature folder which matches the glob pattern.
+    Finds all the files in the given feature folder which matches the glob pattern.
     :param feature_folder: The folder to search for files.
     :param glob_pattern: The glob pattern to use for finding files.
     :param sample_size: If given, restrict the number of files loaded to a sample of this size.
@@ -55,14 +55,13 @@ def load_segments(feature_folder, glob_pattern='*.mat', sample_size=None):
 
 def median_absolute_deviation(data, subject_median=None, axis=0):
     """
-    Returns the median absolute deviation (MAD) for the given data.
+    Returns the median absolute deviation (MAD) for the given data. It's a robust estimate of the standard deviation.
     :param data: A DataFrame holding the data to calculate the MAD from.
     :param subject_median: If given, these will be used as the medians which the deviation is calculated from. If None
                            The median of the given data is used.
     :param axis: The axis to calculate over.
     :return: A Series object with the median absolute deviations over the given *axis* for the *data*.
     """
-    """A robust estimate of the standard deviation"""
     # The scaling factor for estimating the standard deviation from the MAD
     c = scipy.stats.norm.ppf(3 / 4)
     if isinstance(data, pd.DataFrame):
@@ -80,15 +79,15 @@ def median_absolute_deviation(data, subject_median=None, axis=0):
 
 def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None):
     """
-    Applies each of the expressions in *methods* to each segment globbed by glob_pattern in feature_folder.
+    Applies each of the functions in *metrics* to each segment in *feature_folder*.
 
     :param feature_folder: The folder containing the mat signal files to load.
-    :param glob_suffix:
+    :param glob_suffix: A glob pattern which is appended to the class name to select files.
     :param metrics: A dictionary mapping a metric name to a function. Each function takes the segment DataFrame and
                     returns the per-channel statistic, for example
                     metrics={'median absolute deviation': median_absolute_deviation}.
     :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
-             given by the metric name (for example 'median absolute deviation' above). The seconds level is the
+             given by the metric name (for example 'mad'). The second level is the
              class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
              columns of the DataFrame correspond to the metric for the channels of the signal.
     """
@@ -161,7 +160,7 @@ def process_subject(feature_folder,
     :param subset: A subset of the default metrics to use.
     :param glob_suffix: The suffix to use for matching segment files.
     :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
-             given by the metric name (for example 'median absolute deviation' above). The seconds level is the
+             given by the metric name (for example 'mad'). The second level is the
              class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
              columns of the DataFrame correspond to the metric for the channels of the signal.
     """
@@ -185,7 +184,7 @@ def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=
     :return: None. The statistics are saved to a CSV file in *csv_directory* with the same name as the subject name
              derived from feature_folder.
     """
-    # This makes sure the path has a trailing '/', so that os.dirname will give the whole path
+    # This makes sure the path has a trailing '/', so that os.path.dirname will give the whole path
     slashed_path = os.path.join(feature_folder, '')
     dirs = sorted(glob.glob(slashed_path))
 
@@ -217,7 +216,6 @@ def read_stats(stat_file, metrics=None, use_cache=True):
     cache = read_stats.cache
     if use_cache and stat_file in cache and metrics in cache[stat_file]:
         return cache[stat_file][metrics]
-    # else:
     stats_df = read_stats_csv(stat_file)
     if metrics is not None:
         stats_df = stats_df.loc[list(metrics)]
@@ -232,7 +230,7 @@ read_stats.cache = defaultdict(dict)
 def read_folder(stats_folder, metrics=None):
     """
     Reads all segment statistics files from the given folder and returns the statistics as a single DataFrame.
-    :param stats_folder: The folder to reat statistics files from.
+    :param stats_folder: The folder to read statistics files from.
     :param metrics: A subset of the metrics to load.
     :return: A DataFrame with all the statistics available in stats_folder.
     """

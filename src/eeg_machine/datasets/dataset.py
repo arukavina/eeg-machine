@@ -70,17 +70,6 @@ class SegmentCrossValidator:
         return self.cv.get_n_splits()
 
 
-def mean(*dataframes):
-    """Returns the means of the given dataframe(s), calculated without
-    concatenating the frame"""
-    lengths = sum([len(dataframe) for dataframe in dataframes])
-    sums = dataframes[0].sum()
-    for dataframe in dataframes[1:]:
-        sums += dataframe.sum()
-    means = sums / lengths
-    return means
-
-
 def transform(transformation, interictal, preictal, test):
     """
     Performs a transformation on the supplied *interictal*, *preictal* and *test* Pandas dataframes.
@@ -91,57 +80,24 @@ def transform(transformation, interictal, preictal, test):
     :param test: Pandas Dataframe containing the test samples
     :return: A List containing the three input Dataframes, with the *transformation* applied to them
     """
-
-    if not hasattr(transformation, 'fit_transform'):
-        dataset_logger.warning(
-            "Transformation {} has not fit_transform function, no transformation applied".format(transformation))
-        return [interictal, preictal, test]
-
     interictal = interictal.drop('Preictal', axis=1)
     preictal = preictal.drop('Preictal', axis=1)
 
-    # Keep structure info as we will need to rebuild the dataframes
-    interictal_index = interictal.index
-    interictal_columns = interictal.columns
-    preictal_index = preictal.index
-    preictal_columns = preictal.columns
-    test_index = test.index
-    test_columns = test.columns
-
-    inter_samples = interictal.shape[0]
-
-    # Concatenate the training data as we will use those for
-    # fitting the scaler
-    # This can be quite memory intensive, especially if the
-    # dataframes are big
+    # Only the training data is used for fitting, the test data must not influence the transformation.
+    # The concatenation can be quite memory intensive, especially if the dataframes are big
     training_frame = pd.concat([interictal, preictal], axis=0)
-
-    # Perform the transformation
     transformed_train = transformation.fit_transform(training_frame)
     transformed_test = transformation.transform(test)
 
-    # Rebuild the dataframes
-    interictal_tr_array = transformed_train[:inter_samples]
-    preictal_tr_array = transformed_train[inter_samples:]
+    # The transformation returns plain arrays, so rebuild the dataframes. A transformation like PCA can change the
+    # number of features, and then the old column names don't apply anymore
+    same_width = transformed_train.shape[1] == training_frame.shape[1]
+    columns = training_frame.columns if same_width else None
 
-    # A transformation like PCA changes the columns so we have to
-    # rebuild them
-    # TODO: Is there any point in keeping the columns?
-    # Wouldn't None work either way?
-    if len(interictal_columns) != interictal_tr_array.shape[1]:
-        interictal_columns = None
-        preictal_columns = None
-        test_columns = None
-
-    new_interictal = pd.DataFrame(
-        interictal_tr_array, index=interictal_index,
-        columns=interictal_columns)
-    new_preictal = pd.DataFrame(
-        preictal_tr_array, index=preictal_index,
-        columns=preictal_columns)
-    new_test = pd.DataFrame(
-        transformed_test, index=test_index,
-        columns=test_columns)
+    n_interictal = len(interictal)
+    new_interictal = pd.DataFrame(transformed_train[:n_interictal], index=interictal.index, columns=columns)
+    new_preictal = pd.DataFrame(transformed_train[n_interictal:], index=preictal.index, columns=columns)
+    new_test = pd.DataFrame(transformed_test, index=test.index, columns=columns)
 
     new_interictal['Preictal'] = 0
     new_preictal['Preictal'] = 1
@@ -217,7 +173,7 @@ def merge_interictal_preictal(interictal, preictal):
 
 def downsample(df1, n_samples, do_segment_split=True, random_state=None):
     """
-    Returns a downsampled version of *df1* so that it contains at most a ratio of *n_sample* samples.
+    Returns a downsampled version of *df1* so that it contains at most about *n_samples* samples.
     :param df1: The dataframe which should be downsampled.
     :param n_samples: The number of samples to include in the sample.
     :param do_segment_split: Whether the downsampling should be done per segment.
@@ -263,7 +219,7 @@ def split_dataset(dataframe, training_ratio=.8, do_segment_split=True, shuffle=F
     # We'll make the splits based on the sklearn cross validators,
     # We calculate the number of folds which correspond to the
     # desired training ratio. If *r* is the training ratio and *k*
-    # the nubmer of folds, we'd like *r* = (*k* - 1)/*k*, that is,
+    # the number of folds, we'd like *r* = (*k* - 1)/*k*, that is,
     # the ratio should be the same as all the included folds divided
     # by the total number of folds. This gives us *k* = 1/(1-*r*)
     k = int(np.floor(1/(1 - training_ratio)))
@@ -280,42 +236,6 @@ def split_dataset(dataframe, training_ratio=.8, do_segment_split=True, shuffle=F
 
     training_indices, test_indices = next(iter(folds))
     return dataframe.iloc[training_indices], dataframe.iloc[test_indices]
-
-
-def combine_features(dataframes, labeled=True):
-    """
-    Combine the features of the dataframes by segment. The dataframe needs
-    to have a 'segment' level in their index, and the innermost index needs
-    to have the same number of rows per segment.
-    """
-
-    for dataframe in dataframes:
-        normalize_segment_names(dataframe, inplace=True)
-    if labeled:
-        combined_dataframes = pd.DataFrame(pd.concat([df.drop('Preictal', axis=1) for df in dataframes], axis=1))
-        combined_dataframes['Preictal'] = dataframes[0]['Preictal']
-    else:
-        combined_dataframes = pd.DataFrame(pd.concat(dataframes, axis=1))
-
-    combined_dataframes = combined_dataframes.sort_index(level='segment')
-    return combined_dataframes
-
-
-def normalize_segment_names(df, inplace=False):
-    """
-    Makes the segment index of the dataframe have names which correspond to the original .mat segment names.
-    :param df: The dataframe with segment names
-    :param inplace: If True, the segment index will be changed in place in the given data frame.
-    :return: A DataFrame where the segment name part of the index has been canonicalized. If inplace is True, the
-             orignal dataframe is returned, otherwise a copy is returned.
-    """
-
-    index_values = df.index
-    fixed_values = [(fu.get_segment_name(filename), frame) for filename, frame in index_values]
-    if not inplace:
-        df = df.copy()
-    df.index = pd.MultiIndex.from_tuples(fixed_values, names=df.index.names)
-    return df
 
 
 def load_data_frames(feature_folder,
@@ -397,7 +317,7 @@ def load_feature_files(feature_folder,
                        output_folder=None,
                        file_pattern="*segment*.csv"):
     """
-    Loads all the files matching the class name and patter from the given feature folder.
+    Loads all the files matching the class name and pattern from the given feature folder.
     :param feature_folder: A folder containing files to load.
     :param class_name: The name of the class to load, 'interictal', 'preictal' or 'test'.
     :param load_function: A function which given a feature file or list of files should return a dataframe for that
@@ -410,7 +330,7 @@ def load_feature_files(feature_folder,
     :param frame_length: The desired length in windows of the features.
     :param sliding_frames: If True, the features will be oversampled by using a sliding window approach.
     :param processes: The number of processes to use for parallel loading of feature files.
-    :param output_folder: The file to save the concatenated feature data frame caches to.
+    :param output_folder: The folder to save the concatenated feature data frame caches to.
     :param file_pattern: A pattern which will be used to select what files to load as features.
     :return: A pandas dataframe where all the features loaded from feature folder with the given class are
              concatenated. The index will have a level called 'segment' with the segment name for the feature frames.
@@ -456,7 +376,7 @@ def rebuild_features(feature_file_dicts,
                      frame_length=1,
                      sliding_frames=False):
     """
-    Loads all the features from the given feature folder matching the class name and file pattern.
+    Loads all the given feature files.
 
     It combines them in a pandas dataframe and assigns a multilevel index to the rows based on the filenames
     the feature rows are taken from.
@@ -511,7 +431,7 @@ def load_files_parallel(feature_files, load_function, processes, **kwargs):
     dataset_logger.info("Reading files in parallel")
     pool = multiprocessing.Pool(processes)
     try:
-        #Create a partial function with the keyword arguments set. This is done since the parallel map from
+        # Create a partial function with the keyword arguments set. This is done since the parallel map from
         # multiprocessing expects a function which takes a single argument.
         partial_load_and_pivot = partial(load_function, **kwargs)
         segment_frames = pool.map(partial_load_and_pivot, feature_files)
@@ -539,8 +459,7 @@ def reshape_frames(dataframe, frame_length=12):
     :param frame_length: The desired number of windows for each feature frame. Must divide the number of windows in
                          *dataframe* evenly.
     :return: A new pandas DataFrame with the desired window frame width. The columns of the new data-frame will be
-             multi-index so that
-        future concatenation of data frames align properly.
+             multi-index so that future concatenation of data frames align properly.
     """
 
     # Assert that the length of the data frame is divisible by

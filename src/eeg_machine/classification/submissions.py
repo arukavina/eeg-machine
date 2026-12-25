@@ -21,7 +21,7 @@ def scores_to_results(score_dicts, **kwargs):
     for writing to a submission file.
 
     :param score_dicts: List of dictionaries containing segment scores.
-    :param kwargs: keword arguments to the create_submission_rows function.
+    :param kwargs: keyword arguments for the create_results_rows function.
     :return: A list of dictionaries, where each inner dictionary represents one of the scores. The inner dictionaries
     has the keys 'clip' and 'preictal', where the 'clip' item gives the clip filename. The list is sorted by clip.
     """
@@ -32,7 +32,6 @@ def scores_to_results(score_dicts, **kwargs):
 
 def create_results_rows(score_dict,
                         do_normalize=True,
-                        old_normalization=False,
                         canonical_names=None,
                         default_score=0.0):
     """
@@ -42,8 +41,6 @@ def create_results_rows(score_dict,
     segment file it's based on. The values should be floating point scores for each of the files
     :param do_normalize: If True, the scores of each subject will be normalized to be more evenly distributed over the
     [0,1] range.
-    :param old_normalization: If True, the normalization will just subtract the minimum value and scale by the
-    (max - min), instead of doing a standardization to mean 0.5 and std of 0.5.
     :param canonical_names: If this is a set of names, they will be used to decide if any segments are missing from the
     scores dict. These segments will then be given the default score.
     :param default_score: Which score to give segments which aren't present in score_dict.
@@ -61,10 +58,7 @@ def create_results_rows(score_dict,
     # We normalize before adding missing segment names, so it doesn't affect the
     # distribution of the scores we're actually interested in
     if do_normalize:
-        if old_normalization:
-            clip_scores = old_normalize_scores(clip_scores)
-        else:
-            clip_scores = normalize_scores(clip_scores)
+        clip_scores = normalize_scores(clip_scores)
 
     if canonical_names is not None:
         missing_segments = canonical_names - present_segments
@@ -76,37 +70,14 @@ def create_results_rows(score_dict,
             in sorted(clip_scores.items())]
 
 
-def old_normalize_scores(clip_scores):
-    """
-    Normalizes the scores per subject. This version just stretches the scores to the maximum an minimum values.
-
-    :param clip_scores: A dictionary with segment name to score mappings.
-    :return: A dictionary with segment name to score mappings, where the scores for each subject has been normalized.
-    """
-    # subject_scores is a dictionary with subjects as keys and a list of all
-    # scores for that subject as values
-    subject_scores = collect_subject_scores(clip_scores)
-    subject_max = {subject: np.max(scores) for subject, scores in subject_scores.items()}
-    subject_min = {subject: np.min(scores) for subject, scores in subject_scores.items()}
-
-    new_clip_scores = dict()
-    for segment, score in clip_scores.items():
-        subject = fu.FileHelper.get_subject(segment)
-        new_score = old_normalize_score(score, subject_max[subject], subject_min[subject])
-        new_clip_scores[segment] = new_score
-    return new_clip_scores
-
-
 def normalize_scores(clip_scores):
     """
-    Normalizes the scores per subject. This version centers the score to 0.5, scales it by 2 standard deviations and
+    Normalizes the scores per subject. Centers the scores to 0.5, scales them by 2 standard deviations and
     clips any values less than 0 or greater than 1.
 
     :param clip_scores: A dictionary with segment name to score mappings.
     :return: A dictionary with segment name to score mappings, where the scores for each subject has been normalized.
     """
-    # subject_scores is a dictionary with subjects as keys and a list of all
-    # scores for that subject as values
     subject_scores = collect_subject_scores(clip_scores)
 
     subject_means = {subject: np.mean(scores) for subject, scores in subject_scores.items()}
@@ -145,25 +116,12 @@ def normalize_score(score, mean, std):
     """
     score -= mean
     if std != 0:
-        score /= std*2  # We don't want to clip to much of the distribution
+        score /= std*2  # We don't want to clip too much of the distribution
     score += 0.5
     if score < 0:
         score = 0
     elif score > 1:
         score = 1
-    return score
-
-
-def old_normalize_score(score, scores_max, scores_min):
-    """
-    Normalizes the score by subtracting the minimum score for the subject and scale it by the maximum score.
-    :param score: The score to normalize.
-    :param scores_max: The maximum score for the subject.
-    :param scores_min: The minimum score for the subject.
-    :return: The normalized score.
-    """
-    score -= scores_min
-    score /= scores_max - scores_min
     return score
 
 
@@ -173,10 +131,9 @@ def read_score_file(filename):
     :param filename: A CSV file with segment scores.
     :return: A dictionary with segment name to score mappings.
     """
-    """Returns a dictionary of the scores in the csv file *filename*"""
     with open(filename, 'r') as fp:
         csv_file = csv.reader(fp)
-        _ = next(csv_file)
+        next(csv_file)  # Skip the header
         return {segment_name: float(score) for segment_name, score in csv_file}
 
 
@@ -193,7 +150,7 @@ def collect_file_scores(filenames):
 def merge_scores(score_dicts):
     """
     Merges the collection of score dictionaries to a single one. The dictionaries will be merged in the order they're
-    supplied, so the last dictionary in the collection will be the ones who's scores are kept if multiple dictionaries
+    supplied, so the last dictionary in the collection will be the one whose scores are kept if multiple dictionaries
     have the same keys
 
     :param score_dicts: A list of score dictionaries, containing segment name to score mappings.
@@ -210,12 +167,10 @@ def write_scores(scores,
                  do_normalize=True,
                  default_score=0):
     """
-    Writes the given segment scores to a submission file. If a expected segment is missing, it will be filled with
+    Writes the given segment scores to a submission file. If an expected segment is missing, it will be filled with
     a default value.
 
-    :param scores: A list of score dictionaries. Each if the inner dictionaries should have two keys: 'clip' and
-                   'preictal'. 'clip' is the name of the segment and 'preictal' is the class probability of that
-                    segment being preictal.
+    :param scores: A list of dictionaries with segment name to score mappings, for example one per subject.
     :param output: The file-like object which the scores should be written to.
     :param do_normalize: If True, scores will be normalized per subject.
     :param default_score: The value to use for missing segments in the *scores* list.
@@ -243,12 +198,12 @@ def main():
     parser = argparse.ArgumentParser(description="""Script for producing score files""")
 
     parser.add_argument("classification_files",
-                        help=("The files containing the classification scores. The score files should be"
-                              "csv:s with two columns, the first with the segment names and the second with"
+                        help=("The files containing the classification scores. The score files should be "
+                              "CSV files with two columns, the first with the segment names and the second with"
                               " the segment scores"),
                         nargs='+')
     parser.add_argument("-o", "--output",
-                        help="The file the submission scores should be written two, the default is stdout",
+                        help="The file the submission scores should be written to, the default is stdout",
                         dest='output')
     parser.add_argument("-n", "--normalize",
                         help="Enable normalization per subject of the scores.",

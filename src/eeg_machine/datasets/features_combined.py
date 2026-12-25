@@ -12,8 +12,8 @@ from eeg_machine.datasets import wavelet_classification
 
 def load(segment_files, **kwargs):
     """
-    Loads the multiple features from segment_files and concatenate them to a single dataframe. The feature loader
-    to use is based on the file name. If the path contains 'wavelet' or 'hills', the wavelet feature loader will be used.
+    Loads the multiple features from segment_files and concatenates them to a single dataframe. The feature loader
+    to use is based on the path. If the path contains 'wavelet' or 'hills', the wavelet feature loader will be used.
     If it contains 'corr' the cross-correlation feature loader will be used.
     """
 

@@ -6,7 +6,6 @@ GPL
 
 # Built-in/Generic Imports
 import logging
-import sys
 import datetime
 
 # Libs
@@ -18,7 +17,7 @@ from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
 from eeg_machine.features import wavelets
-from eeg_machine.features.transforms import FFTWithTimeFreqCorrelation as FFT_TF_xcorr
+from eeg_machine.features.transforms import FFTWithTimeFreqCorrelation
 
 mne.set_log_level(verbose='WARNING')
 eeg_logger = logging.getLogger(__name__)
@@ -44,39 +43,27 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
     """
     if transformation is None:
         # Frequencies from 1 to 48 Hz
-        transformation = FFT_TF_xcorr(1, 48, 400, 'usf', segment.get_sampling_frequency())
+        transformation = FFTWithTimeFreqCorrelation(1, 48, 400, 'usf', segment.get_sampling_frequency())
 
     eeg_logger.info("Using extraction function: HILLS using {} transformation".format(transformation))
 
     # Here we define how many windows we will have to concatenate
     # in order to create the features we want
     windows_in_frame = int(feature_length_seconds / window_size)
-    iters = int(segment.get_duration() / feature_length_seconds)
+    n_frames = int(segment.get_duration() / feature_length_seconds)
 
-    # Create Epochs object according to defined window size
+    # Split the segment into windows and calculate the features of each one
     epochs = wavelets.epochs_from_segment(segment, window_size)
+    window_features = [transformation.apply(epoch).tolist() for epoch in epochs]
 
-    feature_list = []
-    # Create a list of features
-    for epoch in epochs:
-        feature_list.append(transformation.apply(epoch).tolist())
-
-    # eeg_logger.info("Epochs: {} of {} features each: ".format(len(feature_list), len(feature_list[0])))
-
+    # Concatenate the features of the windows in each frame
     feature_dict = {}
-    # Slice the features to frames
-    for i in range(iters):
-        window_features = feature_list[i*windows_in_frame:(i+1)*windows_in_frame]
-        feature_dict[i] = list(chain.from_iterable(window_features))
+    for i in range(n_frames):
+        frame_windows = window_features[i*windows_in_frame:(i+1)*windows_in_frame]
+        feature_dict[i] = list(chain.from_iterable(frame_windows))
 
-    if len(feature_dict) != iters:
-        sys.stderr.write("WARNING: Wrong number of features created, expected"
-                         " %d, got %d instead." % (iters, len(feature_dict)))
-
-    for _index, feature in sorted(feature_dict.items()):
-        eeg_logger.info("Features per Iter: {}".format(len(feature)))
-
-        break
+    if feature_dict:
+        eeg_logger.info("Features per frame: {}".format(len(feature_dict[0])))
 
     return feature_dict
 
@@ -94,19 +81,11 @@ def extract_features(segment_paths,
                      window_size=5):
     """
     Performs feature extraction of the segment files found in *segment_paths*. The features are written to csv
-    files in *output_dir*. See :py:function`feature_extractor.extract` for more info.
-    :param segment_paths:
-    :param output_dir:
-    :param workers:
-    :param sample_size:
-    :param matlab_segment_format:
-    :param resample_frequency:
-    :param stats_glob: Directory where to find the stats of files. Center must be calculated in advance
-    :param normalize_signal:
-    :param only_missing_files:
-    :param feature_length_seconds:
-    :param window_size:
-    :return:
+    files in *output_dir*. See feature_extractor.extract for the arguments that aren't listed here.
+    :param segment_paths: A list of .mat files, or folders holding such files.
+    :param output_dir: The directory the features will be written to, in one folder per subject.
+    :param feature_length_seconds: The length of each frame (feature vector) in seconds.
+    :param window_size: The length of the windows in seconds.
     """
     eeg_logger.info("Starting Hills Extractor")
 
@@ -128,7 +107,8 @@ def extract_features(segment_paths,
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="Calculates the SPLV phase lock between pairwise channels.")
+    parser = argparse.ArgumentParser(
+        description="Extracts the hills features: FFT magnitudes and correlations between channels.")
 
     parser.add_argument("segments",
                         help=("The files to process. This can either be the path to a matlab file holding "
@@ -157,7 +137,7 @@ def main():
                         type=int,
                         default=12)
     parser.add_argument("--workers",
-                        help="The number of worker processes used for calculating the cross-correlations.",
+                        help="The number of worker processes used for calculating the features.",
                         type=int,
                         default=1)
     parser.add_argument("--resample-frequency",
@@ -200,6 +180,7 @@ def main():
 
     setup_logging('eeg-hills-features', timestamp, args.log_level, args.log_path)
 
+    # When run with python -m, __name__ is '__main__', which isn't covered by setup_logging
     global eeg_logger
     eeg_logger = logging.getLogger('eeg_machine.features.hills')
 

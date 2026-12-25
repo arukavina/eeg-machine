@@ -5,10 +5,8 @@ Module holding some utilities for doing file related stuff
 # General
 import os.path
 import re
-import pandas as pd
 import json
 import glob
-import numpy as np
 
 from collections import defaultdict
 
@@ -17,47 +15,7 @@ SUBJECTS = ('Dog_1', 'Dog_2', 'Dog_3', 'Dog_4', 'Dog_5', 'Patient_1', 'Patient_2
 
 
 class FileHelper:
-    def __init__(self,
-                 train_path,
-                 test_path,
-                 cat_column,
-                 class_labels,
-                 logger):
-
-        self.logger = logger
-        self.train_path = train_path
-        self.test_path = test_path
-        self.cat_column = cat_column
-        self.class_labels = class_labels
-
-    def get_training_files(self, sample_size=None, balance=True, random_state=None):
-        self.logger.debug("args: sample_size: {} - balance: {} - random_state: {}".format(sample_size, balance,
-                                                                                          random_state))
-        train_df = pd.DataFrame([{'path': c_path,
-                                  'image_name': os.path.basename(c_path),
-                                  self.cat_column: os.path.basename(os.path.dirname(c_path))} for c_path in
-                                 glob.glob(self.train_path)])
-
-        train_df = train_df[1:]
-        if sample_size is not None:
-            if balance:
-                idx = self.balanced_subsample(train_df[self.cat_column], size=sample_size, random_state=random_state)
-                train_df = train_df.loc[idx, ]
-            else:
-                train_df = train_df.sample(sample_size, random_state=random_state)
-
-        return train_df
-
-    def get_testing_files(self, sample_size=None, random_state=None):
-        self.logger.debug("args: sample_size: {} - random_state: {}".format(sample_size, random_state))
-        test_df = pd.DataFrame([{'path': c_path,
-                                 'image_name': os.path.basename(c_path)}
-                                for c_path in glob.glob(self.test_path)])
-
-        test_df = test_df[1:]
-        if sample_size is not None:
-            test_df = test_df.sample(sample_size, random_state=random_state)
-        return test_df
+    """Helper functions for finding the files and folders of the subjects."""
 
     @staticmethod
     def get_subject(string):
@@ -76,29 +34,21 @@ class FileHelper:
             return None
 
     @staticmethod
-    def expand_paths(file_names, recursive=True):
+    def expand_paths(file_names):
         """
-        Goes through the list of *filenames* and expands any directory to the files included in that directory.
+        Goes through the list of *file_names* and expands any directory to all the files below it.
 
         :param file_names: A list of paths to expand. If any path is a directory, it will be replaced in the list with
         the contents of the directory.
-        :param recursive: If True, any directory in an expanded directory will also be expanded.
         :return: A list of files.
         """
 
         new_files = []
         for fn in file_names:
             if os.path.isdir(fn):
-                if recursive:
-                    # We recurse over all files contained in the directory and add them to the list of files
-                    for dir_path, _, sub_file_names in os.walk(fn):
-                        new_files.extend([os.path.join(dir_path, filename)
-                                          for filename in sub_file_names])
-                else:
-                    # No recursion, we just do a listfile on the files of any directoy in filenames
-                    for subfile in os.listdir(fn):
-                        if os.path.isfile(subfile):
-                            new_files.append(os.path.join(fn, subfile))
+                for dir_path, _, sub_file_names in os.walk(fn):
+                    new_files.extend([os.path.join(dir_path, filename)
+                                      for filename in sub_file_names])
             elif os.path.isfile(fn):
                 new_files.append(fn)
         return new_files
@@ -145,29 +95,10 @@ class FileHelper:
         return grouped_folders
 
     @staticmethod
-    def balanced_subsample(y, random_state, size=None):
-
-        subsample = []
-        np.random.RandomState(random_state)
-
-        if size is None:
-            n_smp = y.value_counts().min()
-        else:
-            n_smp = int(size / len(y.value_counts().index))
-
-        for label in y.value_counts().index:
-            samples = y[y == label].index.values
-            index_range = range(samples.shape[0])
-            indexes = np.random.choice(index_range, size=n_smp, replace=False)
-            subsample += samples[indexes].tolist()
-
-        return subsample
-
-    @staticmethod
     def generate_test_segment_names(name_file=TEST_SEGMENT_NAMES_FILE):
         """
         Generates a json file containing all the canonical test file names. The file is saved to the path denoted by
-        the module constant TESTSEGMENT_NAMES_FILE'
+        the module constant TEST_SEGMENT_NAMES_FILE.
 
         :param name_file: A path to a file containing segment names.
         :return: A set of all canonical test segment names.
@@ -196,23 +127,15 @@ class FileHelper:
 
 def create_path(p):
     """
-    Creates paths if it doesn't exit
-    :param p:
-    :return:
+    Creates the given folders if they don't exist.
+    :param p: A path or a list of paths.
     """
-    if isinstance(p, list):
-        for k in p:
-            if not os.path.exists(k):
-                try:
-                    os.makedirs(k)
-                except OSError as e:
-                    print('Can\'t create path {}: {}'.format(k, e))
-    else:
-        if not os.path.exists(p):
+    for path in p if isinstance(p, list) else [p]:
+        if not os.path.exists(path):
             try:
-                os.makedirs(p)
+                os.makedirs(path)
             except OSError as e:
-                print('Can\'t create path {}: {}'.format(p, e))
+                print('Can\'t create path {}: {}'.format(path, e))
 
 
 def generate_filename(prefix, suffix, components=None, optional_components=None, sep='-', timestamp=None):

@@ -1,5 +1,5 @@
 """
-Module for loading and manipulating  EEG segments.
+Module for loading and manipulating EEG segments.
 """
 
 # Built-in/Generic Imports
@@ -36,7 +36,7 @@ def load_segment(segment_path,
                                dataframe will be used.
     :param normalize_signal: If True, the signal will be normalized using the subject median and median absolute
                              deviation.
-    :param stats_directory: Directory where to find the stats of files. Center must be calculated in advance
+    :param stats_directory: Glob for the statistics CSV files produced by eeg-stats, used when normalizing
     :param resample_frequency: If this is set to a number, the signal will be resampled to that frequency.
     :return: A Segment or DFSegment object with the data from the segment in *segment_path*.
     """
@@ -65,16 +65,16 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     scaling factor and center values) should be in a segment statistics file in *stats_glob* and must have been
     produced earlier.
     :param mat_filename: A path to the segment to load. Must contain the name of the subject in the file.
-    :param stats_glob: A folder which keeps statistics files produced by the module basic_segment_statistics. The file
-                        to use will be inferred from the subject name in mat_filename, and a stats_file with the same
-                        subject name in it should exist in stats_folder.
+    :param stats_glob: Glob for the statistics files produced by the module basic_segment_statistics. The file to use
+                       will be inferred from the subject name in mat_filename, and exactly one of the files should have
+                       the same subject name in its path.
     :param center_name: The name of the metric to use as a centering vector (one value for each channel).
     Must correspond to a metric present in stats file.
     :param scale_name: The name of the metric to use as a scaling vector (one value for each channel).
     Must correspond to a metric present in stats file.
     :param matlab_segment_format: If True, use the old segment format.
     :param k: For winsorizing this is the number of standard deviations the signal can be before it's clipped.
-    :return: A segment object scaled, centered and trimmed using the values loaded from a file in *stats_folder* whose
+    :return: A segment object scaled, centered and trimmed using the values loaded from the file in *stats_glob* whose
     name contains the same subject as mat_filename
     """
     from eeg_machine.features import basic_segment_statistics
@@ -124,7 +124,6 @@ class Segment:
             segment_logger.debug("Length Seconds: {}".format(self.get_length_sec()))
             segment_logger.debug("Samples: {}".format(self.get_n_samples()))
             segment_logger.debug("Sampling Frequency: {} Hz".format(self.get_sampling_frequency()))
-            # eeg_logger.debug("Sequence: {}".format(self.get_sequence()))
             segment_logger.debug("Channel 0 data: {}".format(self.get_channel_data(0)))
             segment_logger.debug("Channels: {}".format(self.get_channels()))
 
@@ -142,13 +141,11 @@ class Segment:
         return self.dir_name
 
     def get_channels(self):
-
-        # Due to wavelets.py:45: RuntimeWarning: 16 channel names are too long, have been truncated to 15 characters.
-        # I'll be taking the last 15 characters from the original channel name. Maybe hashing.
-        channels = []
-        for channel in self.mat_struct.channels:
-            channels.append(channel[-15:])
-        return channels  # self.mat_struct.channels
+        """
+        Returns the last 15 characters of each channel name. Old MNE versions cut longer names to their first 15
+        characters, but it's the end of the name that identifies the channel.
+        """
+        return [channel[-15:] for channel in self.mat_struct.channels]
 
     def get_n_samples(self):
         """Returns the number of samples in this segment"""
@@ -266,7 +263,7 @@ class Segment:
 
     def scale(self, scale):
         """
-        Center and scale the signal.
+        Divides the signal by the given scale.
         :param scale: A (n_channels, 1) NDArray-like with scale-estimates (like standard deviation or median absolute
                       deviations) for the channels.
         :return: None, the scaling is done in-place.
@@ -323,33 +320,30 @@ class Segment:
         height = width / 1.618
         sns.set_style('white')
 
-        fig, ax = plt.subplots()
+        fig = plt.figure()
         fig.subplots_adjust(left=.05, bottom=.05, right=.99, top=.97)
         fig.set_size_inches(width, height)
 
         ax1 = plt.subplot(311)
-        plt.plot(t_index * segment.get_sampling_frequency(), segment.get_channel_data(1))
+        plt.plot(t_index, segment.get_channel_data(1))
         plt.setp(ax1.get_xticklabels(), visible=False)
         plt.title('Segmento: {}\nCanal: {}'.format(self.get_filename(), 1), size=10)
 
         ax2 = plt.subplot(312, sharex=ax1, sharey=ax1)
-        plt.plot(t_index * segment.get_sampling_frequency(), segment.get_channel_data(2))
+        plt.plot(t_index, segment.get_channel_data(2))
         plt.setp(ax2.get_xticklabels(), visible=False)
         plt.title('Canal: {}'.format(2), size=10)
         plt.ylabel(u'Voltage (µV)', size=10)
 
         ax3 = plt.subplot(313, sharex=ax1, sharey=ax1)
-        plt.plot(t_index * segment.get_sampling_frequency(), segment.get_channel_data(3))
+        plt.plot(t_index, segment.get_channel_data(3))
         plt.setp(ax3.get_xticklabels(), fontsize=10)
         plt.title('Canal: {}'.format(3), size=10)
         plt.xlabel(u'Tiempo (seg)', size=10)
 
-
         sns.despine()
 
         plt.xlim(x_limits)
-        #plt.show()
-
         plt.savefig('{}_segment.png'.format(self.get_name()))
         plt.close(fig)
 
@@ -374,8 +368,6 @@ class DFSegment(object):
 
     def get_channels(self):
         return self.dataframe.columns
-
-    # TODO: cortar a 14
 
     def get_n_samples(self):
         """Returns the number of samples in this segment"""
@@ -479,9 +471,7 @@ class DFSegment(object):
         else:
             raise ValueError("Resampling method {} is unknown.".format(method))
 
-        # We should probably reconstruct the index
-        # index = pd.MultiIndex.from_product([[filename], [sequence],
-        # np.arange(mat_struct.data.shape[1])], names=['filename', 'sequence', 'index'])
+        # The index with the filename and sequence isn't kept
         resampled_dataframe = pd.DataFrame(data=resampled_signal, columns=self.dataframe.columns)
         if inplace:
             self.sampling_frequency = new_frequency

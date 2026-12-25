@@ -12,7 +12,6 @@ import sklearn.linear_model
 import sklearn.metrics
 import sklearn.neighbors
 import sklearn.svm
-import xgboost
 from scipy.special import expit
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
@@ -45,6 +44,7 @@ def get_model_class(method):
     elif method == 'bagging':
         return sklearn.ensemble.BaggingClassifier
     elif method == 'xgboost':
+        import xgboost  # Imported only when used, because on a Mac it needs a separate install of libomp
         return xgboost.XGBClassifier
     else:
         raise NotImplementedError("Method {} is not supported".format(method))
@@ -118,6 +118,7 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
                        'bootstrap_features': [True, False]}]
 
     elif method == 'xgboost':
+        import xgboost
         # The grid search already runs in parallel, so each model uses a single thread
         clf = xgboost.XGBClassifier(n_jobs=1, random_state=random_state)
         param_grid = [{'n_estimators': [100, 300],
@@ -169,16 +170,16 @@ def train_model(interictal,
     Trains a model on the provided data. If requested it will perform cross-validation experiments on the data
     and report performance measurements.
     :param interictal: A dataframe containing the interictal data
-    :param preictal: A dataframe containing the interictal data
+    :param preictal: A dataframe containing the preictal data
     :param method: A String describing the method to be used. See function get_model_class for valid values.
     :param training_ratio: The ratio of the data that will be used for the training set
     :param do_segment_split: Do the cross-validation split by segment
     :param processes: Number of processes to use for the cross-validation experiments.
     :param cv_verbosity: The verbosity level for the cross-validation experiments
     :param model_params: A dict containing the parameters to be passed to the model
-    :param random_state: Seed
+    :param random_state: A constant which will seed the random number generators if given.
     :param no_crossvalidation: If True, no cross-validation will be performed. In this case, model_params should be set.
-    :return: A trained classfier model.
+    :return: A trained classifier model.
     """
     if random_state is not None:
         np.random.seed(random_state)
@@ -204,7 +205,7 @@ def train_model(interictal,
         test_data_y = test_data['Preictal']
 
         seizure_logger.info("Shapes after splitting experiment data:")
-        seizure_logger.info("training_data: {}".format(test_data_x.shape))
+        seizure_logger.info("test_data_x: {}".format(test_data_x.shape))
         seizure_logger.info(test_data_x.head(10))
         seizure_logger.info("test_data_y: {}".format(test_data_y.shape))
         seizure_logger.info(test_data_y.head(10))
@@ -241,12 +242,12 @@ def refit_model(interictal, preictal, clf):
 def predict(clf, test_data, probabilities=True):
     """
     Returns an array of predictions for the given *test_data* using the classifier *clf*.
-    If *probabilities* is True and the classifier supports it, the predictions will be Preictal probabilites.
+    If *probabilities* is True and the classifier supports it, the predictions will be Preictal probabilities.
     Otherwise, the class labels are used.
 
     :param clf: The classifier to use.
     :param test_data: The data to predict labels for.
-    :param probabilities: If True and the classifier supports it, the array will contain class probabilites. Otherwise
+    :param probabilities: If True and the classifier supports it, the array will contain class probabilities. Otherwise
                           it will contain 0-1 class guesses.
     :return: An ndarray with the class predictions for the test data.
     """
@@ -290,7 +291,7 @@ def get_report(clf, test_data_x, test_data_y):
         "",
         grid_scores(clf),
         "Detailed classification report:",
-        ""
+        "",
         "The model is trained on the full development set.",
         "The scores are computed on the full evaluation set.",
         "",
@@ -300,8 +301,7 @@ def get_report(clf, test_data_x, test_data_y):
                   labels=['Interictal', 'Preictal']),
         "",
     ]
-    report = '\n'.join(report_lines)
-    return report
+    return '\n'.join(report_lines)
 
 
 def grid_scores(clf):
@@ -351,38 +351,27 @@ def select_model(training_data, method='logistic',
                            training_data_y,
                            model_params=model_params,
                            random_state=random_state)
-    common_cv_kwargs = dict(cv=cv,
-                            scoring=scorer,
-                            n_jobs=processes,
-                            pre_dispatch='2*n_jobs',
-                            refit=True,
-                            verbose=cv_verbosity)
-
-    cv_kwargs = dict(common_cv_kwargs)
-    cv_kwargs.update(model_dict)
-
     seizure_logger.info("Running grid search using the parameters: {}".format(model_dict))
-    clf = GridSearchCV(**cv_kwargs)
+    clf = GridSearchCV(**model_dict,
+                       cv=cv,
+                       scoring=scorer,
+                       n_jobs=processes,
+                       pre_dispatch='2*n_jobs',
+                       refit=True,
+                       verbose=cv_verbosity)
     clf.fit(training_data_x, training_data_y)
 
     return clf
 
 
-def preictal_ratio(predictions):
-    """Returns the ratio of 'Preictal' occurrences in the dataframe *predictions*"""
-    is_preictal = predictions == 'Preictal'  # A dataframe with Bools in the class column
-    assert isinstance(is_preictal, pd.DataFrame)
-    return is_preictal.sum() / is_preictal.count()
-
-
 def assign_segment_scores(test_data, clf):
     """
-    Returns a data frame with the segments of *test_data* as indices
-    and the ratio of preictal guesses as a 'Preictal' column
+    Returns a data frame with the segments of *test_data* as indices and a 'Preictal' column with the score of each
+    segment, which is the mean of the scores of its frames.
 
     :param test_data: A DataFrame with the unlabeled test data.
     :param clf: The classifier to use for predicting scores.
-    :return: A DataFrame with segments to preictal ratio. The probability is given by the columns 'Preictal'
+    :return: A DataFrame with one row per segment and the score in the column 'Preictal'.
     """
 
     predictions = predict(clf, test_data)
@@ -401,32 +390,12 @@ def cm_report(cm, labels, sep='\t'):
     :param sep: The separator to use between columns of the matrix.
     :return: A string with a confusion matrix given by *cm*.
     """
-    column_width = max(len(x) for x in labels)
+    width = max(len(label) for label in labels)
     cm_lines = ["Columns show what the true values(rows) were classified as."]
 
-    # The following is used to output each cell of the table. By passing a keyword argument 'format' to the string
-    # format function, the format of the output value can be set
-    cell = "{:{format}}"
-    names_format = "<{}".format(column_width)  # The names are left-justified
-    col_format = ">{}".format(column_width)  # The columns are right formatted
-
-    # Create the header string
-    header_cells = [cell.format(label, format=col_format) for label in [""]+labels]
-    header = sep.join(header_cells)
-    cm_lines.append(header)
-
-    # Print rows
-    for i, label in enumerate(labels):
-        row = []
-        # This will be the label for the row
-        row_label = cell.format(label, format=names_format)
-        row.append(row_label)
-
-        # The matrix cells are created as a list of strings
-        cells = [cell.format(cm[i, j], format=col_format) for j in range(len(labels))]
-        row.extend(cells)
-
-        row_string = sep.join(row)
-        cm_lines.append(row_string)
+    # The row labels are left-justified, everything else is right-justified
+    cm_lines.append(sep.join(f"{label:>{width}}" for label in ["", *labels]))
+    for label, counts in zip(labels, cm):
+        cm_lines.append(sep.join([f"{label:<{width}}", *(f"{count:>{width}}" for count in counts)]))
 
     return '\n'.join(cm_lines)

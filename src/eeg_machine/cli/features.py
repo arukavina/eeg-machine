@@ -1,5 +1,5 @@
 """
-Module for running the feature extraction and model training.
+Module for running the feature extraction.
 """
 
 # Built-in/Generic Imports
@@ -18,8 +18,8 @@ def extract_features(settings):
     Extract features based on the dictionary *settings*. The type of features extracted depends on the key
     'FEATURE_TYPE' and should be 'xcorr', 'wavelets', 'hills' or 'combined'.
 
-    :param settings: A dictionary with settings. Usually created from the json file 'FEATURE_SETTINGS.json' in the project root
-                     directory.
+    :param settings: A dictionary with settings. Usually created from a json file, see
+                     configs/feature_settings.example.json.
     :return: None. The features will be saved as csv files to the directory given by the key 'FEATURE_PATH' in the
              settings dictionary.
     """
@@ -67,15 +67,12 @@ def extract_features(settings):
 def main():
     import argparse
 
-    parser = argparse.ArgumentParser(description="Extracts features and trains model")
-    parser.add_argument("settings", help="Path to the FEATURE_SETTINGS.json to use for the training")
+    parser = argparse.ArgumentParser(description="Extracts the features configured in a settings file")
+    parser.add_argument("settings", help="Path to the settings json file")
 
-    args = vars(parser.parse_args())
-    if args is None:
-        print("Using default root FEATURE_SETTINGS.json location")
-        args = {'settings': r'FEATURE_SETTINGS.json'}
+    args = parser.parse_args()
 
-    settings = su.get_settings(args['settings'])
+    settings = su.get_settings(args.settings)
 
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
 
