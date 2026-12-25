@@ -66,8 +66,9 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
 
     if method == 'logistic':
         clf = sklearn.linear_model.LogisticRegression(random_state=random_state)
-        # alpha is 1/C, and an l1_ratio of 0 or 1 gives a pure L2 or L1 penalty
-        param_grid = {'alpha': 1 / np.linspace(min_c, 1e5, 10), 'l1_ratio': [0, 1]}
+        # alpha is the regularization strength (1/C in older scikit-learn versions), spaced evenly on a log scale to
+        # cover everything from strong to weak. An l1_ratio of 0 or 1 gives a pure L2 or L1 penalty
+        param_grid = {'alpha': 1 / np.geomspace(min_c, 1e5, 10), 'l1_ratio': [0, 1]}
 
     elif method == 'svm':
         clf = sklearn.svm.SVC(class_weight='balanced', cache_size=1000)
