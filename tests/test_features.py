@@ -3,6 +3,7 @@ import os
 
 import numpy as np
 import pytest
+import scipy.io
 
 from eeg_machine.cli import features as features_cli
 from eeg_machine.datasets import correlation_convertion
@@ -81,3 +82,14 @@ def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_ty
     # The two segments of each class are consecutive parts of one recording
     recordings = [line.split(",")[1] for line in (folder / "recordings.csv").read_text().split()[1:]]
     assert recordings == ["1", "1", "2", "2"]
+
+
+def test_segment_normalization_ignores_loudness(segment_paths, tmp_path):
+    loud = scipy.io.loadmat(segment_paths[0], struct_as_record=False, squeeze_me=True)["interictal_segment_1"]
+    loud.data = loud.data.astype("int32") * 100
+    scipy.io.savemat(tmp_path / "loud.mat", {"interictal_segment_1": loud})
+
+    normal, louder = [sg.load_segment(path, normalize_signal="segment").get_data()
+                      for path in (segment_paths[0], str(tmp_path / "loud.mat"))]
+    np.testing.assert_allclose(normal, louder)
+    assert (np.abs(louder) >= 10).mean() < 0.001  # Hardly anything is clipped

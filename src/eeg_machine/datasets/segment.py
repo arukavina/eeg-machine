@@ -35,16 +35,19 @@ def load_segment(segment_path,
     :param matlab_segment_format: If True, the matlab format will be used. If False, the format backed by a pandas
                                dataframe will be used.
     :param normalize_signal: If True, the signal will be normalized using the subject median and median absolute
-                             deviation.
+                             deviation. If 'segment', the segment's own median and deviation are used.
     :param stats_directory: Glob for the statistics CSV files produced by eeg-stats, used when normalizing
     :param resample_frequency: If this is set to a number, the signal will be resampled to that frequency.
     :return: A Segment or DFSegment object with the data from the segment in *segment_path*.
     """
     segment_logger.info("Starting Load Segment")
 
+    if normalize_signal not in (True, False, 'segment'):
+        raise ValueError("normalize_signal must be True, False or 'segment', not {!r}".format(normalize_signal))
+
     if normalize_signal:
         segment = load_and_standardize(segment_path,
-                                       stats_glob=stats_directory,
+                                       stats_glob=None if normalize_signal == 'segment' else stats_directory,
                                        matlab_segment_format=matlab_segment_format)
     elif matlab_segment_format:
         segment_logger.info("Using Matlab Segment format")
@@ -67,7 +70,9 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     :param mat_filename: A path to the segment to load. Must contain the name of the subject in the file.
     :param stats_glob: Glob for the statistics files produced by the module basic_segment_statistics. The file to use
                        will be inferred from the subject name in mat_filename, and exactly one of the files should have
-                       the same subject name in its path.
+                       the same subject name in its path. If None, the median and median absolute deviation of the
+                       segment itself are used. That suits recordings which are much louder than the rest of the
+                       subject, because those would be clipped almost everywhere.
     :param center_name: The name of the metric to use as a centering vector (one value for each channel).
     Must correspond to a metric present in stats file.
     :param scale_name: The name of the metric to use as a scaling vector (one value for each channel).
@@ -77,10 +82,29 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     :return: A segment object scaled, centered and trimmed using the values loaded from the file in *stats_glob* whose
     name contains the same subject as mat_filename
     """
-    from eeg_machine.features import basic_segment_statistics
-
     if not matlab_segment_format:
         raise ValueError("Normalization is only supported with the matlab segment format")
+
+    segment = Segment(mat_filename)
+    if stats_glob is None:
+        center = segment.median()
+        scale = segment.mad(center)
+    else:
+        center, scale = load_subject_center_and_scale(mat_filename, stats_glob, center_name, scale_name)
+
+    segment.center(center)
+    segment.winsorize(scale, k=k)  # We have to winsorize before scaling
+    segment.scale(scale)
+    return segment
+
+
+def load_subject_center_and_scale(mat_filename, stats_glob, center_name, scale_name):
+    """
+    Loads the center and scale of each channel from the statistics file of the subject. See load_and_standardize for the
+    arguments.
+    :return: A pair of arrays of the shape (n_channels, 1).
+    """
+    from eeg_machine.features import basic_segment_statistics
 
     subject = fu.FileHelper.get_subject(mat_filename)
     stats_files = [filename for filename
@@ -92,12 +116,7 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     stats = basic_segment_statistics.read_stats(stats_files[0])
     center = basic_segment_statistics.get_subject_metric(stats, center_name)
     scale = basic_segment_statistics.get_subject_metric(stats, scale_name)
-
-    segment = Segment(mat_filename)
-    segment.center(center)
-    segment.winsorize(scale, k=k)  # We have to winsorize before scaling
-    segment.scale(scale)
-    return segment
+    return center, scale
 
 
 class Segment:

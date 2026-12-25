@@ -94,7 +94,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr` or `combined` (all three) |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
-| `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | Standardize each segment using precomputed subject statistics |
+| `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | `true` standardizes each segment with the subject statistics from `eeg-stats`. `"segment"` uses the segment's own median and deviation, which suits subjects with some very loud recordings (`Patient_1` and `Patient_2`). `false` leaves the signal as it is |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
 | `SAMPLE_SIZE` | Use only this many segments, or `null` for all. Every feature type gets the same ones |
 | `WORKERS` | Number of parallel extraction processes |
@@ -126,7 +126,7 @@ To keep experiments apart, give each one its own folder with `eeg-model --output
 **[docs/pipeline.md](docs/pipeline.md)** has diagrams of how the pipeline and the code fit together, and the steps for a
 full run from the Kaggle data to a submission. The sections below describe each command.
 
-### 1. Segment statistics (needed only for `NORMALIZE_SIGNAL`)
+### 1. Segment statistics (needed only when `NORMALIZE_SIGNAL` is `true`)
 
 ```bash
 uv run eeg-stats data/Dog_1
