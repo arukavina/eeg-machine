@@ -1,11 +1,13 @@
 import csv
 
 import numpy as np
+import pytest
 
 from eeg_machine.cli import model as model_cli
 
 
-def test_eeg_model_scores_preictal_segments_higher(tmp_path, monkeypatch):
+@pytest.mark.parametrize("method", ["logistic", "xgboost"])
+def test_eeg_model_scores_preictal_segments_higher(tmp_path, monkeypatch, method):
     """Runs eeg-model end to end on feature files where the preictal segments have a higher mean."""
     subject = tmp_path / "features" / "Dog_1"
     subject.mkdir(parents=True)
@@ -20,6 +22,7 @@ def test_eeg_model_scores_preictal_segments_higher(tmp_path, monkeypatch):
                        rng.normal(mean, 1, size=(5, 12 * 3)), delimiter=",")
 
     monkeypatch.setattr("sys.argv", ["eeg-model", "features", "-t", "hills", "--processes", "1",
+                                     "--method", method,
                                      "--submission-file", "submission.csv"])
     model_cli.main()
 

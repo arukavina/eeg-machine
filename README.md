@@ -141,7 +141,7 @@ uv run eeg-model features/combined/{hills,xcorr,wavelets} -t combined --method l
 
 | Option | What it does |
 | --- | --- |
-| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn` or `bagging` |
+| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging` or `xgboost` |
 | `--model-params` | Parameters to search instead of the default grid, as a dictionary literal such as `"{'alpha': [0.1, 1.0]}"`. With `--no-cv`, give single values |
 | `--random-state` | Integer seed, or `None` to turn seeding off |
 | `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |

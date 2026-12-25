@@ -12,6 +12,7 @@ import sklearn.linear_model
 import sklearn.metrics
 import sklearn.neighbors
 import sklearn.svm
+import xgboost
 from scipy.special import expit
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
@@ -43,6 +44,8 @@ def get_model_class(method):
         return sklearn.neighbors.KNeighborsClassifier
     elif method == 'bagging':
         return sklearn.ensemble.BaggingClassifier
+    elif method == 'xgboost':
+        return xgboost.XGBClassifier
     else:
         raise NotImplementedError("Method {} is not supported".format(method))
 
@@ -113,6 +116,13 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
             estimator=base)
         param_grid = [{'n_estimators': [10, 20],
                        'bootstrap_features': [True, False]}]
+
+    elif method == 'xgboost':
+        # The grid search already runs in parallel, so each model uses a single thread
+        clf = xgboost.XGBClassifier(n_jobs=1, random_state=random_state)
+        param_grid = [{'n_estimators': [100, 300],
+                       'max_depth': [2, 4, 6],
+                       'learning_rate': [0.03, 0.1]}]
 
     else:
         raise NotImplementedError("Method {} is not supported".format(method))

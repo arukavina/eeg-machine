@@ -144,7 +144,8 @@ def get_cli_args():
                                  'random-forest',
                                  'nearest-centroid',
                                  'knn',
-                                 'bagging'],
+                                 'bagging',
+                                 'xgboost'],
                         default='logistic')
     parser.add_argument("--processes",
                         help="How many processes should be used for parallelized work.",
