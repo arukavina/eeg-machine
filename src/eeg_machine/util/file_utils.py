@@ -10,7 +10,9 @@ import glob
 
 from collections import defaultdict
 
-TEST_SEGMENT_NAMES_FILE = 'data/test_segment_names.json'
+OUTPUT_DIR = 'output'  # Everything the pipeline writes goes here by default, relative to the current directory
+LOG_DIR = os.path.join(OUTPUT_DIR, 'logs')
+TEST_SEGMENT_NAMES_FILE = os.path.join(OUTPUT_DIR, 'test_segment_names.json')
 SUBJECTS = ('Dog_1', 'Dog_2', 'Dog_3', 'Dog_4', 'Dog_5', 'Patient_1', 'Patient_2')
 
 
@@ -123,6 +125,15 @@ class FileHelper:
             return None
         with open(name_file, 'r') as fp:
             return set(json.load(fp))
+
+
+def get_feature_set_folder(feature_folder):
+    """
+    Returns the last two parts of the path of a feature folder, for example 'hills/Dog_1' for
+    'output/features/hills/Dog_1'. The cache, models and scores of the features are kept in folders with this name.
+    """
+    parent, subject = os.path.split(os.path.abspath(feature_folder))
+    return os.path.join(os.path.basename(parent), subject)
 
 
 def create_path(p):

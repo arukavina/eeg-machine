@@ -47,11 +47,13 @@ def load_data_frames(feature_folder,
                      rebuild_data=False,
                      processes=4,
                      frame_length=12,
-                     sliding_frames=False):
+                     sliding_frames=False,
+                     cache_folder=None):
     return dataset.load_data_frames(feature_folder,
                                     load_function=load_csv,
                                     find_features_function=file_utils.find_feature_files,
                                     rebuild_data=rebuild_data,
                                     processes=processes,
                                     frame_length=frame_length,
-                                    sliding_frames=sliding_frames)
+                                    sliding_frames=sliding_frames,
+                                    cache_folder=cache_folder)

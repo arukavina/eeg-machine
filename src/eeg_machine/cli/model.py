@@ -7,6 +7,7 @@ import argparse
 import ast
 import datetime
 import logging
+import os.path
 
 # Libs
 import numpy as np
@@ -14,6 +15,7 @@ import numpy as np
 # Own
 from eeg_machine import setup_logging
 from eeg_machine.classification import classification_pipeline
+from eeg_machine.util.file_utils import OUTPUT_DIR
 
 
 def fix_model_params(model_params_string):
@@ -51,7 +53,8 @@ def main():
 
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
 
-    setup_logging('eeg-model', timestamp, logging.INFO, args_dict.pop('log_dir'))
+    log_dir = args_dict.pop('log_dir') or os.path.join(args_dict['output_dir'], 'logs')
+    setup_logging('eeg-model', timestamp, logging.INFO, log_dir)
     eeg_logger = logging.getLogger('eeg_machine.main')
 
     eeg_logger.info("Starting training with the following arguments: {}".format(args_dict))
@@ -152,8 +155,14 @@ def get_cli_args():
                         dest='processes',
                         default=4,
                         type=int)
+    parser.add_argument("--output-dir",
+                        help=("The folder for everything that is written: the data cache, models, scores, submissions "
+                              "and logs each get their own folder in it."),
+                        dest='output_dir',
+                        default=OUTPUT_DIR)
     parser.add_argument("--csv-directory",
-                        help="Which directory the classification CSV files should be written to.",
+                        help="Which directory the classification CSV files should be written to, instead of the output "
+                             "folder.",
                         dest='csv_directory')
     parser.add_argument("--submission-file",
                         help="""If this argument is supplied, a score file
@@ -170,8 +179,7 @@ def get_cli_args():
                         default=False,
                         action='store_true')
     parser.add_argument("--log-dir",
-                        help="Directory for writing classification log files.",
-                        default='logs',
+                        help="Directory for the log files, instead of the output folder.",
                         dest='log_dir')
     parser.add_argument("--no-cv",
                         help="Turn off cross-validation and grid search.",

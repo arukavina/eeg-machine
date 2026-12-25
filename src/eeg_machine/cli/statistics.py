@@ -2,13 +2,15 @@
 Module for running basic segment statistics.
 """
 
-# Libs
+# Built-in/Generic Imports
 import datetime
 import logging
+import os.path
 
 # Own
 from eeg_machine import setup_logging
 from eeg_machine.features import basic_segment_statistics as bss
+from eeg_machine.util.file_utils import OUTPUT_DIR
 
 
 def main():
@@ -27,7 +29,7 @@ def main():
     parser.add_argument("--csv-directory",
                         help="Which directory the statistics CSV file should be written to.",
                         dest='csv_directory',
-                        default='data/segment_statistics')
+                        default=os.path.join(OUTPUT_DIR, 'statistics'))
     parser.add_argument("--metrics",
                         nargs='+',
                         help="A selection of statistics to collect",

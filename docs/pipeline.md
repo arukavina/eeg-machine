@@ -12,10 +12,10 @@ Boxes are commands, cylinders are files. Paths are the defaults from
 flowchart TD
     mat[("Kaggle segments<br>data/Dog_1/*.mat, ...")]
     settings[("Settings<br>configs/feature_settings.json")]
-    stats[("Channel statistics<br>data/segment_statistics/*.csv")]
-    features[("Features, one CSV per segment<br>features/combined/hills, xcorr, wavelets")]
-    models[("Per subject: model, cache and raw scores<br>data/combined/Dog_1/, ...")]
-    submission[("Submission<br>scores/submission.csv")]
+    stats[("Channel statistics<br>output/statistics/*.csv")]
+    features[("Features, one CSV per segment<br>output/features/hills, xcorr, wavelets")]
+    models[("Per subject: cache, model and scores<br>output/cache, models, scores")]
+    submission[("Submission<br>output/submissions/*.csv")]
     merged[("Merged submission")]
 
     eegstats["1. eeg-stats"]
@@ -128,17 +128,17 @@ uv run eeg-features configs/feature_settings.json
 **3. Train and score:**
 
 ```bash
-uv run eeg-model features/combined/{hills,xcorr,wavelets} -t combined --submission-file scores/submission.csv
+uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --submission-file output/submissions/all.csv
 ```
 
-The log in `logs/` has a report for each subject, with the results on held-out segments.
-`scores/submission.csv` is the file to upload to Kaggle. It has one row per test segment, with the columns `clip` and
+The log in `output/logs/` has a report for each subject, with the results on held-out segments.
+`output/submissions/all.csv` is the file to upload to Kaggle. It has one row per test segment, with the columns `clip` and
 `preictal`.
 
 **4. Merge submissions (optional).** This is only needed if you trained subjects in separate runs:
 
 ```bash
-uv run eeg-submissions scores/dogs.csv scores/patients.csv -o scores/merged.csv
+uv run eeg-submissions output/submissions/{dogs,patients}.csv -o output/submissions/merged.csv
 ```
 
 ### Running it again

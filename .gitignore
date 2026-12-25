@@ -12,12 +12,9 @@ dist/
 /.idea/
 .DS_Store
 
-# Data, features and outputs (created by the pipeline)
+# Kaggle data, and everything the pipeline writes
 /data/
-/features/
-/models/
-/scores/
-logs/
+/output/
 *.csv
 *.pickle
 *.log

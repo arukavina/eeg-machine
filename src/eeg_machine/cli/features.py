@@ -20,8 +20,8 @@ def extract_features(settings):
 
     :param settings: A dictionary with settings. Usually created from a json file, see
                      configs/feature_settings.example.json.
-    :return: None. The features will be saved as csv files to the directory given by the key 'FEATURE_PATH' in the
-             settings dictionary.
+    :return: None. The features will be saved as csv files in the directory given by the key 'FEATURE_PATH' in the
+             settings dictionary, in one folder per feature type.
     """
     feature_type = settings['FEATURE_TYPE']
     output_path = settings['FEATURE_PATH']
@@ -33,11 +33,11 @@ def extract_features(settings):
     for s, v in settings.items():
         eeg_logger.info("\t{} = {}".format(s, v))
 
-    # 'combined' extracts every type into its own folder
+    # Every type is extracted into its own folder
     if feature_type == 'combined':
         output_dirs = {name: os.path.join(output_path, name) for name in ('hills', 'xcorr', 'wavelets')}
     elif feature_type in ('hills', 'xcorr', 'wavelets'):
-        output_dirs = {feature_type: output_path}
+        output_dirs = {feature_type: os.path.join(output_path, feature_type)}
     else:
         raise ValueError("Unknown FEATURE_TYPE {!r}, use hills, xcorr, wavelets or combined".format(feature_type))
 

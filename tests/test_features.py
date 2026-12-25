@@ -64,7 +64,7 @@ def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_ty
     basic_segment_statistics.calculate_statistics(str(subject_dir), "stats")
     settings = {
         "TRAIN_DATA_PATH": [str(subject_dir)], "TEST_DATA_PATH": [str(subject_dir)], "STATS_FILES": "stats/*.csv",
-        "MATLAB_SEGMENT_FORMAT": True, "MODEL_PATH": "models", "SCORES_PATH": "scores", "LOG_PATH": "logs",
+        "MATLAB_SEGMENT_FORMAT": True, "LOG_PATH": "logs",
         "LOG_LEVEL": 30, "SAMPLE_SIZE": 5,
         "FEATURE_PATH": "features", "FEATURE_TYPE": feature_type, "WORKERS": workers, "ONLY_MISSING_FILES": False,
         "FEATURE_SETTINGS": {"WINDOW_SIZE": 5.0, "FRAME_LENGTH": 12.0, "RESAMPLE_FREQUENCY": None,

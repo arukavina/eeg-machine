@@ -21,7 +21,7 @@ from eeg_machine.util import file_utils as fu
 segment_logger = logging.getLogger(__name__)
 
 # Where eeg-stats writes its files, relative to the current directory
-DEFAULT_STATS_GLOB = 'data/segment_statistics/*.csv'
+DEFAULT_STATS_GLOB = os.path.join(fu.OUTPUT_DIR, 'statistics', '*.csv')
 
 
 def load_segment(segment_path,

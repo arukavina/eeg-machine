@@ -14,6 +14,7 @@ from matplotlib import pyplot as plt
 from sklearn.decomposition import PCA
 
 from eeg_machine.datasets import correlation_convertion, dataset, wavelet_classification
+from eeg_machine.util.file_utils import OUTPUT_DIR, get_feature_set_folder
 
 try:
     plt.style.use('ggplot')
@@ -86,9 +87,11 @@ def run_xcorr_pca_analysis(feature_folder,
 
 
 def save_analysis(fig, pca, feature_folder, name):
-    """Saves the plot as a PDF and pickles the PCA object, both in the feature folder."""
+    """Saves the plot as a PDF and pickles the PCA object, both in a folder for these features in output/plots."""
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
-    base_path = os.path.join(feature_folder, "{}_{}".format(name, timestamp))
+    plot_folder = os.path.join(OUTPUT_DIR, 'plots', get_feature_set_folder(feature_folder))
+    os.makedirs(plot_folder, exist_ok=True)
+    base_path = os.path.join(plot_folder, "{}_{}".format(name, timestamp))
 
     fig.savefig(base_path + '.pdf')
     with open(base_path + '.pickle', 'wb') as fp:

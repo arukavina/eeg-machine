@@ -349,8 +349,8 @@ def main():
                         nargs='+',
                         metavar="SEGMENT_FILE")
     parser.add_argument("--csv-directory",
-                        help=("Directory to write the csv files to, if omitted, the files will be written to the same "
-                              "directory as the segment"))
+                        help="Directory to write the csv files to.",
+                        default=os.path.join(fu.OUTPUT_DIR, 'features', 'xcorr'))
     parser.add_argument("--matlab-segment-format",
                         help="Use the old CSV format where the channel pairs are rows",
                         action='store_true',
@@ -403,7 +403,7 @@ def main():
                         dest='normalize_signal')
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='logs',
+                        default=fu.LOG_DIR,
                         dest='log_path')
     parser.add_argument("--log-level",
                         help="Logging module verbosity level:"

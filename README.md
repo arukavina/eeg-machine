@@ -61,7 +61,7 @@ pyproject.toml / uv.lock  dependencies and package metadata
 
 ## Data
 
-Get the competition data from Kaggle. Each subject has a folder of MATLAB files:
+Get the competition data from Kaggle and put it in `data/`. Each subject has a folder of MATLAB files:
 
 ```
 Dog_1/
@@ -90,7 +90,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | Key | Meaning |
 | --- | --- |
 | `TRAIN_DATA_PATH`, `TEST_DATA_PATH` | Subject folders holding the `.mat` segments |
-| `FEATURE_PATH` | Where the feature CSV files are written |
+| `FEATURE_PATH` | Where the feature CSV files are written, in one folder per feature type |
 | `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr` or `combined` (all three) |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
@@ -104,6 +104,23 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 Keys whose name contains `PATH` are resolved relative to the settings file's own directory. In the example the data
 is expected in `data/` at the repository root. `STATS_FILES` is resolved from the current directory.
 
+## Output
+
+`data/` is only read. Everything the pipeline writes goes to `output/`, with one folder per kind of file:
+
+```
+output/
+  statistics/                     channel statistics from eeg-stats
+  features/hills/Dog_1/ ...       feature CSVs, one per segment
+  cache/hills/Dog_1/ ...          loaded features, to start faster the next time
+  models/hills/Dog_1/ ...         trained models
+  scores/hills/Dog_1/ ...         scores of the test segments of each subject
+  submissions/                    scores of all subjects, in the Kaggle format
+  logs/
+```
+
+To keep experiments apart, give each one its own folder with `eeg-model --output-dir`.
+
 ## Pipeline
 
 **[docs/pipeline.md](docs/pipeline.md)** has diagrams of how the pipeline and the code fit together, and the steps for a
@@ -112,7 +129,7 @@ full run from the Kaggle data to a submission. The sections below describe each 
 ### 1. Segment statistics (needed only for `NORMALIZE_SIGNAL`)
 
 ```bash
-uv run eeg-stats data/Dog_1 --csv-directory data/segment_statistics
+uv run eeg-stats data/Dog_1
 ```
 
 ### 2. Feature extraction
@@ -136,7 +153,7 @@ Feature extraction takes a long time, so raise `WORKERS` to run more segments in
 ### 3. Training and scoring
 
 ```bash
-uv run eeg-model features/combined/{hills,xcorr,wavelets} -t combined --method logistic
+uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --method logistic
 ```
 
 | Option | What it does |
@@ -148,14 +165,14 @@ uv run eeg-model features/combined/{hills,xcorr,wavelets} -t combined --method l
 | `--standardize`, `--pca` | Optional preprocessing |
 | `--no-cv` | Skip cross-validation |
 
-This stage trains one model per subject and pickles it into the subject's feature folder. It then writes a submission
-CSV to `scores/`, or to the path given with `--submission-file`. Later runs reuse the pickled model unless you pass
+This stage trains one model per subject and pickles it into `output/models/`. It then writes a submission CSV to
+`output/submissions/`, or to the path given with `--submission-file`. Later runs reuse the pickled model unless you pass
 `--rebuild-model`.
 
 ### 4. Merging score files
 
 ```bash
-uv run eeg-submissions scores/*.csv -o submission.csv
+uv run eeg-submissions output/submissions/*.csv -o output/submissions/merged.csv
 ```
 
 ## Development

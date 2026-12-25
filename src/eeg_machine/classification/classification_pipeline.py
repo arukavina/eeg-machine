@@ -31,6 +31,7 @@ def run_batch_classification(feature_folders,
                              rebuild_data=False,
                              feature_type='hills',
                              processes=1,
+                             output_dir=file_utils.OUTPUT_DIR,
                              csv_directory=None,
                              do_downsample=True,
                              downsample_ratio=2.0,
@@ -60,7 +61,9 @@ def run_batch_classification(feature_folders,
     cross-correlation features. If 'combined' is supplied, the path of the feature folders will be used to determine
     which features it contains, and the results will be combined column-wise into longer feature vectors.
     :param processes: The number of processes to use in the grid search
-    :param csv_directory: Where to place the resulting classification files
+    :param output_dir: The folder for everything that is written, with one folder per kind of file: 'cache', 'models',
+                       'scores' and 'submissions'.
+    :param csv_directory: Where to place the resulting classification files, instead of in *output_dir*
     :param do_downsample: If true downsampling of the interictal features will be performed
     :param downsample_ratio: The ratio of interictal to preictal samples after downsampling.
     :param do_standardize: If True, the features will be standardized before classification
@@ -78,6 +81,7 @@ def run_batch_classification(feature_folders,
                                       sliding_frames=sliding_frames,
                                       rebuild_data=rebuild_data,
                                       processes=processes,
+                                      output_dir=output_dir,
                                       do_downsample=do_downsample,
                                       downsample_ratio=downsample_ratio,
                                       do_standardize=do_standardize,
@@ -86,6 +90,7 @@ def run_batch_classification(feature_folders,
                                       random_state=random_state):
         kwargs.update(feature_dict)  # Adds the content of feature dict to the keywords for run_classification
         segment_scores = run_classification(processes=processes,
+                                            output_dir=output_dir,
                                             csv_directory=csv_directory,
                                             file_components=file_components,
                                             optional_file_components=optional_file_components,
@@ -116,7 +121,7 @@ def run_batch_classification(feature_folders,
         elif csv_directory is not None:
             scores_file = os.path.join(csv_directory, filename)
         else:
-            scores_file = os.path.join('scores', filename)
+            scores_file = os.path.join(output_dir, 'submissions', filename)
 
     eeg_logger.info("Saving scores to {}".format(scores_file))
     os.makedirs(os.path.dirname(scores_file) or '.', exist_ok=True)
@@ -130,6 +135,7 @@ def load_features(feature_folders,
                   sliding_frames=False,
                   rebuild_data=False,
                   processes=1,
+                  output_dir=file_utils.OUTPUT_DIR,
                   do_downsample=False,
                   downsample_ratio=2.0,
                   do_standardize=False,
@@ -150,6 +156,7 @@ def load_features(feature_folders,
     increasing the number of generated frames.
     :param rebuild_data: If True, will rebuild the feature data cache files.
     :param processes: Number of processes to use in the loading of the data
+    :param output_dir: The data cache files are kept in the folder 'cache' in this folder.
     :param do_downsample: See preprocess_features, as for the arguments below.
     :param downsample_ratio:
     :param do_standardize:
@@ -157,15 +164,16 @@ def load_features(feature_folders,
     :param do_pca:
     :param random_state:
     :return: A generator object which gives a dictionary with features for every call to next. The dictionary contains
-    the keys 'subject_folder', 'interictal_data', 'preictal_data' and 'unlabeled_data'.
+    the keys 'feature_set_folder', 'interictal_data', 'preictal_data' and 'unlabeled_data'.
     """
 
-    for subject_folder, data_frames in load_subjects(feature_folders,
-                                                     feature_type,
-                                                     rebuild_data=rebuild_data,
-                                                     processes=processes,
-                                                     frame_length=frame_length,
-                                                     sliding_frames=sliding_frames):
+    for feature_set_folder, data_frames in load_subjects(feature_folders,
+                                                         feature_type,
+                                                         output_dir,
+                                                         rebuild_data=rebuild_data,
+                                                         processes=processes,
+                                                         frame_length=frame_length,
+                                                         sliding_frames=sliding_frames):
         interictal, preictal, unlabeled = preprocess_features(*data_frames,
                                                               do_downsample=do_downsample,
                                                               downsample_ratio=downsample_ratio,
@@ -176,41 +184,42 @@ def load_features(feature_folders,
         yield dict(interictal_data=interictal,
                    preictal_data=preictal,
                    unlabeled_data=unlabeled,
-                   subject_folder=subject_folder)
+                   feature_set_folder=feature_set_folder)
 
 
-def load_subjects(feature_folders, feature_type, **load_kwargs):
+def load_subjects(feature_folders, feature_type, output_dir, **load_kwargs):
     """
     Loads the feature files of one subject at a time.
 
     :param feature_folders: See load_features.
     :param feature_type: See load_features.
+    :param output_dir: See load_features.
     :param load_kwargs: Keyword arguments for the load_data_frames function of the feature type.
-    :return: A generator of pairs (subject_folder, (interictal, preictal, unlabeled)). The models and scores of the
-             subject are saved in subject_folder.
+    :return: A generator of pairs (feature_set_folder, (interictal, preictal, unlabeled)), where feature_set_folder is
+             for example 'hills/Dog_1'.
     """
     feature_folders = sorted(FileHelper.expand_folders(feature_folders))
 
-    if feature_type in ['wavelets', 'hills']:
+    if feature_type in ['wavelets', 'hills', 'cross-correlations', 'xcorr']:
+        loader = wavelet_classification if feature_type in ['wavelets', 'hills'] else correlation_convertion
         for feature_folder in feature_folders:
-            yield feature_folder, wavelet_classification.load_data_frames(feature_folder, **load_kwargs)
-
-    elif feature_type in ['cross-correlations', 'xcorr']:
-        for feature_folder in feature_folders:
-            yield feature_folder, correlation_convertion.load_data_frames(feature_folder, **load_kwargs)
+            feature_set_folder = file_utils.get_feature_set_folder(feature_folder)
+            cache_folder = os.path.join(output_dir, 'cache', feature_set_folder)
+            yield feature_set_folder, loader.load_data_frames(feature_folder, cache_folder=cache_folder, **load_kwargs)
 
     elif feature_type == 'combined':
         folders_by_subject = FileHelper.group_folders(feature_folders)
         if not folders_by_subject:
             raise ValueError("No subject folders found in {}".format(feature_folders))
         for subject, subject_feature_folders in folders_by_subject.items():
-            # The features come from several folders, so the subject gets a new folder for its cache, model and scores
-            output_folder = os.path.join('data', 'combined', subject)
-            yield output_folder, dataset.load_data_frames(subject_feature_folders,
-                                                          load_function=features_combined.load,
-                                                          find_features_function=file_utils.find_grouped_feature_files,
-                                                          output_folder=output_folder,
-                                                          **load_kwargs)
+            feature_set_folder = os.path.join('combined', subject)
+            cache_folder = os.path.join(output_dir, 'cache', feature_set_folder)
+            data_frames = dataset.load_data_frames(subject_feature_folders,
+                                                   load_function=features_combined.load,
+                                                   find_features_function=file_utils.find_grouped_feature_files,
+                                                   cache_folder=cache_folder,
+                                                   **load_kwargs)
+            yield feature_set_folder, data_frames
     else:
         raise NotImplementedError("No feature loading method implemented for feature type {}".format(feature_type))
 
@@ -269,7 +278,8 @@ def preprocess_features(interictal,
 def run_classification(interictal_data,
                        preictal_data,
                        unlabeled_data,
-                       subject_folder,
+                       feature_set_folder,
+                       output_dir=file_utils.OUTPUT_DIR,
                        training_ratio=.8,
                        file_components=None,
                        optional_file_components=None,
@@ -289,20 +299,21 @@ def run_classification(interictal_data,
     :param interictal_data: A DataFrame with the interictal training data.
     :param preictal_data: A DataFrame with the preictal training data.
     :param unlabeled_data: A DataFrame with the unlabeled test data.
-    :param subject_folder: The folder holding the features for the subject, this is where the model file and subject
-                           scores are saved if csv_directory is not given.
+    :param feature_set_folder: The name of the folder for the model and scores of these features, for example
+                               'hills/Dog_1'.
+    :param output_dir: The model is saved in the folder 'models' in this folder, and the scores in 'scores'.
     :param training_ratio: The ratio of training data to use for the training set during cross validation.
     :param file_components: A list of strings which should be included in any filename generated.
     :param optional_file_components: A dictionary of strings as keys and booleans as values for filename components
                                      which should be included in generated filenames if the value is true.
     :param rebuild_model: If True, a new model will always be fitted. If False, the latest saved model for *method* in
-                          *subject_folder* is used if there is one.
+                          *output_dir* is used if there is one.
     :param method: The model to use for classification.
     :param do_segment_split: If True, all data manipulation (e.g. training/test split) will be on a per segment basis.
                              If False, the data will be manipulated on a per row basis, ignoring segments.
     :param processes: The number of parallel processes to use for cross validation.
     :param csv_directory: If given, the subject classification scores will be written to this folder. If None, the
-                          scores are saved to the subject folder.
+                          scores are saved to *output_dir*.
     :param do_refit: If True, the model will be refit using all training data after cross validation has selected the
                      parameters. If False, the model will only be fit with *training_ratio* of the training data.
     :param cv_verbosity: The verbosity level for the parameter grid search. 0 is silent, 2 is maximum verbosity.
@@ -314,9 +325,11 @@ def run_classification(interictal_data,
                                be given.
     :return: A DataFrame with one row per segment and the score in the column 'Preictal'.
     """
-    eeg_logger.info("Running classification on folder {}".format(subject_folder))
+    eeg_logger.info("Running classification on {}".format(feature_set_folder))
 
-    model = None if rebuild_model else get_latest_model(subject_folder, method)
+    model_folder = os.path.join(output_dir, 'models', feature_set_folder)
+    os.makedirs(model_folder, exist_ok=True)
+    model = None if rebuild_model else get_latest_model(model_folder, method)
 
     timestamp = None
     if model is None:
@@ -340,7 +353,7 @@ def run_classification(interictal_data,
                                                           components=file_components,
                                                           optional_components=optional_file_components,
                                                           timestamp=timestamp)
-        with open(os.path.join(subject_folder, model_basename), 'wb') as fp:
+        with open(os.path.join(model_folder, model_basename), 'wb') as fp:
             pickle.dump(model, fp)
 
     # Without cross-validation there is no held-out data, the model is already trained on everything
@@ -349,14 +362,13 @@ def run_classification(interictal_data,
         model = seizure_modeling.refit_model(interictal_data, preictal_data, model)
 
     if csv_directory is None:
-        csv_directory = subject_folder
-    if not os.path.exists(csv_directory):
-        os.makedirs(csv_directory)
+        csv_directory = os.path.join(output_dir, 'scores', feature_set_folder)
+    os.makedirs(csv_directory, exist_ok=True)
 
     scores = write_scores(csv_directory, unlabeled_data, model, file_components=file_components,
                           optional_file_components=optional_file_components, timestamp=timestamp)
 
-    eeg_logger.info("Finished with classification on folder {}".format(subject_folder))
+    eeg_logger.info("Finished with classification on {}".format(feature_set_folder))
 
     return scores
 
@@ -392,11 +404,11 @@ def write_scores(csv_directory, test_data, model, file_components=None, optional
     return segment_scores
 
 
-def get_latest_model(feature_folder, method, model_pattern="model*{method}*.pickle"):
+def get_latest_model(model_folder, method, model_pattern="model*{method}*.pickle"):
     """
-    Returns the latest model saved in the given feature folder, or None if there isn't any.
+    Returns the latest model saved in the given folder, or None if there isn't any.
     """
-    model_glob = os.path.join(feature_folder, model_pattern.format(method=method))
+    model_glob = os.path.join(model_folder, model_pattern.format(method=method))
     files = glob.glob(model_glob)
     if not files:
         return None

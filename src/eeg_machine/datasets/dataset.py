@@ -329,7 +329,7 @@ def load_feature_files(feature_folder,
                        frame_length=12,
                        sliding_frames=False,
                        processes=1,
-                       output_folder=None,
+                       cache_folder=None,
                        file_pattern="*segment*.csv"):
     """
     Loads all the files matching the class name and pattern from the given feature folder.
@@ -345,7 +345,8 @@ def load_feature_files(feature_folder,
     :param frame_length: The desired length in windows of the features.
     :param sliding_frames: If True, the features will be oversampled by using a sliding window approach.
     :param processes: The number of processes to use for parallel loading of feature files.
-    :param output_folder: The folder to save the concatenated feature data frame caches to.
+    :param cache_folder: The folder to save the concatenated feature data frame caches to. The default is a folder for
+                         these features in output/cache.
     :param file_pattern: A pattern which will be used to select what files to load as features.
     :return: A pandas dataframe where all the features loaded from feature folder with the given class are
              concatenated. The index will have a level called 'segment' with the segment name for the feature frames.
@@ -354,13 +355,11 @@ def load_feature_files(feature_folder,
                                                '.pickle',
                                                [class_name, 'frame_length_{}'.format(frame_length)],
                                                dict(sliding_frames=sliding_frames))
-    if output_folder is None:
-        output_folder = feature_folder
+    if cache_folder is None:
+        cache_folder = os.path.join(fu.OUTPUT_DIR, 'cache', fu.get_feature_set_folder(feature_folder))
+    os.makedirs(cache_folder, exist_ok=True)
 
-    if not os.path.exists(output_folder):
-        os.makedirs(output_folder)
-
-    cache_file = os.path.join(output_folder, cache_file_basename)
+    cache_file = os.path.join(cache_folder, cache_file_basename)
 
     if rebuild_data or not os.path.exists(cache_file):
         dataset_logger.info("Rebuilding {} data from {}".format(class_name, feature_folder))

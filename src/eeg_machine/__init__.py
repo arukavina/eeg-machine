@@ -36,7 +36,7 @@ def worker_init(q):
     logger.addHandler(QueueHandler(q))
 
 
-def setup_logging(name, timestamp, level=logging.DEBUG, log_path='logs'):
+def setup_logging(name, timestamp, level=logging.DEBUG, log_path=file_utils.LOG_DIR):
     """
     Sets up the logger for the classification.
     :param name: The first part of the log file names

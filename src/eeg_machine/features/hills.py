@@ -7,6 +7,7 @@ GPL
 # Built-in/Generic Imports
 import logging
 import datetime
+import os.path
 
 # Libs
 import mne
@@ -16,6 +17,7 @@ from itertools import chain
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
+from eeg_machine.util.file_utils import LOG_DIR, OUTPUT_DIR
 from eeg_machine.features import wavelets
 from eeg_machine.features.transforms import FFTWithTimeFreqCorrelation
 
@@ -116,8 +118,8 @@ def main():
                         nargs='+',
                         metavar="SEGMENT_FILE")
     parser.add_argument("--csv-directory",
-                        help=("Directory to write the csv files to, if omitted, the files will be written to the "
-                              "same directory as the segment"))
+                        help="Directory to write the csv files to.",
+                        default=os.path.join(OUTPUT_DIR, 'features', 'hills'))
     parser.add_argument("--matlab-segment-format",
                         help="Should the segment object be loaded with the old segment format.",
                         action='store_true',
@@ -159,7 +161,7 @@ def main():
                         default=False)
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='logs',
+                        default=LOG_DIR,
                         dest='log_path')
     parser.add_argument("--log-level",
                         help="Logging module verbosity level:"

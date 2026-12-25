@@ -17,7 +17,7 @@ eeg_logger = logging.getLogger(__name__)
 
 def extract(feature_folder,
             extractor_function,
-            output_dir=None,
+            output_dir,
             matlab_segment_format=True,
             normalize_signal=False,
             stats_directory=sg.DEFAULT_STATS_GLOB,
@@ -190,9 +190,7 @@ def write_features(features, segment_path, extractor_function, output_dir, extra
 
 
 def get_feature_path(segment_path, output_dir, extractor_function, extractor_kwargs, naming_function=None):
-    """Returns the path of the feature file for a segment. Without an output_dir it's placed next to the segment."""
-    if output_dir is None:
-        output_dir = os.path.dirname(segment_path)
+    """Returns the path of the feature file for a segment."""
     if naming_function is None:
         return default_naming_function(segment_path, output_dir, extractor_function)
     return naming_function(segment_path, output_dir, **extractor_kwargs)

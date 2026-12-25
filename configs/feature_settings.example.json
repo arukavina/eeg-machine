@@ -17,14 +17,12 @@
     "../data/Patient_1",
     "../data/Patient_2"
   ],
-  "STATS_FILES": "data/segment_statistics/*.csv",
+  "STATS_FILES": "output/statistics/*.csv",
   "MATLAB_SEGMENT_FORMAT": true,
-  "MODEL_PATH": "../models",
-  "SCORES_PATH": "../scores",
-  "LOG_PATH": "../logs",
+  "LOG_PATH": "../output/logs",
   "LOG_LEVEL": 20,
   "SAMPLE_SIZE": null,
-  "FEATURE_PATH": "../features/combined",
+  "FEATURE_PATH": "../output/features",
   "FEATURE_TYPE": "combined",
   "FEATURE_SETTINGS": {
     "WINDOW_SIZE": 5.0,

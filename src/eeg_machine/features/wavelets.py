@@ -10,6 +10,7 @@ GPL
 # Built-in/Generic Imports
 import logging
 import datetime
+import os.path
 import random
 
 # Libs
@@ -21,6 +22,7 @@ from itertools import chain
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
+from eeg_machine.util.file_utils import LOG_DIR, OUTPUT_DIR
 
 mne.set_log_level(verbose='WARNING')
 eeg_logger = logging.getLogger(__name__)
@@ -323,8 +325,8 @@ def main():
                         dest='only_missing_files',
                         default=False)
     parser.add_argument("--csv-directory",
-                        help=("Directory to write the csv files to, if omitted, the files will be written to the "
-                              "same directory as the segment"))
+                        help="Directory to write the csv files to.",
+                        default=os.path.join(OUTPUT_DIR, 'features', 'wavelets'))
     parser.add_argument("--window-size",
                         help="What length in seconds the epochs should be.",
                         type=float,
@@ -359,7 +361,7 @@ def main():
                         default=False)
     parser.add_argument("--log-dir",
                         help="Directory for writing classification log files.",
-                        default='logs',
+                        default=LOG_DIR,
                         dest='log_path')
     parser.add_argument("--log-level",
                         help="Logging module verbosity level:"
