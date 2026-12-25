@@ -12,6 +12,7 @@ from collections import defaultdict
 
 OUTPUT_DIR = 'output'  # Everything the pipeline writes goes here by default, relative to the current directory
 LOG_DIR = os.path.join(OUTPUT_DIR, 'logs')
+RECORDINGS_FILE = 'recordings.csv'  # In each feature folder, tells which recording every training segment is from
 TEST_SEGMENT_NAMES_FILE = os.path.join(OUTPUT_DIR, 'test_segment_names.json')
 SUBJECTS = ('Dog_1', 'Dog_2', 'Dog_3', 'Dog_4', 'Dog_5', 'Patient_1', 'Patient_2')
 
@@ -142,11 +143,10 @@ def create_path(p):
     :param p: A path or a list of paths.
     """
     for path in p if isinstance(p, list) else [p]:
-        if not os.path.exists(path):
-            try:
-                os.makedirs(path)
-            except OSError as e:
-                print('Can\'t create path {}: {}'.format(path, e))
+        try:
+            os.makedirs(path, exist_ok=True)
+        except OSError as e:
+            print('Can\'t create path {}: {}'.format(path, e))
 
 
 def generate_filename(prefix, suffix, components=None, optional_components=None, sep='-', timestamp=None):

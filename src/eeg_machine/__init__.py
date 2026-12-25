@@ -46,8 +46,7 @@ def setup_logging(name, timestamp, level=logging.DEBUG, log_path=file_utils.LOG_
     :return: A pair (queue, listener). Worker processes can log through the queue, see worker_init.
     """
 
-    if not os.path.exists(log_path):
-        os.makedirs(log_path)
+    os.makedirs(log_path, exist_ok=True)
 
     print("Logging to {}/ named: {}".format(log_path, name))
 

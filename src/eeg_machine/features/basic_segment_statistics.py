@@ -192,8 +192,7 @@ def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=
         _, subject_folder_name = os.path.split(os.path.dirname(d))
         filename = "{}_segments_statistics.csv".format(subject_folder_name)
 
-        if not os.path.exists(csv_directory):
-            os.makedirs(csv_directory)
+        os.makedirs(csv_directory, exist_ok=True)
 
         csv_path = os.path.join(csv_directory, filename)
         class_results = process_subject(feature_folder=d, glob_suffix=glob_suffix, subset=subset)
