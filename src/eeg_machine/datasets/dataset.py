@@ -251,7 +251,22 @@ def load_data_frames(feature_folder,
     preictal = load_preictal_dataframes(feature_folder, sliding_frames=sliding_frames, **kwargs)
     interictal = load_interictal_dataframes(feature_folder, sliding_frames=sliding_frames, **kwargs)
     test = load_test_dataframes(feature_folder, **kwargs)
-    return interictal, preictal, test
+    return fill_missing_values(interictal, preictal, test)
+
+
+def fill_missing_values(interictal, preictal, test):
+    """
+    Fills the features that are missing for a whole segment, for example because a channel was dead, with the median of
+    the training data. A feature that is missing in all the training data is set to 0.
+    :return: A triple of data frames (interictal, preictal, test)
+    """
+    data_frames = (interictal, preictal, test)
+    if not any(frame.isna().any(axis=None) for frame in data_frames):
+        return data_frames
+
+    dataset_logger.warning("Features missing for whole segments, using the median of the training data")
+    medians = pd.concat([interictal, preictal]).median()
+    return tuple(frame.fillna(medians).fillna(0) for frame in data_frames)
 
 
 def load_preictal_dataframes(feature_folder, sliding_frames=False, **kwargs):
@@ -407,14 +422,16 @@ def rebuild_features(feature_file_dicts,
                                            frame_length=frame_length,
                                            sliding_frames=sliding_frames)
 
+    # Fill missing values from the other frames of the same segment, never from another segment
+    if any(frame.isna().any(axis=None) for frame in segment_frames):
+        dataset_logger.warning("NaN values found, using interpolation within each segment")
+        segment_frames = [frame.interpolate(method='linear', limit_direction='both') for frame in segment_frames]
+
     complete_frame = pd.DataFrame(pd.concat(segment_frames, names=('segment', 'frame'), keys=segment_names))
 
     complete_frame = complete_frame.sort_index(level='segment')
     if isinstance(complete_frame.columns, pd.MultiIndex):
         complete_frame = complete_frame.sort_index(axis=1)
-    if np.count_nonzero(np.isnan(complete_frame)) != 0:
-        dataset_logger.warning("NaN values found, using interpolation")
-        complete_frame = complete_frame.interpolate(method='linear')
 
     return complete_frame
 
