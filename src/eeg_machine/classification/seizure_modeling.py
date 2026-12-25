@@ -346,7 +346,6 @@ def select_model(training_data, method='logistic',
 
     cv = get_cv_generator(training_data, do_segment_split=do_segment_split)
 
-    scorer = sklearn.metrics.make_scorer(sklearn.metrics.roc_auc_score, average='weighted')
     model_dict = get_model(method,
                            training_data_x,
                            training_data_y,
@@ -355,7 +354,7 @@ def select_model(training_data, method='logistic',
     seizure_logger.info("Running grid search using the parameters: {}".format(model_dict))
     clf = GridSearchCV(**model_dict,
                        cv=cv,
-                       scoring=scorer,
+                       scoring='roc_auc',  # Uses the scores of the model, not the predicted labels
                        n_jobs=processes,
                        pre_dispatch='2*n_jobs',
                        refit=True,
