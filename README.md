@@ -163,6 +163,8 @@ uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --method log
 | `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |
 | `--average-windows` | Use the mean of the 12 windows in each frame instead of all of them. Fewer features, and it scored better on the dogs |
 | `--no-downsample` | Train on all interictal data. By default there are 2 interictal segments per preictal one |
+| `--relative-spectrum` | Make the FFT magnitudes of each channel relative to their sum, so that they don't depend on the amplitude. Only for `hills`. It scored better on later recordings |
+| `--match-scores` | Shift the scores of each subject in the submission so that their mean equals the share of preictal segments in its training data |
 | `--normalize-scores` | Scale the scores per subject in the submission. By default it has the scores of the models |
 | `--standardize`, `--pca` | Optional preprocessing |
 | `--no-cv` | Skip cross-validation |

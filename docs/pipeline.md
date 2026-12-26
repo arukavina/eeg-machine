@@ -86,7 +86,7 @@ Every subject gets its own model.
 ```mermaid
 flowchart TD
     load["Load the feature CSVs<br>(cached after the first run)"]
-    prepare["Downsample the interictal class<br>optional: average the windows, standardize, PCA"]
+    prepare["Downsample the interictal class<br>optional: average the windows, relative spectrum, standardize, PCA"]
     split["Hold out about 20% of the training recordings"]
     search["Grid search with cross-validation<br>a recording is never split between folds"]
     report["Write a report on the held-out segments to the log"]
