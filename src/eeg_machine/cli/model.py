@@ -149,7 +149,8 @@ def get_cli_args():
                                  'nearest-centroid',
                                  'knn',
                                  'bagging',
-                                 'xgboost'],
+                                 'xgboost',
+                                 'ensemble'],
                         default='logistic')
     parser.add_argument("--processes",
                         help="How many processes should be used for parallelized work.",
@@ -177,6 +178,17 @@ def get_cli_args():
                               " extracted by overlapping windows, greatly "
                               "increasing the number of frames."),
                         dest='sliding_frames',
+                        default=False,
+                        action='store_true')
+    parser.add_argument("--average-windows",
+                        help="Use the mean of the windows in each frame as its features, instead of all the windows.",
+                        dest='average_windows',
+                        default=False,
+                        action='store_true')
+    parser.add_argument("--normalize-scores",
+                        help=("Scale the scores of each subject in the submission by their mean and standard deviation, "
+                              "instead of using the scores of the models."),
+                        dest='normalize_scores',
                         default=False,
                         action='store_true')
     parser.add_argument("--log-dir",
@@ -210,6 +222,8 @@ def get_cli_args():
                         type=parse_random_state,
                         default=2806)
     args_dict = vars(parser.parse_args())
+    if args_dict['average_windows'] and args_dict['sliding_frames']:
+        parser.error("--average-windows and --sliding-frames can't be used together")
     return args_dict
 
 

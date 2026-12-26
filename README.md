@@ -28,8 +28,7 @@ The code builds on:
 - The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
 - Segment loading, segment statistics, the hills, wavelet and cross-correlation feature extractors and
   `eeg-features` are covered by the test suite, which runs on synthetic data.
-- The classification stage (`eeg-model`) runs end to end again on current pandas and scikit-learn. So far it has only
-  been checked on synthetic data, not on the Kaggle recordings.
+- The classification stage (`eeg-model`) runs end to end on current pandas and scikit-learn, also on the Kaggle recordings.
 
 ## Setup
 
@@ -158,10 +157,13 @@ uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --method log
 
 | Option | What it does |
 | --- | --- |
-| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging` or `xgboost` |
+| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging`, `xgboost` or `ensemble` (the average of logistic regression and XGBoost, with fixed settings) |
 | `--model-params` | Parameters to search instead of the default grid, as a dictionary literal such as `"{'alpha': [0.1, 1.0]}"`. With `--no-cv`, give single values |
 | `--random-state` | Integer seed, or `None` to turn seeding off |
 | `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |
+| `--average-windows` | Use the mean of the 12 windows in each frame instead of all of them. Fewer features, and it scored better on the dogs |
+| `--no-downsample` | Train on all interictal data. By default there are 2 interictal segments per preictal one |
+| `--normalize-scores` | Scale the scores per subject in the submission. By default it has the scores of the models |
 | `--standardize`, `--pca` | Optional preprocessing |
 | `--no-cv` | Skip cross-validation |
 

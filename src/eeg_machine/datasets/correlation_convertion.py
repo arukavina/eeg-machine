@@ -43,12 +43,13 @@ def new_load_and_pivot(dataframe):
     return dataframe.groupby('start_sample').max()
 
 
-def load_and_pivot(filename, frame_length=1, sliding_frames=True):
+def load_and_pivot(filename, frame_length=1, sliding_frames=True, average_windows=False):
     """
     Loads the cross correlation features from the given filename.
     :param filename: The filename to load features from.
     :param frame_length: The desired frame length in windows to use.
     :param sliding_frames: If True, the data will be extended by using sliding frames of the feature windows.
+    :param average_windows: If True, each frame has the mean of its windows instead of all of them.
     :return: A DataFrame with the loaded features.
     """
 
@@ -63,6 +64,8 @@ def load_and_pivot(filename, frame_length=1, sliding_frames=True):
 
         if frame_length == 1:
             return pivoted
+        elif average_windows:
+            return dataset.average_frames(pivoted, frame_length)
         else:
             if sliding_frames:
                 return dataset.create_sliding_frames(pivoted, frame_length=frame_length)

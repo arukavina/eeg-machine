@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from eeg_machine.cli import model as model_cli
-from eeg_machine.datasets import dataset
+from eeg_machine.datasets import dataset, wavelet_classification
 
 
 def test_recordings_are_never_split():
@@ -23,7 +23,17 @@ def test_recordings_are_never_split():
         assert set(training["Preictal"]) == set(test["Preictal"]) == {0, 1}
 
 
-@pytest.mark.parametrize("method", ["logistic", "xgboost"])
+def test_average_windows_keeps_wavelet_bands_apart(tmp_path):
+    # One frame with 7 bands, 12 windows and 3 channel pairs. Every value is the number of its band
+    values = np.repeat(np.arange(7), 12 * 3)
+    path = tmp_path / "Dog_1_test_segment_0001_wavelet.csv"
+    np.savetxt(path, [values], delimiter=",")
+
+    features = wavelet_classification.load_csv(str(path), average_windows=True)
+    assert features.values.tolist() == [np.repeat(np.arange(7), 3).tolist()]
+
+
+@pytest.mark.parametrize("method", ["logistic", "xgboost", "ensemble --average-windows"])
 def test_eeg_model_scores_preictal_segments_higher(tmp_path, monkeypatch, method):
     """
     Runs eeg-model end to end on feature files where the preictal segments have a higher mean. The first segment of each
@@ -45,7 +55,7 @@ def test_eeg_model_scores_preictal_segments_higher(tmp_path, monkeypatch, method
             np.savetxt(subject / f"Dog_1_{segment_type}_segment_{i:04d}_hills.csv", features, delimiter=",")
 
     monkeypatch.setattr("sys.argv", ["eeg-model", "features", "-t", "hills", "--processes", "1",
-                                     "--method", method,
+                                     "--method", *method.split(),
                                      "--submission-file", "submission.csv"])
     model_cli.main()
 

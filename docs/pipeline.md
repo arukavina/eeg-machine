@@ -59,7 +59,7 @@ flowchart LR
         pipeline["classification/<br>classification_pipeline.py"]
         dataset["datasets/dataset.py<br>loads features, splits by recording"]
         modeling["classification/seizure_modeling.py<br>grid search, training, scoring"]
-        submissions["classification/submissions.py<br>normalizes and merges scores"]
+        submissions["classification/submissions.py<br>merges scores"]
     end
 
     eegstats --> clistats --> bss --> segment
@@ -86,13 +86,13 @@ Every subject gets its own model.
 ```mermaid
 flowchart TD
     load["Load the feature CSVs<br>(cached after the first run)"]
-    prepare["Downsample the interictal class<br>optional: standardize, PCA"]
+    prepare["Downsample the interictal class<br>optional: average the windows, standardize, PCA"]
     split["Hold out about 20% of the training recordings"]
     search["Grid search with cross-validation<br>a recording is never split between folds"]
     report["Write a report on the held-out segments to the log"]
     refit["Train the best model again on all training segments"]
     score["Score the test segments<br>average of the scores of their frames"]
-    write["Normalize the scores per subject<br>and write one submission for all subjects"]
+    write["Write one submission for all subjects"]
 
     load --> prepare --> split --> search --> report --> refit --> score --> write
 ```

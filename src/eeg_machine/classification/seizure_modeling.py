@@ -11,6 +11,8 @@ import sklearn.ensemble
 import sklearn.linear_model
 import sklearn.metrics
 import sklearn.neighbors
+import sklearn.pipeline
+import sklearn.preprocessing
 import sklearn.svm
 from scipy.special import expit
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
@@ -46,8 +48,23 @@ def get_model_class(method):
     elif method == 'xgboost':
         import xgboost  # Imported only when used, because on a Mac it needs a separate install of libomp
         return xgboost.XGBClassifier
+    elif method == 'ensemble':
+        return create_ensemble
     else:
         raise NotImplementedError("Method {} is not supported".format(method))
+
+
+def create_ensemble(random_state=None):
+    """
+    Returns a model which averages the probabilities of a logistic regression and XGBoost. The settings are fixed, they
+    come from the experiments on the Kaggle data and suit averaged windows (--average-windows).
+    """
+    import xgboost
+    logistic = sklearn.pipeline.make_pipeline(sklearn.preprocessing.StandardScaler(),
+                                              sklearn.linear_model.LogisticRegression(alpha=20, max_iter=1000))
+    trees = xgboost.XGBClassifier(n_estimators=100, max_depth=3, learning_rate=0.1, colsample_bytree=0.1, max_bin=32,
+                                  n_jobs=1, random_state=random_state)
+    return sklearn.ensemble.VotingClassifier([('logistic', logistic), ('xgboost', trees)], voting='soft')
 
 
 def get_model(method, training_data_x, training_data_y, model_params=None, random_state=None):
@@ -125,6 +142,10 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
         param_grid = [{'n_estimators': [100, 300],
                        'max_depth': [2, 4, 6],
                        'learning_rate': [0.03, 0.1]}]
+
+    elif method == 'ensemble':
+        clf = create_ensemble(random_state)
+        param_grid = {}  # Nothing to search
 
     else:
         raise NotImplementedError("Method {} is not supported".format(method))

@@ -348,6 +348,7 @@ def load_feature_files(feature_folder,
                        rebuild_data=False,
                        frame_length=12,
                        sliding_frames=False,
+                       average_windows=False,
                        processes=1,
                        cache_folder=None,
                        file_pattern="*segment*.csv"):
@@ -364,6 +365,7 @@ def load_feature_files(feature_folder,
     :param rebuild_data: If True, the data will be rebuilt, even if a data cache file exists.
     :param frame_length: The desired length in windows of the features.
     :param sliding_frames: If True, the features will be oversampled by using a sliding window approach.
+    :param average_windows: If True, each frame has the mean of its windows instead of all of them.
     :param processes: The number of processes to use for parallel loading of feature files.
     :param cache_folder: The folder to save the concatenated feature data frame caches to. The default is a folder for
                          these features in output/cache.
@@ -374,7 +376,8 @@ def load_feature_files(feature_folder,
     cache_file_basename = fu.generate_filename('cache',
                                                '.pickle',
                                                [class_name, 'frame_length_{}'.format(frame_length)],
-                                               dict(sliding_frames=sliding_frames))
+                                               dict(sliding_frames=sliding_frames,
+                                                    average_windows=average_windows))
     if cache_folder is None:
         cache_folder = os.path.join(fu.OUTPUT_DIR, 'cache', fu.get_feature_set_folder(feature_folder))
     os.makedirs(cache_folder, exist_ok=True)
@@ -393,7 +396,8 @@ def load_feature_files(feature_folder,
                                           load_function,
                                           processes=processes,
                                           frame_length=frame_length,
-                                          sliding_frames=sliding_frames)
+                                          sliding_frames=sliding_frames,
+                                          average_windows=average_windows)
         complete_frame.to_pickle(cache_file)
     else:
         dataset_logger.info("Loading {} data from "
@@ -407,8 +411,7 @@ def load_feature_files(feature_folder,
 def rebuild_features(feature_file_dicts,
                      load_function,
                      processes=1,
-                     frame_length=1,
-                     sliding_frames=False):
+                     **load_kwargs):
     """
     Loads all the given feature files.
 
@@ -419,9 +422,7 @@ def rebuild_features(feature_file_dicts,
         *load_function*, typically a single or multiple filenames.
     :param load_function: Function to use for loading the feature files.
     :param processes: The number of processes to use for rebuilding the features
-    :param frame_length: The length of the a frame, in number of windows.
-    :param sliding_frames: If True, the feature-vectors will be produced by a sliding frame over all the windows of
-        each feature file.
+    :param load_kwargs: Arguments for *load_function*: frame_length, sliding_frames and average_windows.
     :return: A pandas DataFrame with the feature frames. The frame will have a MultiIndex with the original matlab
     segment names and the frame number of the feature frames.
     """
@@ -430,16 +431,9 @@ def rebuild_features(feature_file_dicts,
     segment_names, feature_files = zip(*tupled)
 
     if processes > 1:
-        segment_frames = load_files_parallel(feature_files,
-                                             load_function=load_function,
-                                             processes=processes,
-                                             frame_length=frame_length,
-                                             sliding_frames=sliding_frames)
+        segment_frames = load_files_parallel(feature_files, load_function, processes, **load_kwargs)
     else:
-        segment_frames = load_files_serial(feature_files,
-                                           load_function=load_function,
-                                           frame_length=frame_length,
-                                           sliding_frames=sliding_frames)
+        segment_frames = load_files_serial(feature_files, load_function, **load_kwargs)
 
     # Fill missing values from the other frames of the same segment, never from another segment
     if any(frame.isna().any(axis=None) for frame in segment_frames):
@@ -514,6 +508,16 @@ def reshape_frames(dataframe, frame_length=12):
                                                window_columns],
                                               names=['window', 'feature'])
     return pd.DataFrame(data=values.reshape(n_frames, frame_width), columns=column_index)
+
+
+def average_frames(dataframe, frame_length=12):
+    """
+    Returns a new dataframe with the mean of the windows in each frame. Missing values are left out of the mean.
+    :param dataframe: A pandas DataFrame with one window per row.
+    :param frame_length: The number of windows in each frame.
+    :return: A new pandas DataFrame with one frame per row and the same columns.
+    """
+    return dataframe.groupby(np.arange(len(dataframe)) // frame_length).mean()
 
 
 def create_sliding_frames(dataframe, frame_length=12):
