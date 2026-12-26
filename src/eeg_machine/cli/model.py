@@ -89,6 +89,7 @@ def get_cli_args():
                               "the string 'corr' in it for cross correlation"
                               " features or the string 'hills' for hills features."),
                         choices=["wavelets",
+                                 "bands",
                                  "cross-correlations",
                                  "xcorr",
                                  "hills",
@@ -236,8 +237,8 @@ def get_cli_args():
     args_dict = vars(parser.parse_args())
     if args_dict['average_windows'] and args_dict['sliding_frames']:
         parser.error("--average-windows and --sliding-frames can't be used together")
-    if args_dict['relative_spectrum'] and args_dict['feature_type'] != 'hills':
-        parser.error("--relative-spectrum needs the feature type 'hills'")
+    if args_dict['relative_spectrum'] and args_dict['feature_type'] not in ('hills', 'combined'):
+        parser.error("--relative-spectrum needs the feature type 'hills' or 'combined'")
     if args_dict['match_scores'] and args_dict['normalize_scores']:
         parser.error("--match-scores and --normalize-scores can't be used together")
     return args_dict

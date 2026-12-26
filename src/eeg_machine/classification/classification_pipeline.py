@@ -11,6 +11,9 @@ import os
 import os.path
 import pickle
 
+# Libs
+import pandas as pd
+
 # Own modules
 from eeg_machine.util import file_utils
 from eeg_machine.util.file_utils import FileHelper
@@ -226,8 +229,8 @@ def load_subjects(feature_folders, feature_type, output_dir, **load_kwargs):
     """
     feature_folders = sorted(FileHelper.expand_folders(feature_folders))
 
-    if feature_type in ['wavelets', 'hills', 'cross-correlations', 'xcorr']:
-        loader = wavelet_classification if feature_type in ['wavelets', 'hills'] else correlation_convertion
+    if feature_type in ['wavelets', 'hills', 'bands', 'cross-correlations', 'xcorr']:
+        loader = wavelet_classification if feature_type in ['wavelets', 'hills', 'bands'] else correlation_convertion
         for feature_folder in feature_folders:
             feature_set_folder = file_utils.get_feature_set_folder(feature_folder)
             cache_folder = os.path.join(output_dir, 'cache', feature_set_folder)
@@ -283,11 +286,7 @@ def preprocess_features(interictal,
     """
     eeg_logger.info("Preprocessing features")
     if relative_spectrum:
-        # The training data also has a column with the label
-        interictal, preictal, test = [
-            hills.relative_spectrum(data.drop(columns='Preictal', errors='ignore'),
-                                    windows).join(data.filter(['Preictal']))
-            for data in (interictal, preictal, test)]
+        interictal, preictal, test = [make_spectrum_relative(data, windows) for data in (interictal, preictal, test)]
     if do_downsample:
         interictal = dataset.downsample(interictal,
                                         len(preictal) * downsample_ratio,
@@ -310,6 +309,18 @@ def preprocess_features(interictal,
         eeg_logger.info("Unlabeled: {}".format(test.shape))
 
     return interictal, preictal, test
+
+
+def make_spectrum_relative(data, windows):
+    """Applies hills.relative_spectrum to the hills features in *data*, which can be next to other types and the label."""
+    names = data.columns.astype(str)
+    is_hills = names.str.contains(features_combined.HILLS_COLUMN)
+    if not is_hills.any():
+        if names.str.contains(':').any():
+            raise ValueError("No hills features found. If the data cache is from an older version, use --rebuild-data")
+        is_hills = names != 'Preictal'
+    relative = hills.relative_spectrum(data.loc[:, is_hills], windows)
+    return pd.concat([relative, data.loc[:, ~is_hills]], axis=1)[data.columns]
 
 
 def run_classification(interictal_data,

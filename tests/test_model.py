@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from eeg_machine.classification import submissions
+from eeg_machine.classification import classification_pipeline, submissions
 from eeg_machine.cli import model as model_cli
-from eeg_machine.datasets import dataset, wavelet_classification
+from eeg_machine.datasets import dataset, features_combined, wavelet_classification
 from eeg_machine.features import hills
 
 
@@ -44,6 +44,20 @@ def test_relative_spectrum_ignores_amplitude():
     relative = hills.relative_spectrum(features, windows=2)
     np.testing.assert_allclose(hills.relative_spectrum(louder, windows=2), relative)
     np.testing.assert_allclose(relative.iloc[:, :6], features.iloc[:, :6])
+
+
+def test_relative_spectrum_in_combined_features(tmp_path):
+    """Next to other features, only the hills columns change."""
+    values = np.random.default_rng(0).normal(size=(2, 12 * (6 + 2 * 47)))
+    paths = [str(tmp_path / f"Dog_1_test_segment_0001_{kind}.csv") for kind in ("bands", "hills")]
+    for path in paths:
+        np.savetxt(path, values, delimiter=",")
+    data = features_combined.load(paths, average_windows=True).assign(Preictal=1)
+
+    relative = classification_pipeline.make_spectrum_relative(data, windows=1)
+    assert list(relative.columns) == list(data.columns)
+    pd.testing.assert_frame_equal(relative.iloc[:, :100], data.iloc[:, :100])
+    np.testing.assert_allclose(relative.iloc[:, 100:200], hills.relative_spectrum(data.iloc[:, 100:200]))
 
 
 def test_match_share_keeps_the_order():

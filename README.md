@@ -50,7 +50,7 @@ docs/                     pipeline diagrams and full-run guide
 src/eeg_machine/
   cli/                    command-line entry points
   datasets/               .mat segment loading, feature-file loading, CV splits
-  features/               hills (FFT + correlation), wavelets, cross-correlation, statistics
+  features/               hills (FFT + correlation), bands, wavelets, cross-correlation, statistics
   classification/         model selection, training, scoring, submissions
   util/                   file/settings helpers
   visualization/          PCA plots
@@ -90,7 +90,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | --- | --- |
 | `TRAIN_DATA_PATH`, `TEST_DATA_PATH` | Subject folders holding the `.mat` segments |
 | `FEATURE_PATH` | Where the feature CSV files are written, in one folder per feature type |
-| `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr` or `combined` (all three) |
+| `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr`, `combined` (these three) or `bands` (relative power of the EEG bands up to 180 Hz and the shape of the spectrum, without normalization) |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | `true` standardizes each segment with the subject statistics from `eeg-stats`. `"segment"` uses the segment's own median and deviation, which suits subjects with some very loud recordings (`Patient_1` and `Patient_2`). `false` leaves the signal as it is |
@@ -155,6 +155,15 @@ Feature extraction takes a long time, so raise `WORKERS` to run more segments in
 uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --method logistic
 ```
 
+With `-t combined` you can use any of the feature folders together. The setup chosen in the experiments is:
+
+```bash
+uv run eeg-model output/features/{hills,bands} -t combined --average-windows --relative-spectrum --no-downsample \
+    --method ensemble --match-scores
+```
+
+The cache doesn't know which folders were combined, so use `--rebuild-data` or another `--output-dir` when you change them.
+
 | Option | What it does |
 | --- | --- |
 | `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging`, `xgboost` or `ensemble` (the average of logistic regression and XGBoost, with fixed settings) |
@@ -163,7 +172,7 @@ uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --method log
 | `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |
 | `--average-windows` | Use the mean of the 12 windows in each frame instead of all of them. Fewer features, and it scored better on the dogs |
 | `--no-downsample` | Train on all interictal data. By default there are 2 interictal segments per preictal one |
-| `--relative-spectrum` | Make the FFT magnitudes of each channel relative to their sum, so that they don't depend on the amplitude. Only for `hills`. It scored better on later recordings |
+| `--relative-spectrum` | Make the FFT magnitudes of each channel relative to their sum, so that they don't depend on the amplitude. For `hills`, also as part of `combined`. It scored better on later recordings |
 | `--match-scores` | Shift the scores of each subject in the submission so that their mean equals the share of preictal segments in its training data |
 | `--normalize-scores` | Scale the scores per subject in the submission. By default it has the scores of the models |
 | `--standardize`, `--pca` | Optional preprocessing |

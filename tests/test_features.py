@@ -8,8 +8,8 @@ import scipy.io
 from eeg_machine.cli import features as features_cli
 from eeg_machine.datasets import correlation_convertion
 from eeg_machine.datasets import segment as sg
-from eeg_machine.features import (basic_segment_statistics, cross_correlate, feature_extractor, hills, transforms,
-                                  wavelets)
+from eeg_machine.features import (bands, basic_segment_statistics, cross_correlate, feature_extractor, hills,
+                                  transforms, wavelets)
 
 
 def test_segment_loading(segment_paths):
@@ -36,6 +36,16 @@ def test_hills_features(segment_paths):
     # The extraction must leave the segment alone and not write any plots
     assert segment.get_sampling_frequency() == 400.0
     assert not os.listdir()
+
+
+def test_band_features():
+    """A 10 Hz wave belongs to the alpha band, whatever its amplitude, and power line noise is left out."""
+    seconds = np.arange(2000) / 400
+    wave = np.sin(2 * np.pi * 10 * seconds)
+    features = bands.band_features(np.stack([wave, 100 * wave, wave + 5 * np.sin(2 * np.pi * 60 * seconds)]), 400)
+    assert list(features[:, :len(bands.BANDS)].argmax(axis=1)) == [2, 2, 2]
+    np.testing.assert_allclose(features[0], features[1], atol=1e-9)
+    np.testing.assert_allclose(features[0, 2], features[2, 2], atol=0.01)
 
 
 def test_wavelet_synchrony(segment_paths):

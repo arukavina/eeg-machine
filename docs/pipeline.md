@@ -13,7 +13,7 @@ flowchart TD
     mat[("Kaggle segments<br>data/Dog_1/*.mat, ...")]
     settings[("Settings<br>configs/feature_settings.json")]
     stats[("Channel statistics<br>output/statistics/*.csv")]
-    features[("Features, one CSV per segment<br>output/features/hills, xcorr, wavelets")]
+    features[("Features, one CSV per segment<br>output/features/hills, bands, xcorr, wavelets")]
     models[("Per subject: cache, model and scores<br>output/cache, models, scores")]
     submission[("Submission<br>output/submissions/*.csv")]
     merged[("Merged submission")]
@@ -53,7 +53,7 @@ flowchart LR
     end
     subgraph Work["Where the work happens"]
         bss["features/<br>basic_segment_statistics.py"]
-        extractors["features/<br>hills.py, cross_correlate.py, wavelets.py"]
+        extractors["features/<br>hills.py, bands.py, cross_correlate.py, wavelets.py"]
         engine["features/feature_extractor.py<br>runs the extractor on each segment"]
         segment["datasets/segment.py<br>loads and normalizes .mat files"]
         pipeline["classification/<br>classification_pipeline.py"]
