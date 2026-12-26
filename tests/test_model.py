@@ -4,8 +4,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from eeg_machine.classification import submissions
 from eeg_machine.cli import model as model_cli
 from eeg_machine.datasets import dataset, wavelet_classification
+from eeg_machine.features import hills
 
 
 def test_recordings_are_never_split():
@@ -31,6 +33,23 @@ def test_average_windows_keeps_wavelet_bands_apart(tmp_path):
 
     features = wavelet_classification.load_csv(str(path), average_windows=True)
     assert features.values.tolist() == [np.repeat(np.arange(7), 3).tolist()]
+
+
+def test_relative_spectrum_ignores_amplitude():
+    # 2 frames of 2 windows, each with 6 correlations and eigenvalues for 2 channels and then 47 bands per channel
+    features = pd.DataFrame(np.random.default_rng(0).normal(size=(2, 2 * (6 + 2 * 47))))
+    louder = features.copy()
+    louder.iloc[:, 6:6 + 47] += 2  # The first channel of the first window, 100 times louder
+
+    relative = hills.relative_spectrum(features, windows=2)
+    np.testing.assert_allclose(hills.relative_spectrum(louder, windows=2), relative)
+    np.testing.assert_allclose(relative.iloc[:, :6], features.iloc[:, :6])
+
+
+def test_match_share_keeps_the_order():
+    scores = submissions.match_share({"a": 0.9, "b": 0.5, "c": 0.7}, 0.1)
+    assert np.mean(list(scores.values())) == pytest.approx(0.1)
+    assert scores["b"] < scores["c"] < scores["a"]
 
 
 @pytest.mark.parametrize("method", ["logistic", "xgboost", "ensemble --average-windows"])

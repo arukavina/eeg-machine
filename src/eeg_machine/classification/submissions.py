@@ -10,6 +10,8 @@ from collections import defaultdict
 
 # Libs
 import numpy as np
+from scipy.optimize import brentq
+from scipy.special import expit, logit
 
 # Own modules
 from eeg_machine.util import file_utils as fu
@@ -89,6 +91,19 @@ def normalize_scores(clip_scores):
         new_score = normalize_score(score, subject_means[subject], subject_stds[subject])
         new_clip_scores[segment] = new_score
     return new_clip_scores
+
+
+def match_share(scores, share):
+    """
+    Shifts the log-odds of the scores of one subject by a constant, so that their mean equals *share*. The order of the
+    scores stays the same.
+    :param scores: A dictionary with segment name to probability mappings.
+    :param share: The expected share of preictal segments, between 0 and 1.
+    :return: A new dictionary with the shifted scores.
+    """
+    log_odds = logit(np.clip(list(scores.values()), 1e-9, 1 - 1e-9))
+    shift = brentq(lambda x: expit(log_odds + x).mean() - share, -60, 60)
+    return dict(zip(scores, expit(log_odds + shift).tolist(), strict=True))
 
 
 def collect_subject_scores(clip_scores):

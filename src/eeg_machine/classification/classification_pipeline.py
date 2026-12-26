@@ -17,6 +17,7 @@ from eeg_machine.util.file_utils import FileHelper
 from eeg_machine.classification import submissions
 from eeg_machine.classification import seizure_modeling
 from eeg_machine.datasets import dataset, features_combined, correlation_convertion, wavelet_classification
+from eeg_machine.features import hills
 
 eeg_logger = logging.getLogger(__name__)
 
@@ -39,7 +40,9 @@ def run_batch_classification(feature_folders,
                              do_standardize=False,
                              do_segment_split=True,
                              do_pca=False,
+                             relative_spectrum=False,
                              normalize_scores=False,
+                             match_scores=False,
                              random_state=None,
                              **kwargs):
     """
@@ -72,7 +75,10 @@ def run_batch_classification(feature_folders,
     :param do_standardize: If True, the features will be standardized before classification
     :param do_segment_split: If True, the cross-validation will be performed by splitting on whole recordings
     :param do_pca: If True, the PCA feature reduction will be performed on the data.
+    :param relative_spectrum: See preprocess_features.
     :param normalize_scores: If True, the submission has the scores scaled per subject instead of the scores of the models.
+    :param match_scores: If True, the scores of each subject in the submission are shifted so that their mean equals the
+                         share of preictal segments in its training data.
     :param random_state: Seed
     :param kwargs: Keyword arguments that will be passed on to run_classification
     :return: None. Writes the classification scores per subject and a submission file with all of them.
@@ -92,7 +98,9 @@ def run_batch_classification(feature_folders,
                                       do_standardize=do_standardize,
                                       do_segment_split=do_segment_split,
                                       do_pca=do_pca,
+                                      relative_spectrum=relative_spectrum,
                                       random_state=random_state):
+        preictal_share = feature_dict.pop('preictal_share')
         kwargs.update(feature_dict)  # Adds the content of feature dict to the keywords for run_classification
         segment_scores = run_classification(processes=processes,
                                             output_dir=output_dir,
@@ -103,6 +111,8 @@ def run_batch_classification(feature_folders,
                                             random_state=random_state,
                                             **kwargs)
         score_dict = segment_scores.to_dict()['Preictal']
+        if match_scores:
+            score_dict = submissions.match_share(score_dict, preictal_share)
         all_scores.append(score_dict)
 
     if scores_file is None or os.path.isdir(scores_file):
@@ -148,6 +158,7 @@ def load_features(feature_folders,
                   do_standardize=False,
                   do_segment_split=True,
                   do_pca=False,
+                  relative_spectrum=False,
                   random_state=None):
     """
     Loads and preprocesses the features of one subject at a time.
@@ -170,9 +181,11 @@ def load_features(feature_folders,
     :param do_standardize:
     :param do_segment_split:
     :param do_pca:
+    :param relative_spectrum:
     :param random_state:
     :return: A generator object which gives a dictionary with features for every call to next. The dictionary contains
-    the keys 'feature_set_folder', 'interictal_data', 'preictal_data' and 'unlabeled_data'.
+    the keys 'feature_set_folder', 'interictal_data', 'preictal_data', 'unlabeled_data' and 'preictal_share', the
+    share of preictal segments in the training data before downsampling.
     """
 
     for feature_set_folder, data_frames in load_subjects(feature_folders,
@@ -183,17 +196,21 @@ def load_features(feature_folders,
                                                          frame_length=frame_length,
                                                          sliding_frames=sliding_frames,
                                                          average_windows=average_windows):
+        n_interictal, n_preictal = [len(data.index.unique('segment')) for data in data_frames[:2]]
         interictal, preictal, unlabeled = preprocess_features(*data_frames,
                                                               do_downsample=do_downsample,
                                                               downsample_ratio=downsample_ratio,
                                                               do_standardize=do_standardize,
                                                               do_segment_split=do_segment_split,
                                                               do_pca=do_pca,
+                                                              relative_spectrum=relative_spectrum,
+                                                              windows=1 if average_windows else frame_length,
                                                               random_state=random_state)
         yield dict(interictal_data=interictal,
                    preictal_data=preictal,
                    unlabeled_data=unlabeled,
-                   feature_set_folder=feature_set_folder)
+                   feature_set_folder=feature_set_folder,
+                   preictal_share=n_preictal / (n_interictal + n_preictal))
 
 
 def load_subjects(feature_folders, feature_type, output_dir, **load_kwargs):
@@ -241,6 +258,8 @@ def preprocess_features(interictal,
                         do_standardize=False,
                         do_segment_split=False,
                         do_pca=False,
+                        relative_spectrum=False,
+                        windows=1,
                         random_state=None):
     """
     Performs pre-processing on the features.
@@ -256,10 +275,19 @@ def preprocess_features(interictal,
     :param do_segment_split: If True, all data manipulation (such as downsampling) will be on a segment basis.
                              If False, the data will be manipulated at the observation level.
     :param do_pca: If True, the dataset will be projected on its principal components.
+    :param relative_spectrum: If True, the FFT magnitudes of hills features are made relative to the sum of their
+                              channel.
+    :param windows: The number of windows in each row, for *relative_spectrum*.
     :param random_state: If not None, this constant will be used to seed the random number generator.
     :return: A triple of DataFrames (interictal, preictal, test)
     """
     eeg_logger.info("Preprocessing features")
+    if relative_spectrum:
+        # The training data also has a column with the label
+        interictal, preictal, test = [
+            hills.relative_spectrum(data.drop(columns='Preictal', errors='ignore'),
+                                    windows).join(data.filter(['Preictal']))
+            for data in (interictal, preictal, test)]
     if do_downsample:
         interictal = dataset.downsample(interictal,
                                         len(preictal) * downsample_ratio,

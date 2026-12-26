@@ -185,6 +185,18 @@ def get_cli_args():
                         dest='average_windows',
                         default=False,
                         action='store_true')
+    parser.add_argument("--relative-spectrum",
+                        help=("Make the FFT magnitudes of each channel relative to their sum, so that they don't "
+                              "depend on the amplitude of the signal. Only for the feature type 'hills'."),
+                        dest='relative_spectrum',
+                        default=False,
+                        action='store_true')
+    parser.add_argument("--match-scores",
+                        help=("Shift the scores of each subject in the submission so that their mean equals the share "
+                              "of preictal segments in its training data."),
+                        dest='match_scores',
+                        default=False,
+                        action='store_true')
     parser.add_argument("--normalize-scores",
                         help=("Scale the scores of each subject in the submission by their mean and standard deviation, "
                               "instead of using the scores of the models."),
@@ -224,6 +236,10 @@ def get_cli_args():
     args_dict = vars(parser.parse_args())
     if args_dict['average_windows'] and args_dict['sliding_frames']:
         parser.error("--average-windows and --sliding-frames can't be used together")
+    if args_dict['relative_spectrum'] and args_dict['feature_type'] != 'hills':
+        parser.error("--relative-spectrum needs the feature type 'hills'")
+    if args_dict['match_scores'] and args_dict['normalize_scores']:
+        parser.error("--match-scores and --normalize-scores can't be used together")
     return args_dict
 
 

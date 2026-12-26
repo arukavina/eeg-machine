@@ -11,6 +11,8 @@ import os.path
 
 # Libs
 import mne
+import numpy as np
+import pandas as pd
 from itertools import chain
 
 # Own modules
@@ -23,6 +25,9 @@ from eeg_machine.features.transforms import FFTWithTimeFreqCorrelation
 
 mne.set_log_level(verbose='WARNING')
 eeg_logger = logging.getLogger(__name__)
+
+# The FFT magnitudes are averaged in bands of 1 Hz between these frequencies
+FIRST_HZ, LAST_HZ = 1, 48
 
 
 def extract_hills_features_for_segment(segment, transformation=None, feature_length_seconds=60, window_size=5):
@@ -44,8 +49,7 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
         number of channels and number of frequency bands we are examining.
     """
     if transformation is None:
-        # Frequencies from 1 to 48 Hz
-        transformation = FFTWithTimeFreqCorrelation(1, 48, 400, 'usf', segment.get_sampling_frequency())
+        transformation = FFTWithTimeFreqCorrelation(FIRST_HZ, LAST_HZ, 400, 'usf', segment.get_sampling_frequency())
 
     eeg_logger.info("Using extraction function: HILLS using {} transformation".format(transformation))
 
@@ -68,6 +72,29 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
         eeg_logger.info("Features per frame: {}".format(len(feature_dict[0])))
 
     return feature_dict
+
+
+def relative_spectrum(features, windows=1):
+    """
+    Makes the FFT magnitudes of each channel relative to their sum over all frequencies, so that they describe the shape
+    of the spectrum but not the amplitude of the signal. The other features aren't changed.
+    :param features: A DataFrame with hills features, with one frame per row.
+    :param windows: The number of windows in each frame.
+    :return: A new DataFrame with the same rows and columns.
+    """
+    values = features.to_numpy(dtype=float).reshape(len(features), windows, -1)
+
+    # Each window has c * (c + 1) correlations and eigenvalues for c channels, followed by the bands of each channel
+    n_bands = LAST_HZ - FIRST_HZ
+    n_channels = round((np.sqrt((n_bands + 1)**2 + 4*values.shape[2]) - (n_bands + 1)) / 2)
+    n_correlations = n_channels * (n_channels + 1)
+    if n_correlations + n_channels*n_bands != values.shape[2]:
+        raise ValueError("Not hills features: {} values per window".format(values.shape[2]))
+
+    bands = values[:, :, n_correlations:].reshape(len(features), windows, n_channels, n_bands)
+    bands = bands - np.log10((10**bands).sum(axis=-1, keepdims=True))
+    values = np.concatenate((values[:, :, :n_correlations], bands.reshape(len(features), windows, -1)), axis=2)
+    return pd.DataFrame(values.reshape(features.shape), index=features.index, columns=features.columns)
 
 
 def extract_features(segment_paths,
