@@ -94,7 +94,7 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | `true` standardizes each segment with the subject statistics from `eeg-stats`. `"segment"` uses the segment's own median and deviation, which suits subjects with some very loud recordings (`Patient_1` and `Patient_2`). `false` leaves the signal as it is |
-| `FEATURE_SETTINGS.SUBTRACT_CHANNEL_AVERAGE` | `true` subtracts the average of all channels from each channel. The patients need it, the dogs' recordings already have it. Default `false`. When normalizing, `STATS_FILES` must come from `eeg-stats --subtract-channel-average` |
+| `FEATURE_SETTINGS.SUBTRACT_CHANNEL_AVERAGE` | `true` subtracts the average of all channels from each channel. In the Kaggle data the dogs' recordings already have it, the patients' don't. Default `false`. When normalizing, `STATS_FILES` must come from `eeg-stats --subtract-channel-average` |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
 | `SAMPLE_SIZE` | Use only this many segments, or `null` for all. Every feature type gets the same ones |
 | `WORKERS` | Number of parallel extraction processes |
