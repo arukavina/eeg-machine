@@ -163,6 +163,10 @@ uv run eeg-model output/features/{hills,bands} -t combined --average-windows --r
     --method ensemble --match-scores
 ```
 
+For the patients, use features with the channel average subtracted: run `eeg-stats` with `--subtract-channel-average` and
+another `--csv-directory`, then `eeg-features` with `SUBTRACT_CHANNEL_AVERAGE`, `STATS_FILES` and `FEATURE_PATH` set to match.
+Train them in a separate run and merge the two submissions with `eeg-submissions`.
+
 The cache doesn't know which folders were combined, so use `--rebuild-data` or another `--output-dir` when you change them.
 
 | Option | What it does |
