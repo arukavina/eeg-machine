@@ -9,7 +9,7 @@ from eeg_machine.cli import features as features_cli
 from eeg_machine.datasets import correlation_convertion
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import (bands, basic_segment_statistics, cross_correlate, feature_extractor, hills,
-                                  transforms, wavelets)
+                                  minute, transforms, wavelets)
 
 
 def test_segment_loading(segment_paths):
@@ -46,6 +46,18 @@ def test_band_features():
     assert list(features[:, :len(bands.BANDS)].argmax(axis=1)) == [2, 2, 2]
     np.testing.assert_allclose(features[0], features[1], atol=1e-9)
     np.testing.assert_allclose(features[0, 2], features[2, 2], atol=0.01)
+
+
+def test_subtract_channel_average(segment_paths, tmp_path):
+    """A signal that all channels have in common doesn't change the features."""
+    common = scipy.io.loadmat(segment_paths[0], struct_as_record=False, squeeze_me=True)["interictal_segment_1"]
+    common.data = common.data + (1000 * np.sin(np.arange(common.data.shape[1]) / 10)).astype("int16")
+    scipy.io.savemat(tmp_path / "common.mat", {"interictal_segment_1": common})
+
+    features = [minute.extract_minute_features_for_segment(sg.load_segment(path, subtract_channel_average=True))
+                for path in (segment_paths[0], str(tmp_path / "common.mat"))]
+    assert len(features[0]) == 2
+    np.testing.assert_allclose(list(features[0].values()), list(features[1].values()), atol=1e-6)
 
 
 def test_wavelet_synchrony(segment_paths):

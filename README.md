@@ -50,7 +50,7 @@ docs/                     pipeline diagrams and full-run guide
 src/eeg_machine/
   cli/                    command-line entry points
   datasets/               .mat segment loading, feature-file loading, CV splits
-  features/               hills (FFT + correlation), bands, wavelets, cross-correlation, statistics
+  features/               hills (FFT + correlation), bands, minute, wavelets, cross-correlation, statistics
   classification/         model selection, training, scoring, submissions
   util/                   file/settings helpers
   visualization/          PCA plots
@@ -90,10 +90,11 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | --- | --- |
 | `TRAIN_DATA_PATH`, `TEST_DATA_PATH` | Subject folders holding the `.mat` segments |
 | `FEATURE_PATH` | Where the feature CSV files are written, in one folder per feature type |
-| `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr`, `combined` (these three) or `bands` (relative power of the EEG bands up to 180 Hz and the shape of the spectrum, without normalization) |
+| `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr`, `combined` (these three) or `bands` (relative power of the EEG bands up to 180 Hz and the shape of the spectrum, without normalization) or `minute` (band features and how the channels relate over a whole minute, for `bagged-ridge`) |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | `true` standardizes each segment with the subject statistics from `eeg-stats`. `"segment"` uses the segment's own median and deviation, which suits subjects with some very loud recordings (`Patient_1` and `Patient_2`). `false` leaves the signal as it is |
+| `FEATURE_SETTINGS.SUBTRACT_CHANNEL_AVERAGE` | `true` subtracts the average of all channels from each channel. The patients need it, the dogs' recordings already have it. Default `false`. When normalizing, `STATS_FILES` must come from `eeg-stats --subtract-channel-average` |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
 | `SAMPLE_SIZE` | Use only this many segments, or `null` for all. Every feature type gets the same ones |
 | `WORKERS` | Number of parallel extraction processes |
@@ -166,7 +167,7 @@ The cache doesn't know which folders were combined, so use `--rebuild-data` or a
 
 | Option | What it does |
 | --- | --- |
-| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging`, `xgboost` or `ensemble` (the average of logistic regression and XGBoost, with fixed settings) |
+| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging`, `xgboost`, `ensemble` (the average of logistic regression and XGBoost, with fixed settings) or `bagged-ridge` (the average of many strongly regularized linear models, for the `minute` features) |
 | `--model-params` | Parameters to search instead of the default grid, as a dictionary literal such as `"{'alpha': [0.1, 1.0]}"`. With `--no-cv`, give single values |
 | `--random-state` | Integer seed, or `None` to turn seeding off |
 | `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |
@@ -190,6 +191,9 @@ Segments cut from the same recording are much alike, so all of them go to the sa
 ```bash
 uv run eeg-submissions output/submissions/*.csv -o output/submissions/merged.csv
 ```
+
+With `--average`, segments which are in several files get the average of their scores. Use it to combine two methods, for
+example `ensemble` and `bagged-ridge`, after scoring both with `--match-scores`.
 
 ## Development
 

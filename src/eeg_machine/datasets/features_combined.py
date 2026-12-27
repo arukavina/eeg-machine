@@ -16,14 +16,14 @@ HILLS_COLUMN = ':hills:'
 def load(segment_files, **kwargs):
     """
     Loads the multiple features from segment_files and concatenates them to a single dataframe. The feature loader
-    to use is based on the path. If the path contains 'wavelet', 'hills' or 'bands', the wavelet feature loader is used.
-    If it contains 'corr' the cross-correlation feature loader will be used. The names of the hills columns contain
+    to use is based on the path. If the path contains 'wavelet', 'hills', 'bands' or 'minute', the wavelet feature loader is
+    used. If it contains 'corr' the cross-correlation feature loader will be used. The names of the hills columns contain
     HILLS_COLUMN, because --relative-spectrum only applies to them.
     """
 
     dataframes = []
     for segment_file in segment_files:
-        if any(name in segment_file for name in ('wavelet', 'hills', 'bands')):
+        if any(name in segment_file for name in ('wavelet', 'hills', 'bands', 'minute')):
             dataframe = wavelet_classification.load_csv(segment_file, **kwargs)
         elif 'corr' in segment_file:
             dataframe = correlation_convertion.load_and_pivot(segment_file, **kwargs)

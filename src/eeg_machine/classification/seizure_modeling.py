@@ -18,6 +18,7 @@ from scipy.special import expit
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
 # Own modules
+from eeg_machine.classification.bagged_ridge import BaggedRidge
 from eeg_machine.datasets import dataset
 
 seizure_logger = logging.getLogger(__name__)
@@ -48,6 +49,8 @@ def get_model_class(method):
     elif method == 'xgboost':
         import xgboost  # Imported only when used, because on a Mac it needs a separate install of libomp
         return xgboost.XGBClassifier
+    elif method == 'bagged-ridge':
+        return BaggedRidge
     elif method == 'ensemble':
         return create_ensemble
     else:
@@ -142,6 +145,10 @@ def get_model(method, training_data_x, training_data_y, model_params=None, rando
         param_grid = [{'n_estimators': [100, 300],
                        'max_depth': [2, 4, 6],
                        'learning_rate': [0.03, 0.1]}]
+
+    elif method == 'bagged-ridge':
+        clf = BaggedRidge(random_state=random_state)
+        param_grid = {}  # Nothing to search
 
     elif method == 'ensemble':
         clf = create_ensemble(random_state)

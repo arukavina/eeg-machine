@@ -106,6 +106,29 @@ def match_share(scores, share):
     return dict(zip(scores, expit(log_odds + shift).tolist(), strict=True))
 
 
+def average_scores(score_dicts):
+    """
+    Averages the log-odds of the scores of each segment. The mean score of each subject stays the same as in the files.
+    :param score_dicts: A list of dictionaries with segment name to probability mappings.
+    :return: A dictionary with segment name to score mappings.
+    """
+    segment_scores = defaultdict(list)
+    for score_dict in score_dicts:
+        for segment, score in score_dict.items():
+            segment_scores[segment].append(score)
+
+    subject_segments = defaultdict(dict)
+    for segment, scores in segment_scores.items():
+        subject_segments[fu.FileHelper.get_subject(segment)][segment] = scores
+
+    averages = {}
+    for segments in subject_segments.values():
+        log_odds = {segment: logit(np.clip(scores, 1e-9, 1 - 1e-9)).mean() for segment, scores in segments.items()}
+        share = np.mean([np.mean(scores) for scores in segments.values()])
+        averages.update(match_share(dict(zip(segments, expit(list(log_odds.values())), strict=True)), share))
+    return averages
+
+
 def collect_subject_scores(clip_scores):
     """
     Groups the scores per subject.
@@ -197,14 +220,18 @@ def write_scores(scores,
     csv_writer.writerows(submissions)
 
 
-def submission_from_files(classification_files, **kwargs):
+def submission_from_files(classification_files, average=False, **kwargs):
     """
     Creates a submission file based on the given subject score files.
     :param classification_files: Files containing segment scores.
+    :param average: If True, segments which are in several files get the average of their scores, see average_scores.
+                    Otherwise the last file is used.
     :param kwargs: keyword arguments which will be sent to *write_scores*
     :return: None.
     """
     scores = collect_file_scores(classification_files)
+    if average:
+        scores = [average_scores(scores)]
     write_scores(scores, **kwargs)
 
 
@@ -225,6 +252,11 @@ def main():
                         action='store_true',
                         dest='do_normalize',
                         default=False)
+    parser.add_argument("--average",
+                        help=("Average the scores of segments which are in several files, for example from two methods. "
+                              "Without it, the last file is used."),
+                        action='store_true',
+                        default=False)
     parser.add_argument("--default-score",
                         help="The score to use for segments which aren't in the classification files.",
                         type=float,
@@ -235,10 +267,12 @@ def main():
         with open(args.output, 'w') as fp:
             submission_from_files(args.classification_files,
                                   output=fp,
+                                  average=args.average,
                                   do_normalize=args.do_normalize,
                                   default_score=args.default_score)
     else:
         submission_from_files(args.classification_files,
+                              average=args.average,
                               do_normalize=args.do_normalize,
                               default_score=args.default_score)
 

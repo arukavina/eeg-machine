@@ -77,7 +77,7 @@ def median_absolute_deviation(data, subject_median=None, axis=0):
     return mad / c
 
 
-def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None):
+def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None, subtract_channel_average=False):
     """
     Applies each of the functions in *metrics* to each segment in *feature_folder*.
 
@@ -86,6 +86,7 @@ def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None):
     :param metrics: A dictionary mapping a metric name to a function. Each function takes the segment DataFrame and
                     returns the per-channel statistic, for example
                     metrics={'median absolute deviation': median_absolute_deviation}.
+    :param subtract_channel_average: If True, the average of all channels is subtracted from each channel first.
     :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
              given by the metric name (for example 'mad'). The second level is the
              class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
@@ -105,7 +106,7 @@ def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None):
         for f in sorted(files):
             eeg_logger.debug("Processing {}".format(f))
             basename = os.path.basename(f)
-            seg = sg.DFSegment.from_mat_file(f)
+            seg = sg.load_segment(f, matlab_segment_format=False, subtract_channel_average=subtract_channel_average)
             for name, metric in metrics.items():
                 transformed[name][basename] = metric(seg.dataframe)
 
@@ -151,7 +152,8 @@ def get_default_metrics(subset=None):
 def process_subject(feature_folder,
                     metrics=None,
                     subset=None,
-                    glob_suffix='*'):
+                    glob_suffix='*',
+                    subtract_channel_average=False):
     """
     Calculates summary statistics for the segments in the given feature folder.
     :param feature_folder: The folder holding the matlab segments.
@@ -159,6 +161,7 @@ def process_subject(feature_folder,
                     statistics.
     :param subset: A subset of the default metrics to use.
     :param glob_suffix: The suffix to use for matching segment files.
+    :param subtract_channel_average: See load_and_transform_segments.
     :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
              given by the metric name (for example 'mad'). The second level is the
              class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
@@ -169,11 +172,11 @@ def process_subject(feature_folder,
         metrics = get_default_metrics(subset=subset)
 
     return load_and_transform_segments(
-        feature_folder, metrics=metrics, glob_suffix=glob_suffix
+        feature_folder, metrics=metrics, glob_suffix=glob_suffix, subtract_channel_average=subtract_channel_average
     )
 
 
-def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=None):
+def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=None, subtract_channel_average=False):
     """
     Calculates statistics for segments in the given feature folder and saves them to a CSV file in the given csv
     directory.
@@ -181,6 +184,7 @@ def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=
     :param csv_directory: The directory to save the statistics csv file to.
     :param glob_suffix: A suffix to use for globbing files.
     :param subset: A subset of the default metrics to use.
+    :param subtract_channel_average: See load_and_transform_segments.
     :return: None. The statistics are saved to a CSV file in *csv_directory* with the same name as the subject name
              derived from feature_folder.
     """
@@ -195,7 +199,8 @@ def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=
         os.makedirs(csv_directory, exist_ok=True)
 
         csv_path = os.path.join(csv_directory, filename)
-        class_results = process_subject(feature_folder=d, glob_suffix=glob_suffix, subset=subset)
+        class_results = process_subject(feature_folder=d, glob_suffix=glob_suffix, subset=subset,
+                                        subtract_channel_average=subtract_channel_average)
         eeg_logger.info("Writing statistics file {} to disk".format(csv_path))
         class_results.to_csv(csv_path, sep='\t', float_format='%11.8f')
 

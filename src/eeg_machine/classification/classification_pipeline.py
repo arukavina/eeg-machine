@@ -229,8 +229,8 @@ def load_subjects(feature_folders, feature_type, output_dir, **load_kwargs):
     """
     feature_folders = sorted(FileHelper.expand_folders(feature_folders))
 
-    if feature_type in ['wavelets', 'hills', 'bands', 'cross-correlations', 'xcorr']:
-        loader = wavelet_classification if feature_type in ['wavelets', 'hills', 'bands'] else correlation_convertion
+    if feature_type in ['wavelets', 'hills', 'bands', 'minute', 'cross-correlations', 'xcorr']:
+        loader = correlation_convertion if feature_type in ['cross-correlations', 'xcorr'] else wavelet_classification
         for feature_folder in feature_folders:
             feature_set_folder = file_utils.get_feature_set_folder(feature_folder)
             cache_folder = os.path.join(output_dir, 'cache', feature_set_folder)

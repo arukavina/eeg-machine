@@ -28,7 +28,8 @@ def load_segment(segment_path,
                  matlab_segment_format=True,
                  normalize_signal=False,
                  stats_directory=DEFAULT_STATS_GLOB,
-                 resample_frequency=None):
+                 resample_frequency=None,
+                 subtract_channel_average=False):
     """
     Convenience function for loading segments
     :param segment_path: Path to the segment file to load.
@@ -38,6 +39,8 @@ def load_segment(segment_path,
                              deviation. If 'segment', the segment's own median and deviation are used.
     :param stats_directory: Glob for the statistics CSV files produced by eeg-stats, used when normalizing
     :param resample_frequency: If this is set to a number, the signal will be resampled to that frequency.
+    :param subtract_channel_average: If True, the average of all channels is subtracted from each channel first. The
+                                     statistics must have been calculated in the same way.
     :return: A Segment or DFSegment object with the data from the segment in *segment_path*.
     """
     segment_logger.info("Starting Load Segment")
@@ -48,13 +51,16 @@ def load_segment(segment_path,
     if normalize_signal:
         segment = load_and_standardize(segment_path,
                                        stats_glob=None if normalize_signal == 'segment' else stats_directory,
-                                       matlab_segment_format=matlab_segment_format)
+                                       matlab_segment_format=matlab_segment_format,
+                                       subtract_channel_average=subtract_channel_average)
     elif matlab_segment_format:
         segment_logger.info("Using Matlab Segment format")
         segment = Segment(segment_path)
     else:
         segment = DFSegment.from_mat_file(segment_path)
 
+    if subtract_channel_average and not normalize_signal:
+        segment.subtract_channel_average()
     if resample_frequency:
         segment.resample_frequency(resample_frequency, inplace=True)
     return segment
@@ -62,7 +68,7 @@ def load_segment(segment_path,
 
 def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
                          center_name='median', scale_name='mad', matlab_segment_format=True,
-                         k=10):
+                         k=10, subtract_channel_average=False):
     """
     Loads the segment given by *mat_filename* and returns a standardized version. The values for standardization (
     scaling factor and center values) should be in a segment statistics file in *stats_glob* and must have been
@@ -79,6 +85,7 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
     Must correspond to a metric present in stats file.
     :param matlab_segment_format: If True, use the old segment format.
     :param k: For winsorizing this is the number of standard deviations the signal can be before it's clipped.
+    :param subtract_channel_average: See load_segment.
     :return: A segment object scaled, centered and trimmed using the values loaded from the file in *stats_glob* whose
     name contains the same subject as mat_filename
     """
@@ -86,6 +93,8 @@ def load_and_standardize(mat_filename, stats_glob=DEFAULT_STATS_GLOB,
         raise ValueError("Normalization is only supported with the matlab segment format")
 
     segment = Segment(mat_filename)
+    if subtract_channel_average:
+        segment.subtract_channel_average()
     if stats_glob is None:
         center = segment.median()
         scale = segment.mad(center)
@@ -272,6 +281,10 @@ class Segment:
         assert isinstance(limited, np.ndarray)
         self.mat_struct.data[outliers] = limited[outliers]
 
+    def subtract_channel_average(self):
+        """Subtracts the average of all channels from each channel, which removes what they have in common."""
+        self.mat_struct.data = self.mat_struct.data - self.mat_struct.data.mean(axis=0)
+
     def center(self, center):
         """
         Centers the data at the given centers.
@@ -448,6 +461,10 @@ class DFSegment(object):
 
     def get_sampling_frequency(self):
         return self.sampling_frequency
+
+    def subtract_channel_average(self):
+        """Subtracts the average of all channels from each channel, which removes what they have in common."""
+        self.dataframe = self.dataframe.sub(self.dataframe.mean(axis=1), axis=0)
 
     def get_dataframe(self):
         return self.dataframe

@@ -90,6 +90,7 @@ def get_cli_args():
                               " features or the string 'hills' for hills features."),
                         choices=["wavelets",
                                  "bands",
+                                 "minute",
                                  "cross-correlations",
                                  "xcorr",
                                  "hills",
@@ -151,6 +152,7 @@ def get_cli_args():
                                  'knn',
                                  'bagging',
                                  'xgboost',
+                                 'bagged-ridge',
                                  'ensemble'],
                         default='logistic')
     parser.add_argument("--processes",

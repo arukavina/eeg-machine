@@ -66,7 +66,15 @@ def test_match_share_keeps_the_order():
     assert scores["b"] < scores["c"] < scores["a"]
 
 
-@pytest.mark.parametrize("method", ["logistic", "xgboost", "ensemble --average-windows"])
+def test_average_scores_keeps_the_mean_of_each_subject():
+    first, second = {"Dog_1_a": 0.8, "Dog_1_b": 0.2, "Dog_2_a": 0.3}, {"Dog_1_a": 0.4, "Dog_1_b": 0.2, "Dog_2_a": 0.1}
+    scores = submissions.average_scores([first, second])
+    assert (scores["Dog_1_a"] + scores["Dog_1_b"]) / 2 == pytest.approx(0.4)
+    assert scores["Dog_1_a"] > scores["Dog_1_b"]
+    assert scores["Dog_2_a"] == pytest.approx(0.2)
+
+
+@pytest.mark.parametrize("method", ["logistic", "xgboost", "bagged-ridge", "ensemble --average-windows"])
 def test_eeg_model_scores_preictal_segments_higher(tmp_path, monkeypatch, method):
     """
     Runs eeg-model end to end on feature files where the preictal segments have a higher mean. The first segment of each

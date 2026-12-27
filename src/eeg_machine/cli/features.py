@@ -9,14 +9,15 @@ import os
 
 # Own
 from eeg_machine import setup_logging
-from eeg_machine.features import bands, hills, wavelets, cross_correlate
+from eeg_machine.features import bands, hills, minute, wavelets, cross_correlate
 from eeg_machine.util import settings_util as su
 
 
 def extract_features(settings):
     """
     Extract features based on the dictionary *settings*. The type of features extracted depends on the key
-    'FEATURE_TYPE' and should be 'xcorr', 'wavelets', 'hills', 'bands' or 'combined' (the first three).
+    'FEATURE_TYPE' and should be 'xcorr', 'wavelets', 'hills', 'bands', 'minute' or 'combined' (the first
+    three).
 
     :param settings: A dictionary with settings. Usually created from a json file, see
                      configs/feature_settings.example.json.
@@ -36,10 +37,11 @@ def extract_features(settings):
     # Every type is extracted into its own folder
     if feature_type == 'combined':
         output_dirs = {name: os.path.join(output_path, name) for name in ('hills', 'xcorr', 'wavelets')}
-    elif feature_type in ('hills', 'xcorr', 'wavelets', 'bands'):
+    elif feature_type in ('hills', 'xcorr', 'wavelets', 'bands', 'minute'):
         output_dirs = {feature_type: os.path.join(output_path, feature_type)}
     else:
-        raise ValueError("Unknown FEATURE_TYPE {!r}, use hills, xcorr, wavelets, bands or combined".format(feature_type))
+        raise ValueError("Unknown FEATURE_TYPE {!r}, use hills, xcorr, wavelets, bands, minute or combined"
+                         .format(feature_type))
 
     common = dict(segment_paths=settings['TRAIN_DATA_PATH'],
                   workers=settings['WORKERS'],
@@ -48,6 +50,7 @@ def extract_features(settings):
                   resample_frequency=settings['FEATURE_SETTINGS']['RESAMPLE_FREQUENCY'],
                   normalize_signal=settings['FEATURE_SETTINGS']['NORMALIZE_SIGNAL'],
                   stats_glob=settings['STATS_FILES'],
+                  subtract_channel_average=settings['FEATURE_SETTINGS'].get('SUBTRACT_CHANNEL_AVERAGE', False),
                   window_size=window_size)
 
     if 'hills' in output_dirs:
@@ -67,6 +70,11 @@ def extract_features(settings):
                                matlab_segment_format=settings['MATLAB_SEGMENT_FORMAT'],
                                feature_length_seconds=window_size * frame_length,
                                **common)
+    if 'minute' in output_dirs:
+        minute.extract_features(output_dir=output_dirs['minute'],
+                                matlab_segment_format=settings['MATLAB_SEGMENT_FORMAT'],
+                                feature_length_seconds=window_size * frame_length,
+                                **common)
 
 
 def main():

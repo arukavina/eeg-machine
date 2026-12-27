@@ -1,5 +1,5 @@
 """
-Module for loading wavelet and hills features, which share the same file format.
+Module for loading wavelet, hills, bands and minute features, which share the same file format.
 """
 
 # Built-in/Generic Imports
@@ -27,6 +27,10 @@ def load_csv(filename, frame_length=12, sliding_frames=False, average_windows=Fa
 
     # Read the csv file with pandas and extract the values into an numpy array
     from_file_array = pd.read_table(filename, sep=',', dtype=np.float64, header=None).values
+
+    # The minute features have no windows, each row already is a frame
+    if '_minute_' in os.path.basename(filename):
+        return pd.DataFrame(from_file_array)
 
     # Assert that the csv file contains frames consisting of 12 windows.
     assert_msg = 'file: "{}" does not have a column count divisible by 12 since it is: {}.'

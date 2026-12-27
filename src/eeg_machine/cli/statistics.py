@@ -35,6 +35,11 @@ def main():
                         help="A selection of statistics to collect",
                         choices=bss.get_default_metrics().keys(),
                         dest='subset')
+    parser.add_argument("--subtract-channel-average",
+                        help=("Subtract the average of all channels from each channel first. Use it together with "
+                              "SUBTRACT_CHANNEL_AVERAGE in the settings, and write to a separate folder."),
+                        action='store_true',
+                        dest='subtract_channel_average')
     args = parser.parse_args()
 
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
@@ -43,7 +48,8 @@ def main():
     eeg_logger = logging.getLogger('eeg_machine.main')
 
     eeg_logger.info("Calculating segment statistics")
-    bss.calculate_statistics(args.feature_folder, args.csv_directory, args.glob_suffix, args.subset)
+    bss.calculate_statistics(args.feature_folder, args.csv_directory, args.glob_suffix, args.subset,
+                             args.subtract_channel_average)
 
 
 if __name__ == '__main__':
