@@ -106,6 +106,16 @@ def match_share(scores, share):
     return dict(zip(scores, expit(log_odds + shift).tolist(), strict=True))
 
 
+def match_scale(scores, share):
+    """The same as match_share, for an array of scores."""
+    return np.array(list(match_share(dict(enumerate(scores)), share).values()))
+
+
+# Ways to put the subjects on one scale. Each one takes the scores of a subject and the share of preictal clips in its
+# training data, and returns the new scores
+SCALES = {'match': match_scale}
+
+
 def average_scores(score_dicts):
     """
     Averages the log-odds of the scores of each segment. The mean score of each subject stays the same as in the files.

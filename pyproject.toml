@@ -36,6 +36,7 @@ Issues = "https://github.com/arukavina/eeg-machine/issues"
 
 [project.scripts]
 eeg-features = "eeg_machine.cli.features:main"
+eeg-experiment = "eeg_machine.cli.experiment:main"
 eeg-model = "eeg_machine.cli.model:main"
 eeg-stats = "eeg_machine.cli.statistics:main"
 eeg-submissions = "eeg_machine.classification.submissions:main"

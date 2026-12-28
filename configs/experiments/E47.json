@@ -1,0 +1,44 @@
+{
+  "description": "E47: half the weight for the spectra and the weights by time together",
+  "features": {"Dog": ["hills", "bands"], "Patient": ["channel_average/hills", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "type": "svm",
+    "C": 10,
+    "gamma": 0.3,
+    "group_weights": {"spectra": 0.5},
+    "time_ratio": 4
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "full weight for the spectra": {
+      "model": {
+        "group_weights": {"spectra": 1}
+      }
+    },
+    "no weights by time": {
+      "model": {"time_ratio": 1}
+    },
+    "neither": {
+      "model": {
+        "group_weights": {"spectra": 1},
+        "time_ratio": 1
+      }
+    }
+  },
+  "compare": [
+    ["base", "full weight for the spectra"],
+    ["base", "neither"],
+    ["full weight for the spectra", "neither"],
+    ["no weights by time", "neither"]
+  ],
+  "submission": {"scale": "match", "file": "submission_18.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.859682, "testlike": 0.854285, "first": 0.710939},
+      "full weight for the spectra": {"forward": 0.856518, "testlike": 0.853495, "first": 0.701688},
+      "no weights by time": {"forward": 0.855091, "testlike": 0.852779, "first": 0.722562},
+      "neither": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937}
+    }
+  }
+}

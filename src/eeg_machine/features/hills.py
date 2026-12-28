@@ -74,6 +74,18 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
     return feature_dict
 
 
+def count_channels(n_features):
+    """
+    The number of channels, from the number of hills features per window. Each window has c * (c + 1) correlations and
+    eigenvalues for c channels, followed by the bands of each channel.
+    """
+    n_bands = LAST_HZ - FIRST_HZ
+    n_channels = round((np.sqrt((n_bands + 1)**2 + 4*n_features) - (n_bands + 1)) / 2)
+    if n_channels * (n_channels + 1 + n_bands) != n_features:
+        raise ValueError("Not hills features: {} values per window".format(n_features))
+    return n_channels
+
+
 def relative_spectrum(features, windows=1):
     """
     Makes the FFT magnitudes of each channel relative to their sum over all frequencies, so that they describe the shape
@@ -84,12 +96,9 @@ def relative_spectrum(features, windows=1):
     """
     values = features.to_numpy(dtype=float).reshape(len(features), windows, -1)
 
-    # Each window has c * (c + 1) correlations and eigenvalues for c channels, followed by the bands of each channel
     n_bands = LAST_HZ - FIRST_HZ
-    n_channels = round((np.sqrt((n_bands + 1)**2 + 4*values.shape[2]) - (n_bands + 1)) / 2)
+    n_channels = count_channels(values.shape[2])
     n_correlations = n_channels * (n_channels + 1)
-    if n_correlations + n_channels*n_bands != values.shape[2]:
-        raise ValueError("Not hills features: {} values per window".format(values.shape[2]))
 
     bands = values[:, :, n_correlations:].reshape(len(features), windows, n_channels, n_bands)
     bands = bands - np.log10((10**bands).sum(axis=-1, keepdims=True))

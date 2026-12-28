@@ -265,6 +265,14 @@ def load_recordings(feature_folder):
     return recordings
 
 
+def recording_number(name):
+    """
+    The number in the name of a recording. It tells the order in time of the preictal recordings of a subject, but not
+    of the interictal ones.
+    """
+    return int(name.split('_')[1])
+
+
 def add_recording_level(dataframe, recordings):
     """
     Adds the index level 'recording'. Segments of an unknown recording, like the test segments, count as a recording of
