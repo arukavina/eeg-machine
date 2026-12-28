@@ -92,16 +92,18 @@ def relative_spectrum(features, windows=1):
     of the spectrum but not the amplitude of the signal. The other features aren't changed.
     :param features: A DataFrame with fft features, with one frame per row.
     :param windows: The number of windows in each frame.
-    :return: A new DataFrame with the same rows and columns.
+    :return: A new DataFrame with the same rows, columns and precision.
     """
-    values = features.to_numpy(dtype=float).reshape(len(features), windows, -1)
+    values = features.to_numpy().reshape(len(features), windows, -1)
 
     n_bands = LAST_HZ - FIRST_HZ
     n_channels = count_channels(values.shape[2])
     n_correlations = n_channels * (n_channels + 1)
 
     bands = values[:, :, n_correlations:].reshape(len(features), windows, n_channels, n_bands)
-    bands = bands - np.log10((10**bands).sum(axis=-1, keepdims=True))
+    # cumsum adds one band after another, like when the results of the experiments were recorded. In single precision the
+    # order changes the last digit, and XGBoost is sensitive to that
+    bands = bands - np.log10(np.cumsum(10**bands, axis=-1)[..., -1:])
     values = np.concatenate((values[:, :, :n_correlations], bands.reshape(len(features), windows, -1)), axis=2)
     return pd.DataFrame(values.reshape(features.shape), index=features.index, columns=features.columns)
 

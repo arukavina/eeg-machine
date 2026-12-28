@@ -9,6 +9,7 @@ import hashlib
 import logging
 import os
 import re
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 
@@ -57,13 +58,14 @@ def remove_flat_spectra(windows):
         windows[window, start + len(first):2*start] = np.nan
 
 
-def load_windows(filename, feature_type, windows_in_frame=12, combine='mean'):
+def load_windows(filename, feature_type, windows_in_frame=12, combine='mean', precision='float64'):
     """
     Loads the fft or bands features and combines the windows of each frame.
     :param feature_type: 'fft' or 'bands'.
     :param windows_in_frame: The number of windows in each row of the file.
     :param combine: 'mean', 'sd', 'max', 'first' (only the first window) or 'overlap' (the mean of frames that start every
                     half minute). With 'max', the spectra of fft are made relative in each window before.
+    :param precision: The precision for 'mean' and 'sd'. The result is rounded to float32 later, but not to the same number.
     :return: A DataFrame with one frame per row.
     """
     rows = load_frames(filename).to_numpy()
@@ -80,6 +82,12 @@ def load_windows(filename, feature_type, windows_in_frame=12, combine='mean'):
         windows = fft.relative_spectrum(windows)
     if combine == 'first':
         return windows.iloc[::windows_in_frame]
+    if precision == 'float32' and combine in ('mean', 'sd'):
+        # The order in memory decides the order of the additions, and so the last digit
+        frames = np.array(windows, dtype=precision, order='C').reshape(len(rows), windows_in_frame, -1)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', RuntimeWarning)  # A frame without a usable window stays missing
+            return pd.DataFrame({'mean': np.nanmean, 'sd': np.nanstd}[combine](frames, axis=1))
     frames = windows.groupby(np.arange(len(windows)) // windows_in_frame)
     if combine == 'sd':
         return frames.std(ddof=0)
@@ -88,7 +96,7 @@ def load_windows(filename, feature_type, windows_in_frame=12, combine='mean'):
 
 def load_band_powers(filename):
     """Loads the bands features, but only the powers of the bands and not the shape of the spectrum and the signal."""
-    frames = load_windows(filename, 'bands')
+    frames = load_windows(filename, 'bands', precision='float32')
     n_features = len(bands.FEATURE_NAMES)
     return frames.loc[:, np.arange(frames.shape[1]) % n_features < len(bands.BANDS)]
 
@@ -99,7 +107,7 @@ LOADERS = {
     'xcorr': functools.partial(correlation_convertion.load_and_pivot, frame_length=12, average_windows=True),
     'whole_clip': load_clip,
     'bands_power': load_band_powers,
-    'bands_sd': functools.partial(load_windows, feature_type='bands', combine='sd'),
+    'bands_sd': functools.partial(load_windows, feature_type='bands', combine='sd', precision='float32'),
 }
 for name in ('fft', 'bands'):
     LOADERS[name] = functools.partial(load_windows, feature_type=name)
@@ -108,6 +116,11 @@ for name in ('fft', 'bands'):
     LOADERS[name + '_max'] = functools.partial(load_windows, feature_type=name, combine='max')
     LOADERS[name + '_overlap'] = functools.partial(load_windows, feature_type=name, combine='overlap')
     LOADERS[name + '_one_window'] = functools.partial(load_windows, feature_type=name, combine='first')
+
+# The experiments averaged the bands without normalization in single precision and the other sets in double precision. The
+# difference is only the last digit, but XGBoost is sensitive to it
+LOADERS['channel_average/bands'] = LOADERS['bands']
+LOADERS['bands'] = functools.partial(load_windows, feature_type='bands', precision='float32')
 
 # The same for the windows of each frame side by side, like the first pipeline
 SIDE_BY_SIDE_LOADERS = {
@@ -208,7 +221,10 @@ def load_folder(feature_set, subject, processes=1, average_windows=True):
     matrix_logger.info("Reading the files in {}".format(folder))
     files = [file for kind in ('interictal', 'preictal', 'test') for file in fu.find_feature_files(folder, kind)]
     feature_type = os.path.basename(feature_set)
-    loader = LOADERS.get(feature_type, load_frames) if average_windows else SIDE_BY_SIDE_LOADERS[feature_type]
+    if average_windows:
+        loader = LOADERS.get(feature_set, LOADERS.get(feature_type, load_frames))
+    else:
+        loader = SIDE_BY_SIDE_LOADERS[feature_type]
     with ProcessPoolExecutor(processes) as executor:
         clips = list(executor.map(loader, [file['files'] for file in files], chunksize=8))
     if len({clip.shape for clip in clips}) != 1:
@@ -239,7 +255,7 @@ def load_summary(feature_set, subject, processes=1):
     if not np.array_equal(folders[0]['clips'], folders[1]['clips']):
         raise ValueError("The fft and bands features don't have the same clips of {}".format(subject))
     is_test = np.repeat(['_test_' in clip for clip in folders[0]['clips']], FRAMES_PER_CLIP)
-    X, X_bands = (fill_missing_values(folder['X'], ~is_test, FRAMES_PER_CLIP, method)
+    X, X_bands = (fill_missing_values(folder['X'], ~is_test, FRAMES_PER_CLIP, method).astype('float32')
                   for folder, method in zip(folders, ('interpolate', 'median')))
     X = fft.relative_spectrum(pd.DataFrame(X)).to_numpy()
 
@@ -288,9 +304,10 @@ def load_matrix(subject, feature_sets, relative_spectrum=False, fill_missing='me
         X = fill_missing_values(folder['X'], ~test_rows, frames, fill_missing.removesuffix(' windows'))
         if average_later:
             X = X.reshape(len(X), 12, -1).mean(axis=1)
+        X = X.astype('float32')
         if relative_spectrum and base_type(feature_set) == 'fft' and not feature_set.endswith('_max'):
             X = fft.relative_spectrum(pd.DataFrame(X), windows).to_numpy()
-        blocks.append(X.astype('float32'))
+        blocks.append(X)
         groups.append(np.tile(column_groups(feature_set, X.shape[1] // windows, subject), windows))
     X = np.hstack(blocks)
 
