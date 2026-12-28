@@ -36,6 +36,7 @@ DATA_SETTINGS = {'features': None,
                  'average_windows': True,
                  'relative_spectrum': False,
                  'fill_missing': 'median',
+                 'double_precision': False,
                  'leave_out': [],  # Groups of columns
                  'leave_out_recordings': [],
                  'drop_most_shifted': 0,  # A share of the columns
@@ -108,7 +109,8 @@ def load_matrix(subject, settings):
     """
     settings = json.loads(settings)
     matrix = mx.load_matrix(subject, settings['features'], settings['relative_spectrum'], settings['fill_missing'],
-                            average_windows=settings['average_windows'])
+                            average_windows=settings['average_windows'],
+                            double_precision=settings['double_precision'])
     keep = kept_columns(matrix.groups, settings['leave_out'])
     if settings['drop_most_shifted']:
         shift = shift_to_test(matrix)

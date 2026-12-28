@@ -198,19 +198,23 @@ def fingerprint(folder):
     return hashlib.sha256(repr(files).encode()).hexdigest()
 
 
-def load_folder(feature_set, subject, processes=1, average_windows=True):
+def load_folder(feature_set, subject, processes=1, average_windows=True, double_precision=False):
     """
     Loads the features of a subject from one folder, without filling in missing values. They are kept in CACHE_DIR until
     the files in the folder change.
     :param feature_set: The folder below FEATURES_DIR, for example 'fft' or 'channel_average/fft', or one of the
                         sets that are calculated from it, see feature_folder.
     :param average_windows: If False, the windows of a frame are side by side instead of combined.
+    :param double_precision: Average the bands without normalization in double precision, see LOADERS.
     :return: A dictionary with 'X' (frames x features), 'clips' (one name per clip) and 'fingerprint'.
     """
     if os.path.basename(feature_set) == SUMMARY:
         return load_summary(feature_set, subject, processes)
     folder = feature_folder(feature_set, subject)
     cache_name = feature_set if average_windows else feature_set + '_side_by_side'
+    in_double = double_precision and average_windows and feature_set == 'bands'
+    if in_double:
+        cache_name += '_double'
     cache_file = os.path.join(CACHE_DIR, cache_name, subject + '.npz')
     current = fingerprint(folder)
     if os.path.exists(cache_file):
@@ -221,7 +225,9 @@ def load_folder(feature_set, subject, processes=1, average_windows=True):
     matrix_logger.info("Reading the files in {}".format(folder))
     files = [file for kind in ('interictal', 'preictal', 'test') for file in fu.find_feature_files(folder, kind)]
     feature_type = os.path.basename(feature_set)
-    if average_windows:
+    if in_double:
+        loader = functools.partial(load_windows, feature_type='bands')
+    elif average_windows:
         loader = LOADERS.get(feature_set, LOADERS.get(feature_type, load_frames))
     else:
         loader = SIDE_BY_SIDE_LOADERS[feature_type]
@@ -273,7 +279,7 @@ def load_summary(feature_set, subject, processes=1):
 
 
 def load_matrix(subject, feature_sets, relative_spectrum=False, fill_missing='median', processes=1,
-                average_windows=True):
+                average_windows=True, double_precision=False):
     """
     Loads the matrix of a subject.
     :param subject: The name of the subject.
@@ -284,10 +290,13 @@ def load_matrix(subject, feature_sets, relative_spectrum=False, fill_missing='me
                          windows of the frames, before they are averaged.
     :param processes: The number of processes for reading files which aren't in the cache.
     :param average_windows: If False, the windows of a frame are side by side instead of combined.
+    :param double_precision: Round to single precision at the end, like eeg-model does, and not before the spectra are
+                             made relative. Only the last digit changes, but some models are sensitive to it.
     :return: A Matrix.
     """
     average_later = average_windows and fill_missing == 'interpolate windows'
-    folders = [load_folder(feature_set, subject, processes, average_windows and not average_later)
+    folders = [load_folder(feature_set, subject, processes, average_windows and not average_later,
+                           double_precision)
                for feature_set in feature_sets]
     clips = folders[0]['clips']
     if any(not np.array_equal(folder['clips'], clips) for folder in folders):
@@ -304,10 +313,11 @@ def load_matrix(subject, feature_sets, relative_spectrum=False, fill_missing='me
         X = fill_missing_values(folder['X'], ~test_rows, frames, fill_missing.removesuffix(' windows'))
         if average_later:
             X = X.reshape(len(X), 12, -1).mean(axis=1)
-        X = X.astype('float32')
+        if not double_precision:
+            X = X.astype('float32')
         if relative_spectrum and base_type(feature_set) == 'fft' and not feature_set.endswith('_max'):
             X = fft.relative_spectrum(pd.DataFrame(X), windows).to_numpy()
-        blocks.append(X)
+        blocks.append(X.astype('float32'))
         groups.append(np.tile(column_groups(feature_set, X.shape[1] // windows, subject), windows))
     X = np.hstack(blocks)
 

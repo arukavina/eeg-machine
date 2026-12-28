@@ -136,6 +136,7 @@
     }
   },
   "submission": {
+    "double_precision": true,
     "scale": "match",
     "file": "submission_3.csv",
     "model": {

@@ -162,6 +162,7 @@
     "fft alone": {"features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]}}
   },
   "submission": {
+    "double_precision": true,
     "scale": "match",
     "file": "submission_4.csv",
     "features": {"Dog": ["bands", "fft"], "Patient": ["bands", "subject_norm/fft"]},

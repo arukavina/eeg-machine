@@ -333,11 +333,11 @@ def read_features(parts, processes):
     for subject, data, _, split in parts:
         for name, features in [(subject, data['features']), *(data['train_on'] or [])]:
             averaged = data['average_windows'] and data['fill_missing'] != 'interpolate windows'
-            folders.update(dict.fromkeys((feature_set, name, averaged) for feature_set in features))
+            folders.update(dict.fromkeys((feature_set, name, averaged, data['double_precision']) for feature_set in features))
             if split and split[0] == 'testlike':
                 subjects[name] = None
-    for feature_set, subject, average_windows in folders:
-        mx.load_folder(feature_set, subject, processes, average_windows)
+    for feature_set, subject, average_windows, double_precision in folders:
+        mx.load_folder(feature_set, subject, processes, average_windows, double_precision)
     for subject in subjects:
         validation.load_test_likeness(subject, processes)
 

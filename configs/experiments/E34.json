@@ -24,6 +24,7 @@
     "without any correlations": {"leave_out": {"Dog_3": ["signal", "spectracorr"]}}
   },
   "submission": {
+    "double_precision": {"Dog": true, "Patient": true, "Dog_3": false},
     "scale": "match",
     "file": "submission_7.csv",
     "features": {
