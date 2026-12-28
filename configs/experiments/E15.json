@@ -1,0 +1,130 @@
+{
+  "description": "E15: do splits that hold out the last preictal recordings give scores closer to Kaggle than random ones?",
+  "features": {
+    "Dog": ["fft", "wavelets", "xcorr"],
+    "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+  },
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["random", "forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "fft, logistic": {
+      "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "fft, XGBoost": {"features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]}},
+    "fft, both": {
+      "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "xcorr, logistic": {
+      "features": {"Dog": ["xcorr"], "Patient": ["subject_norm/xcorr"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "xcorr, XGBoost": {"features": {"Dog": ["xcorr"], "Patient": ["subject_norm/xcorr"]}},
+    "xcorr, both": {
+      "features": {"Dog": ["xcorr"], "Patient": ["subject_norm/xcorr"]},
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "wavelets, logistic": {
+      "features": {"Dog": ["wavelets"], "Patient": ["subject_norm/wavelets"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "wavelets, XGBoost": {"features": {"Dog": ["wavelets"], "Patient": ["subject_norm/wavelets"]}},
+    "wavelets, both": {
+      "features": {"Dog": ["wavelets"], "Patient": ["subject_norm/wavelets"]},
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "all sets, logistic": {"model": {"type": "logistic", "alpha": 0.01}},
+    "all sets, both": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "first pipeline": {
+      "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+      "average_windows": false,
+      "interictal_per_preictal": {"clips": 2, "draw": "choice"},
+      "model": {"type": "logistic", "alpha": 0.001},
+      "submission": {"scale": "mean_sd"}
+    }
+  },
+  "expected": {
+    "auc": {
+      "fft, logistic": {"random": 0.861963, "forward": 0.809205, "testlike": 0.793789},
+      "fft, XGBoost": {"random": 0.872649, "forward": 0.809259, "testlike": 0.792276},
+      "fft, both": {"random": 0.880321, "forward": 0.825685, "testlike": 0.804721},
+      "xcorr, logistic": {"random": 0.854001, "forward": 0.788638, "testlike": 0.777727},
+      "xcorr, XGBoost": {"random": 0.841021, "forward": 0.800282, "testlike": 0.77222},
+      "xcorr, both": {"random": 0.859837, "forward": 0.809486, "testlike": 0.785683},
+      "wavelets, logistic": {"random": 0.855733, "forward": 0.747589, "testlike": 0.769815},
+      "wavelets, XGBoost": {"random": 0.860042, "forward": 0.695451, "testlike": 0.728243},
+      "wavelets, both": {"random": 0.868007, "forward": 0.727671, "testlike": 0.756621},
+      "all sets, logistic": {"random": 0.870615, "forward": 0.800377, "testlike": 0.790296},
+      "base": {"random": 0.882284, "forward": 0.760177, "testlike": 0.784262},
+      "all sets, both": {"random": 0.886471, "forward": 0.788886, "testlike": 0.792664},
+      "first pipeline": {"random": 0.789539, "forward": 0.702472, "testlike": 0.698211}
+    }
+  }
+}

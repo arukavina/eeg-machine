@@ -1,0 +1,8 @@
+{
+  "description": "E55: the SVM on the signal descriptors, a member of E55 and E56.",
+  "features": {"Dog": ["signal_descriptors"], "Patient": ["signal_descriptors"]},
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "time_ratio": 4, "limit": 10},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "scale": "median"},
+  "submission": {"scale": "match_median"},
+  "expected": {"auc": {"base": {"forward": 0.74419, "testlike": 0.764149, "first": 0.633188}}}
+}

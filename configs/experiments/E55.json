@@ -1,0 +1,19 @@
+{
+  "description": "E55: does the average gain from the SVM on the signal descriptors as a fifth member?",
+  "members": {
+    "svm": "E49",
+    "logistic": {"config": "E40_logistic", "scale": "median"},
+    "xgboost": {"config": "E40_xgboost", "scale": "median"},
+    "elastic net": "E50",
+    "svm on the signal descriptors": "E55_svm"
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {"the four of E51": {"members": ["svm", "logistic", "xgboost", "elastic net"]}},
+  "submission": {"scale": "none", "file": "submission_28.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.774218, "testlike": 0.786879, "first": 0.672426},
+      "the four of E51": {"forward": 0.780862, "testlike": 0.796341, "first": 0.679649}
+    }
+  }
+}

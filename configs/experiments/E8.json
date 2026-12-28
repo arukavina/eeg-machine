@@ -1,0 +1,179 @@
+{
+  "description": "E8: does it help the patients to normalize each segment by its own values instead of the subject's? 10 random splits.",
+  "subjects": ["Patient_1", "Patient_2"],
+  "features": {"Patient": ["fft", "xcorr", "wavelets"]},
+  "fill_missing": "interpolate windows",
+  "model": {
+    "type": "average",
+    "of": "ranks",
+    "members": [
+      {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7, "clip_score": "decision"},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "clip_score": "mean",
+  "validation": {"splits": ["recording"], "seeds": 10},
+  "variants": {
+    "fft by segment, logistic": {
+      "features": {"Patient": ["fft"]},
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "fft by segment, XGBoost": {
+      "features": {"Patient": ["fft"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "fft by segment, both": {"features": {"Patient": ["fft"]}},
+    "xcorr by segment, logistic": {
+      "features": {"Patient": ["xcorr"]},
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "xcorr by segment, XGBoost": {
+      "features": {"Patient": ["xcorr"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "xcorr by segment, both": {"features": {"Patient": ["xcorr"]}},
+    "wavelets by segment, logistic": {
+      "features": {"Patient": ["wavelets"]},
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "wavelets by segment, XGBoost": {
+      "features": {"Patient": ["wavelets"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "wavelets by segment, both": {"features": {"Patient": ["wavelets"]}},
+    "all sets by segment, logistic": {
+      "features": {"Patient": ["fft", "xcorr", "wavelets"]},
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "all sets by segment, XGBoost": {
+      "features": {"Patient": ["fft", "xcorr", "wavelets"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "fft by segment, all windows, logistic": {
+      "features": {"Patient": ["fft"]},
+      "average_windows": false,
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "fft by segment, all windows, XGBoost": {
+      "features": {"Patient": ["fft"]},
+      "average_windows": false,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "fft by segment, all windows, both": {"features": {"Patient": ["fft"]}, "average_windows": false},
+    "fft by subject, all windows, logistic": {
+      "features": {"Patient": ["subject_norm/fft"]},
+      "average_windows": false,
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "fft by subject, all windows, XGBoost": {
+      "features": {"Patient": ["subject_norm/fft"]},
+      "average_windows": false,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "fft by subject, all windows, both": {"features": {"Patient": ["subject_norm/fft"]}, "average_windows": false},
+    "fft by subject, logistic": {
+      "features": {"Patient": ["subject_norm/fft"]},
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision"
+    },
+    "fft by subject, XGBoost": {
+      "features": {"Patient": ["subject_norm/fft"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "clip_score": "mean"
+    },
+    "fft by subject, both": {"features": {"Patient": ["subject_norm/fft"]}}
+  },
+  "expected": {
+    "auc_per_subject": {
+      "fft by segment, logistic": {"recording": {"Patient_1": 0.539947, "Patient_2": 0.623302}},
+      "fft by segment, XGBoost": {"recording": {"Patient_1": 0.59246, "Patient_2": 0.5625}},
+      "fft by segment, both": {"recording": {"Patient_1": 0.572465, "Patient_2": 0.593904}},
+      "xcorr by segment, logistic": {"recording": {"Patient_1": 0.726808, "Patient_2": 0.584259}},
+      "xcorr by segment, XGBoost": {"recording": {"Patient_1": 0.628924, "Patient_2": 0.556173}},
+      "xcorr by segment, both": {"recording": {"Patient_1": 0.693761, "Patient_2": 0.572608}},
+      "wavelets by segment, logistic": {"recording": {"Patient_1": 0.59224, "Patient_2": 0.466512}},
+      "wavelets by segment, XGBoost": {"recording": {"Patient_1": 0.743827, "Patient_2": 0.633796}},
+      "wavelets by segment, both": {"recording": {"Patient_1": 0.6653, "Patient_2": 0.571065}},
+      "all sets by segment, logistic": {"recording": {"Patient_1": 0.596252, "Patient_2": 0.502623}},
+      "all sets by segment, XGBoost": {"recording": {"Patient_1": 0.734303, "Patient_2": 0.673611}},
+      "base": {"recording": {"Patient_1": 0.649052, "Patient_2": 0.59946}},
+      "fft by segment, all windows, logistic": {"recording": {"Patient_1": 0.54978, "Patient_2": 0.527315}},
+      "fft by segment, all windows, XGBoost": {"recording": {"Patient_1": 0.612787, "Patient_2": 0.495988}},
+      "fft by segment, all windows, both": {"recording": {"Patient_1": 0.578902, "Patient_2": 0.509259}},
+      "fft by subject, all windows, logistic": {"recording": {"Patient_1": 0.634656, "Patient_2": 0.535648}},
+      "fft by subject, all windows, XGBoost": {"recording": {"Patient_1": 0.88858, "Patient_2": 0.503704}},
+      "fft by subject, all windows, both": {"recording": {"Patient_1": 0.764705, "Patient_2": 0.527932}},
+      "fft by subject, logistic": {"recording": {"Patient_1": 0.638536, "Patient_2": 0.575}},
+      "fft by subject, XGBoost": {"recording": {"Patient_1": 0.898325, "Patient_2": 0.53858}},
+      "fft by subject, both": {"recording": {"Patient_1": 0.766116, "Patient_2": 0.562809}}
+    }
+  }
+}

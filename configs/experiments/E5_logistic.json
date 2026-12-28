@@ -1,0 +1,143 @@
+{
+  "description": "E5: which features separate the classes best on the dogs, and does the mean of the 12 windows of a frame lose anything? Logistic regression.",
+  "subjects": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5"],
+  "features": {"Dog": ["fft", "xcorr", "wavelets"]},
+  "fill_missing": "interpolate windows",
+  "interictal_per_preictal": {"clips": 2, "draw": "choice"},
+  "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+  "clip_score": "decision",
+  "validation": {"splits": ["recording"], "seeds": 3},
+  "variants": {
+    "all sets, all windows, alpha 0.0001": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": false, "model": {"alpha": 0.0001}},
+    "all sets, all windows, alpha 0.001": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": false, "model": {"alpha": 0.001}},
+    "all sets, all windows, alpha 0.01": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": false, "model": {"alpha": 0.01}},
+    "all sets, all windows, alpha 0.1": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": false, "model": {"alpha": 0.1}},
+    "all sets, mean of the windows, alpha 0.0001": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": true, "model": {"alpha": 0.0001}},
+    "all sets, mean of the windows, alpha 0.01": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": true, "model": {"alpha": 0.01}},
+    "all sets, mean of the windows, alpha 0.1": {"features": {"Dog": ["fft", "xcorr", "wavelets"]}, "average_windows": true, "model": {"alpha": 0.1}},
+    "fft, all windows, alpha 0.0001": {"features": {"Dog": ["fft"]}, "average_windows": false, "model": {"alpha": 0.0001}},
+    "fft, all windows, alpha 0.001": {"features": {"Dog": ["fft"]}, "average_windows": false, "model": {"alpha": 0.001}},
+    "fft, all windows, alpha 0.01": {"features": {"Dog": ["fft"]}, "average_windows": false, "model": {"alpha": 0.01}},
+    "fft, all windows, alpha 0.1": {"features": {"Dog": ["fft"]}, "average_windows": false, "model": {"alpha": 0.1}},
+    "fft, mean of the windows, alpha 0.0001": {"features": {"Dog": ["fft"]}, "average_windows": true, "model": {"alpha": 0.0001}},
+    "fft, mean of the windows, alpha 0.001": {"features": {"Dog": ["fft"]}, "average_windows": true, "model": {"alpha": 0.001}},
+    "fft, mean of the windows, alpha 0.01": {"features": {"Dog": ["fft"]}, "average_windows": true, "model": {"alpha": 0.01}},
+    "fft, mean of the windows, alpha 0.1": {"features": {"Dog": ["fft"]}, "average_windows": true, "model": {"alpha": 0.1}},
+    "wavelets, all windows, alpha 0.0001": {"features": {"Dog": ["wavelets"]}, "average_windows": false, "model": {"alpha": 0.0001}},
+    "wavelets, all windows, alpha 0.001": {"features": {"Dog": ["wavelets"]}, "average_windows": false, "model": {"alpha": 0.001}},
+    "wavelets, all windows, alpha 0.01": {"features": {"Dog": ["wavelets"]}, "average_windows": false, "model": {"alpha": 0.01}},
+    "wavelets, all windows, alpha 0.1": {"features": {"Dog": ["wavelets"]}, "average_windows": false, "model": {"alpha": 0.1}},
+    "wavelets, mean of the windows, alpha 0.0001": {"features": {"Dog": ["wavelets"]}, "average_windows": true, "model": {"alpha": 0.0001}},
+    "wavelets, mean of the windows, alpha 0.001": {"features": {"Dog": ["wavelets"]}, "average_windows": true, "model": {"alpha": 0.001}},
+    "wavelets, mean of the windows, alpha 0.01": {"features": {"Dog": ["wavelets"]}, "average_windows": true, "model": {"alpha": 0.01}},
+    "wavelets, mean of the windows, alpha 0.1": {"features": {"Dog": ["wavelets"]}, "average_windows": true, "model": {"alpha": 0.1}},
+    "xcorr, all windows, alpha 0.0001": {"features": {"Dog": ["xcorr"]}, "average_windows": false, "model": {"alpha": 0.0001}},
+    "xcorr, all windows, alpha 0.001": {"features": {"Dog": ["xcorr"]}, "average_windows": false, "model": {"alpha": 0.001}},
+    "xcorr, all windows, alpha 0.01": {"features": {"Dog": ["xcorr"]}, "average_windows": false, "model": {"alpha": 0.01}},
+    "xcorr, all windows, alpha 0.1": {"features": {"Dog": ["xcorr"]}, "average_windows": false, "model": {"alpha": 0.1}},
+    "xcorr, mean of the windows, alpha 0.0001": {"features": {"Dog": ["xcorr"]}, "average_windows": true, "model": {"alpha": 0.0001}},
+    "xcorr, mean of the windows, alpha 0.001": {"features": {"Dog": ["xcorr"]}, "average_windows": true, "model": {"alpha": 0.001}},
+    "xcorr, mean of the windows, alpha 0.01": {"features": {"Dog": ["xcorr"]}, "average_windows": true, "model": {"alpha": 0.01}},
+    "xcorr, mean of the windows, alpha 0.1": {"features": {"Dog": ["xcorr"]}, "average_windows": true, "model": {"alpha": 0.1}}
+  },
+  "expected": {
+    "auc_per_subject": {
+      "all sets, all windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.628819, "Dog_2": 0.980163, "Dog_3": 0.880729, "Dog_4": 0.864295, "Dog_5": 0.972099}
+      },
+      "all sets, all windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.626042, "Dog_2": 0.979384, "Dog_3": 0.87862, "Dog_4": 0.865111, "Dog_5": 0.971975}
+      },
+      "all sets, all windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.623958, "Dog_2": 0.977486, "Dog_3": 0.874203, "Dog_4": 0.865762, "Dog_5": 0.972222}
+      },
+      "all sets, all windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.616667, "Dog_2": 0.973681, "Dog_3": 0.8645, "Dog_4": 0.866734, "Dog_5": 0.972593}
+      },
+      "all sets, mean of the windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.680208, "Dog_2": 0.994017, "Dog_3": 0.878176, "Dog_4": 0.85076, "Dog_5": 0.974691}
+      },
+      "base": {
+        "recording": {"Dog_1": 0.676852, "Dog_2": 0.993626, "Dog_3": 0.878627, "Dog_4": 0.852742, "Dog_5": 0.975185}
+      },
+      "all sets, mean of the windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.670023, "Dog_2": 0.992069, "Dog_3": 0.878884, "Dog_4": 0.857738, "Dog_5": 0.975432}
+      },
+      "all sets, mean of the windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.640509, "Dog_2": 0.98612, "Dog_3": 0.875894, "Dog_4": 0.86581, "Dog_5": 0.973333}
+      },
+      "fft, all windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.630903, "Dog_2": 0.955455, "Dog_3": 0.871399, "Dog_4": 0.857055, "Dog_5": 0.969012}
+      },
+      "fft, all windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.628472, "Dog_2": 0.953673, "Dog_3": 0.868525, "Dog_4": 0.857574, "Dog_5": 0.96963}
+      },
+      "fft, all windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.625231, "Dog_2": 0.949742, "Dog_3": 0.863632, "Dog_4": 0.85803, "Dog_5": 0.969753}
+      },
+      "fft, all windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.606366, "Dog_2": 0.943352, "Dog_3": 0.853202, "Dog_4": 0.860164, "Dog_5": 0.968765}
+      },
+      "fft, mean of the windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.690625, "Dog_2": 0.9814, "Dog_3": 0.864037, "Dog_4": 0.859166, "Dog_5": 0.971728}
+      },
+      "fft, mean of the windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.687037, "Dog_2": 0.98026, "Dog_3": 0.863143, "Dog_4": 0.860948, "Dog_5": 0.972469}
+      },
+      "fft, mean of the windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.677894, "Dog_2": 0.978126, "Dog_3": 0.860648, "Dog_4": 0.860906, "Dog_5": 0.972099}
+      },
+      "fft, mean of the windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.651389, "Dog_2": 0.967223, "Dog_3": 0.854173, "Dog_4": 0.860175, "Dog_5": 0.970988}
+      },
+      "wavelets, all windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.585532, "Dog_2": 0.981204, "Dog_3": 0.860127, "Dog_4": 0.856031, "Dog_5": 0.949506}
+      },
+      "wavelets, all windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.585301, "Dog_2": 0.980246, "Dog_3": 0.86005, "Dog_4": 0.856209, "Dog_5": 0.949506}
+      },
+      "wavelets, all windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.585764, "Dog_2": 0.97847, "Dog_3": 0.858777, "Dog_4": 0.856877, "Dog_5": 0.949012}
+      },
+      "wavelets, all windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.591898, "Dog_2": 0.973616, "Dog_3": 0.855376, "Dog_4": 0.856212, "Dog_5": 0.944444}
+      },
+      "wavelets, mean of the windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.625231, "Dog_2": 0.993462, "Dog_3": 0.85171, "Dog_4": 0.838333, "Dog_5": 0.970864}
+      },
+      "wavelets, mean of the windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.619676, "Dog_2": 0.993076, "Dog_3": 0.853202, "Dog_4": 0.842205, "Dog_5": 0.970741}
+      },
+      "wavelets, mean of the windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.605093, "Dog_2": 0.992303, "Dog_3": 0.858173, "Dog_4": 0.849317, "Dog_5": 0.969506}
+      },
+      "wavelets, mean of the windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.580556, "Dog_2": 0.989843, "Dog_3": 0.86513, "Dog_4": 0.856858, "Dog_5": 0.966543}
+      },
+      "xcorr, all windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.651157, "Dog_2": 0.953361, "Dog_3": 0.858796, "Dog_4": 0.76746, "Dog_5": 0.981111}
+      },
+      "xcorr, all windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.651389, "Dog_2": 0.953203, "Dog_3": 0.859234, "Dog_4": 0.770725, "Dog_5": 0.980988}
+      },
+      "xcorr, all windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.649769, "Dog_2": 0.952924, "Dog_3": 0.859632, "Dog_4": 0.7781, "Dog_5": 0.979877}
+      },
+      "xcorr, all windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.644676, "Dog_2": 0.9502, "Dog_3": 0.854334, "Dog_4": 0.787694, "Dog_5": 0.979136}
+      },
+      "xcorr, mean of the windows, alpha 0.0001": {
+        "recording": {"Dog_1": 0.715741, "Dog_2": 0.96901, "Dog_3": 0.866223, "Dog_4": 0.800057, "Dog_5": 0.980617}
+      },
+      "xcorr, mean of the windows, alpha 0.001": {
+        "recording": {"Dog_1": 0.71169, "Dog_2": 0.970337, "Dog_3": 0.866082, "Dog_4": 0.800913, "Dog_5": 0.981481}
+      },
+      "xcorr, mean of the windows, alpha 0.01": {
+        "recording": {"Dog_1": 0.695949, "Dog_2": 0.968304, "Dog_3": 0.866339, "Dog_4": 0.804372, "Dog_5": 0.982716}
+      },
+      "xcorr, mean of the windows, alpha 0.1": {
+        "recording": {"Dog_1": 0.677894, "Dog_2": 0.960938, "Dog_3": 0.86142, "Dog_4": 0.803784, "Dog_5": 0.98321}
+      }
+    }
+  }
+}

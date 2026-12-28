@@ -1,0 +1,43 @@
+{
+  "description": "E57: the size of the neural networks on the log power of the bands and the eigenvalues of the correlations. The base is the chosen one.",
+  "features": {"Dog": ["log_power"], "Patient": ["log_power"]},
+  "model": {
+    "type": "network",
+    "layers": [128, 128, 128, 128, 128],
+    "epochs": 10,
+    "starts": 3,
+    "whiten": ["log_power"],
+    "neighbors": true
+  },
+  "clip_score": "noisy or",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "2 layers of 64, 10 epochs": {"model": {"layers": [64, 64], "epochs": 10}},
+    "2 layers of 64, 30 epochs": {"model": {"layers": [64, 64], "epochs": 30}},
+    "2 layers of 64, 100 epochs": {"model": {"layers": [64, 64], "epochs": 100}},
+    "2 layers of 128, 10 epochs": {"model": {"layers": [128, 128], "epochs": 10}},
+    "2 layers of 128, 30 epochs": {"model": {"layers": [128, 128], "epochs": 30}},
+    "2 layers of 128, 100 epochs": {"model": {"layers": [128, 128], "epochs": 100}},
+    "5 layers of 128, 30 epochs": {"model": {"layers": [128, 128, 128, 128, 128], "epochs": 30}},
+    "5 layers of 128, 100 epochs": {"model": {"layers": [128, 128, 128, 128, 128], "epochs": 100}},
+    "2 layers of 512, 10 epochs": {"model": {"layers": [512, 512], "epochs": 10}},
+    "2 layers of 512, 30 epochs": {"model": {"layers": [512, 512], "epochs": 30}},
+    "2 layers of 512, 100 epochs": {"model": {"layers": [512, 512], "epochs": 100}}
+  },
+  "expected": {
+    "auc": {
+      "2 layers of 64, 10 epochs": {"forward": 0.778739, "testlike": 0.78873, "first": 0.643478},
+      "2 layers of 64, 30 epochs": {"forward": 0.761315, "testlike": 0.7709, "first": 0.639354},
+      "2 layers of 64, 100 epochs": {"forward": 0.754822, "testlike": 0.754342, "first": 0.620914},
+      "2 layers of 128, 10 epochs": {"forward": 0.772771, "testlike": 0.783851, "first": 0.651858},
+      "2 layers of 128, 30 epochs": {"forward": 0.763057, "testlike": 0.758718, "first": 0.645204},
+      "2 layers of 128, 100 epochs": {"forward": 0.747943, "testlike": 0.750248, "first": 0.638289},
+      "base": {"forward": 0.778809, "testlike": 0.792326, "first": 0.676338},
+      "5 layers of 128, 30 epochs": {"forward": 0.756244, "testlike": 0.763225, "first": 0.649016},
+      "5 layers of 128, 100 epochs": {"forward": 0.745818, "testlike": 0.749533, "first": 0.624481},
+      "2 layers of 512, 10 epochs": {"forward": 0.77812, "testlike": 0.766945, "first": 0.648421},
+      "2 layers of 512, 30 epochs": {"forward": 0.757277, "testlike": 0.762805, "first": 0.658478},
+      "2 layers of 512, 100 epochs": {"forward": 0.748344, "testlike": 0.754997, "first": 0.655283}
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "description": "E35: are the new features better in a model of their own, averaged with the control?",
+  "members": {"control": "E35", "new features": "E35_new_features"},
+  "of": "log-odds",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "submission": {"scale": "match"},
+  "expected": {"auc": {"base": {"forward": 0.825106, "testlike": 0.822765, "first": 0.698417}}}
+}

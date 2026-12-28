@@ -1,0 +1,58 @@
+{
+  "description": "E58: what does each step of the final SVM contribute? Every variant undoes one of them, and the last one almost all.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "one window": {
+      "features": {
+        "Dog": ["fft_one_window", "bands_one_window"],
+        "Patient": ["channel_average/fft_one_window", "channel_average/bands_one_window"]
+      }
+    },
+    "absolute spectra": {"relative_spectrum": false},
+    "no bands": {"leave_out": ["bands"]},
+    "no signal correlations": {"leave_out": ["signal"]},
+    "no spectra correlations": {"leave_out": ["spectracorr"]},
+    "no spectra": {"leave_out": ["spectra"], "model": {"group_weights": null}},
+    "no channel average": {
+      "fill_missing": {"Patient": "interpolate"},
+      "features": {"Dog": ["fft", "bands"], "Patient": ["subject_norm/fft", "bands"]},
+      "fill_missing": {"Patient": "interpolate"}
+    },
+    "first SVM settings": {"model": {"C": 1, "gamma": 1}},
+    "logistic regression": {"model": {"type": "logistic", "alpha": 0.01}},
+    "no weights by time": {"model": {"time_ratio": 1}},
+    "full weight for the spectra": {"model": {"group_weights": {"spectra": 1}}},
+    "2 interictal per preictal": {"interictal_per_preictal": 2},
+    "all undone": {
+      "features": {
+        "Dog": ["fft_one_window", "bands_one_window"],
+        "Patient": ["subject_norm/fft_one_window", "bands_one_window"]
+      },
+      "relative_spectrum": false,
+      "leave_out": ["bands"],
+      "interictal_per_preictal": 2,
+      "model": {"C": 1, "gamma": 1, "time_ratio": 1, "group_weights": null}
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.859686, "testlike": 0.854283, "first": 0.710938},
+      "one window": {"forward": 0.824453, "testlike": 0.802742, "first": 0.703797},
+      "absolute spectra": {"forward": 0.846948, "testlike": 0.832141, "first": 0.680903},
+      "no bands": {"forward": 0.850922, "testlike": 0.846276, "first": 0.686345},
+      "no signal correlations": {"forward": 0.851495, "testlike": 0.847782, "first": 0.700719},
+      "no spectra correlations": {"forward": 0.859304, "testlike": 0.853706, "first": 0.712222},
+      "no spectra": {"forward": 0.856461, "testlike": 0.845816, "first": 0.722954},
+      "no channel average": {"forward": 0.85699, "testlike": 0.852115, "first": 0.702056},
+      "first SVM settings": {"forward": 0.843499, "testlike": 0.835312, "first": 0.71782},
+      "logistic regression": {"forward": 0.839748, "testlike": 0.845811, "first": 0.705503},
+      "no weights by time": {"forward": 0.855094, "testlike": 0.852778, "first": 0.722563},
+      "full weight for the spectra": {"forward": 0.856512, "testlike": 0.853499, "first": 0.701688},
+      "2 interictal per preictal": {"forward": 0.838502, "testlike": 0.819068, "first": 0.697459},
+      "all undone": {"forward": 0.788147, "testlike": 0.747602, "first": 0.65341}
+    }
+  }
+}

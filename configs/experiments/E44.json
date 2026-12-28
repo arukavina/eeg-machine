@@ -1,0 +1,37 @@
+{
+  "description": "E44: do frames of 60 seconds that overlap by half help, for training, for scoring or for both?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "overlap in training": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"}
+    },
+    "overlap in scoring": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "every second", "scoring": "all"}
+    },
+    "overlap in both": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      }
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937},
+      "overlap in training": {"forward": 0.849592, "testlike": 0.847984, "first": 0.717231},
+      "overlap in scoring": {"forward": 0.85148, "testlike": 0.850518, "first": 0.714882},
+      "overlap in both": {"forward": 0.849719, "testlike": 0.847566, "first": 0.716752}
+    }
+  }
+}

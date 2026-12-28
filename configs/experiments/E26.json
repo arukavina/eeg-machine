@@ -1,0 +1,35 @@
+{
+  "description": "E26: are linear models on windows of 1 minute better than ours? The base is the bagged ridge on the features of the windows.",
+  "features": {"Dog": ["minute"], "Patient": ["channel_average/minute"]},
+  "model": {"type": "bagged_ridge", "n_models": 50, "feature_share": 0.5, "penalty": 0.1, "random_state": 0},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "elastic net, windows": {"model": {"type": "elastic_net", "lam": 0.001, "mix": 0.1, "steps": 500, "limit": 10}},
+    "bagged ridge, windows and whole clip": {
+      "features": {"Dog": ["minute", "whole_clip"], "Patient": ["channel_average/minute", "channel_average/whole_clip"]}
+    },
+    "elastic net, windows and whole clip": {
+      "features": {"Dog": ["minute", "whole_clip"], "Patient": ["channel_average/minute", "channel_average/whole_clip"]},
+      "model": {"type": "elastic_net", "lam": 0.001, "mix": 0.1, "steps": 500, "limit": 10}
+    },
+    "bagged ridge, windows and whole clip, with roots and squares": {
+      "features": {"Dog": ["minute", "whole_clip"], "Patient": ["channel_average/minute", "channel_average/whole_clip"]},
+      "model": {"roots_and_squares": true}
+    },
+    "elastic net, windows and whole clip, with roots and squares": {
+      "features": {"Dog": ["minute", "whole_clip"], "Patient": ["channel_average/minute", "channel_average/whole_clip"]},
+      "model": {"type": "elastic_net", "lam": 0.001, "mix": 0.1, "steps": 500, "limit": 10, "roots_and_squares": true}
+    }
+  },
+  "submission": {"scale": "match", "fill_missing": "interpolate", "model": {"random_state": 2806}},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.794916, "testlike": 0.769661, "first": 0.73467},
+      "elastic net, windows": {"forward": 0.80578, "testlike": 0.796187, "first": 0.701648},
+      "bagged ridge, windows and whole clip": {"forward": 0.754815, "testlike": 0.729793, "first": 0.744933},
+      "elastic net, windows and whole clip": {"forward": 0.779504, "testlike": 0.764147, "first": 0.682708},
+      "bagged ridge, windows and whole clip, with roots and squares": {"forward": 0.752684, "testlike": 0.726471, "first": 0.763668},
+      "elastic net, windows and whole clip, with roots and squares": {"forward": 0.795627, "testlike": 0.756939, "first": 0.683994}
+    }
+  }
+}

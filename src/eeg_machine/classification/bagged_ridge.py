@@ -1,6 +1,5 @@
 """
-A classifier which averages many strongly regularized linear models. It follows the description of Medrr, the team with the
-highest score in the Kaggle competition.
+A classifier which averages many strongly regularized linear models.
 """
 
 # Libs
@@ -17,17 +16,19 @@ class BaggedRidge(ClassifierMixin, BaseEstimator):
     scores from the models that didn't see the recording.
     """
 
-    def __init__(self, n_models=50, feature_share=0.5, penalty=0.1, random_state=None):
+    def __init__(self, n_models=50, feature_share=0.5, penalty=0.1, random_state=None, limit=10):
         """
         :param n_models: The number of models to average.
         :param feature_share: The share of the features that each model uses.
         :param penalty: The ridge penalty per feature used, for the mean squared error of standardized features.
         :param random_state: Seed
+        :param limit: The standardized features are cut at +- this value.
         """
         self.n_models = n_models
         self.feature_share = feature_share
         self.penalty = penalty
         self.random_state = random_state
+        self.limit = limit
 
     def fit(self, X, y):
         """
@@ -65,7 +66,7 @@ class BaggedRidge(ClassifierMixin, BaseEstimator):
         return self
 
     def _standardize(self, X):
-        return np.clip((X - self.center_) / self.scale_, -10, 10)
+        return np.clip((X - self.center_) / self.scale_, -self.limit, self.limit)
 
     def _fit_ridge(self, X, y, weights):
         center, mean = weights @ X, weights @ y

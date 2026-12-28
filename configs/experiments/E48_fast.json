@@ -1,0 +1,21 @@
+{
+  "description": "E48: the power of the fast bands, which only the patients have, added to the setup of submission_18.",
+  "features": {
+    "Dog": ["fft", "bands"],
+    "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/slow_loud_fast"]
+  },
+  "relative_spectrum": true,
+  "leave_out": {"Patient": ["slow", "loud"]},
+  "model": {
+    "Dog": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
+    "Patient": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4}
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {"4 times the weight": {"model": {"Patient": {"group_weights": {"fast": 4}}}}},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.859147, "testlike": 0.854492, "first": 0.711691},
+      "4 times the weight": {"forward": 0.857096, "testlike": 0.854408, "first": 0.713201}
+    }
+  }
+}

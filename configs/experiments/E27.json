@@ -1,0 +1,18 @@
+{
+  "description": "E27: do the channel average (E25) and the bagged ridge (E26) add up?",
+  "members": {"ensemble": "E25", "ridge": "E26"},
+  "of": "log-odds",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "channel average not subtracted": {"members": {"ensemble": {"config": "E25", "variant": "channel average not subtracted"}}},
+    "without the ridge": {"members": ["ensemble"]}
+  },
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.850891, "testlike": 0.837045, "first": 0.730325},
+      "channel average not subtracted": {"forward": 0.849176, "testlike": 0.833147, "first": 0.725944},
+      "without the ridge": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043}
+    }
+  }
+}

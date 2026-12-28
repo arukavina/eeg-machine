@@ -1,5 +1,5 @@
 """
-Module for loading wavelet, hills, bands and minute features, which share the same file format.
+Module for loading wavelet, fft, bands and minute features, which share the same file format.
 """
 
 # Built-in/Generic Imports
@@ -17,7 +17,7 @@ from eeg_machine.features.wavelets import eeg_rhythms
 
 def load_csv(filename, frame_length=12, sliding_frames=False, average_windows=False):
     """
-    Loads the wavelet or hills features from the given filename.
+    Loads the wavelet or fft features from the given filename.
     :param filename: The filename to load features from.
     :param frame_length: The desired frame length in windows to use.
     :param sliding_frames: If True, the data will be extended by using sliding frames of the feature windows.
@@ -42,7 +42,7 @@ def load_csv(filename, frame_length=12, sliding_frames=False, average_windows=Fa
     n_windows = from_file_array.shape[0]*12
 
     # The wavelet files have all the windows of the first band, then all the windows of the next band and so on.
-    # Put the bands of each window together, like the hills files
+    # Put the bands of each window together, like the fft files
     if 'wavelet' in os.path.basename(filename):
         by_band = from_file_array.reshape(len(from_file_array), len(eeg_rhythms()), 12, -1)
         from_file_array = by_band.swapaxes(1, 2).reshape(from_file_array.shape)

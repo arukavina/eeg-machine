@@ -22,15 +22,18 @@ def main():
                         help="Compare the results with the recorded ones. The exit code is 1 if they don't match.",
                         action='store_true')
     parser.add_argument("--processes", help="The number of worker processes.", type=int, default=4)
+    parser.add_argument("--fresh", help="Read all feature files again and train everything again, without reusing "
+                                        "finished parts.",
+                        action='store_true')
     parser.add_argument("--subjects",
-                        help="Only use these subjects, separated by commas. The recorded results are for all of them, "
-                             "so it can't be combined with --check.",
+                        help="Only use these subjects, separated by commas. The recorded results are for all subjects "
+                             "of the config, so it can't be combined with --check.",
                         type=lambda text: text.split(','))
     args = parser.parse_args()
     if args.subjects and not set(args.subjects) <= set(fu.SUBJECTS):
         parser.error("Unknown subjects, use some of {}".format(','.join(fu.SUBJECTS)))
     if args.subjects and args.check:
-        parser.error("--check needs all subjects")
+        parser.error("--check needs all subjects of the config")
 
     config = experiment.load_config(args.config)
     name = os.path.splitext(os.path.basename(args.config))[0]
@@ -40,10 +43,10 @@ def main():
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
     _, listener = setup_logging('eeg-experiment', timestamp)
     try:
-        aucs, submission = experiment.run(config, name, args.subjects or fu.SUBJECTS, args.processes)
+        results = experiment.run(config, name, args.subjects, args.processes, args.fresh)
     finally:
         listener.stop()
-    if args.check and not experiment.check(config, aucs, submission):
+    if args.check and not experiment.check(config, *results):
         sys.exit(1)
 
 

@@ -4,8 +4,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.metrics import roc_auc_score
 
-from eeg_machine.classification import experiment, validation
+from eeg_machine.classification import experiment, models, network, validation
 from eeg_machine.cli import experiment as experiment_cli
 from eeg_machine.datasets import matrix
 
@@ -33,10 +34,10 @@ def test_time_splits_keep_recordings_together(cut):
 
 
 def test_experiment_from_config(tmp_path, monkeypatch):
-    """Runs a config on hills features where the correlations of the preictal clips are higher."""
+    """Runs a config on fft features where the correlations of the preictal clips are higher."""
     rng = np.random.default_rng(0)
     for subject in ("Dog_1", "Dog_2"):
-        folder = tmp_path / "output" / "features" / "hills" / subject
+        folder = tmp_path / "output" / "features" / "fft" / subject
         folder.mkdir(parents=True)
         # Recordings of 2 clips. Test clips 1-3 look interictal and 4-6 look preictal
         names = []
@@ -47,11 +48,11 @@ def test_experiment_from_config(tmp_path, monkeypatch):
                 features[:, :, :6] += mean
                 features[0, :, 0] = np.nan if i == 1 else features[0, :, 0]
                 names.append(f"{subject}_{clip_type}_segment_{i:04d}")
-                np.savetxt(folder / f"{names[-1]}_hills.csv", features.reshape(5, -1), delimiter=",")
+                np.savetxt(folder / f"{names[-1]}_fft.csv", features.reshape(5, -1), delimiter=",")
         pd.DataFrame({"segment": [f"{name}.mat" for name in names[:20]],
                       "recording": np.repeat(range(1, 11), 2)}).to_csv(folder / "recordings.csv", index=False)
 
-    config = {"features": {"Dog": ["hills"]}, "relative_spectrum": True,
+    config = {"features": {"Dog": ["fft"]}, "relative_spectrum": True,
               "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
               "validation": {"splits": ["forward", "recording"], "cuts": ["half"], "seeds": 1},
               "variants": {"only spectra": {"model": {"group_weights": {"signal": 0, "spectracorr": 0}}}},
@@ -76,5 +77,66 @@ def test_experiment_from_config(tmp_path, monkeypatch):
     config["expected"] = {"auc": {"base": {"forward": 1, "recording": 1}}}
     assert experiment.check(config, *experiment.run(config, "again", ["Dog_1", "Dog_2"]))
     assert set(Path("output/replication/parts").rglob("*.csv")) == parts
+
+    # The average of a config with itself, with a learned slope, keeps the order of the scores
+    Path("average.json").write_text(json.dumps({
+        "members": {"one": "test", "two": {"config": "test", "scale": "median"}}, "validation": config["validation"],
+        "submission": {"scale": "none", "file": "uploaded.csv"}, "expected": config["expected"]}))
+    config["submission"]["slope"] = "between"
+    Path("test.json").write_text(json.dumps(config))
+    average = experiment.load_config("average.json")
+    assert experiment.check(average, *experiment.run(average, "average", ["Dog_1", "Dog_2"]))
+
     config["model"]["group_weights"] = {"signal": 0, "spectracorr": 0}
     assert not experiment.check(config, *experiment.run(config, "changed", ["Dog_1", "Dog_2"]))
+
+
+def test_variants():
+    svm = {"type": "svm", "C": 1, "gamma": 1, "group_weights": {"spectra": 0.5}}
+    variants = experiment.list_variants({
+        "features": {"Dog": ["fft"], "Patient": ["bands"]}, "model": svm,
+        "grid": {"C": [1, 10], "group_weights": {"spectra": [2]}},
+        "variants": {"patients": {"features": {"Patient": ["fft"]}},
+                     "logistic": {"model": {"type": "logistic", "alpha": 1}},
+                     "by species": {"model": {"Dog": svm, "Patient": {"type": "logistic", "alpha": 1}}}}})
+    assert list(variants) == ["base", "C 1, spectra 2", "C 10, spectra 2", "patients", "logistic", "by species"]
+    assert variants["C 10, spectra 2"]["model"] == {**svm, "C": 10, "group_weights": {"spectra": 2}}
+    assert variants["patients"]["features"] == {"Dog": ["fft"], "Patient": ["fft"]}
+    assert variants["logistic"]["model"] == {"type": "logistic", "alpha": 1}
+    _, settings = experiment.subject_settings(variants["by species"], "Patient_1", None)
+    assert settings["model"]["type"] == "logistic"
+
+
+@pytest.mark.parametrize("model", [
+    {"type": "logistic", "alpha": 0.01}, {"type": "knn", "neighbors": 5}, {"type": "elastic_net"},
+    {"type": "kmeans_svm", "clusters": 4, "C": 10, "gamma": 0.3},
+    {"type": "network", "layers": [16, 16], "epochs": 30, "starts": 2, "whiten": ["a"], "neighbors": True},
+    {"type": "best_features", "n": 3, "model": {
+        "type": "random_halves", "model": {"type": "average", "of": "probabilities", "members": [{"type": "xgboost"}]}}}])
+def test_models(model):
+    """Every model finds two shifted features among noise, in clips it wasn't trained on."""
+    rng = np.random.default_rng(0)
+    y = np.tile([0, 1], 40)
+    X = rng.normal(size=(80, 5, 6)) + y[:, None, None] * np.array([1.5, 0, 0, 1.5, 0, 0])
+    X, X_new = X[:40].reshape(200, 6).astype("float32"), X[40:].reshape(200, 6).astype("float32")
+    recordings = np.repeat([f"recording_{i // 4}" for i in range(40)], 5)
+    training = models.Training(X, np.repeat(y[:40], 5), None, recordings, np.repeat(["a", "b"], 3), frames=5)
+    scores = models.fit(training, model)(X_new).reshape(40, 5).mean(axis=1)
+    assert roc_auc_score(y[40:], scores) > 0.95
+
+
+def test_network_gradients():
+    """The gradients agree with finite differences."""
+    rng = np.random.default_rng(0)
+    X, y = rng.normal(size=(20, 7)), (rng.random((20, 1)) < 0.4).astype(float)
+    sizes = (7, 6, 5, 4, 1)
+    weights = [rng.normal(size=shape) for n_in, n_out in zip(sizes, sizes[1:]) for shape in ((n_in, n_out), n_out)]
+    masks = [(rng.random((20, n)) < 0.5) * 2.0 for n in sizes[1:-1]]
+    for array, gradient in zip(weights, network.loss_and_gradients(weights, X, y, masks)[1]):
+        for i in np.ndindex(array.shape):
+            losses = []
+            for step in (1e-6, -2e-6):
+                array[i] += step
+                losses.append(network.loss_and_gradients(weights, X, y, masks)[0])
+            array[i] += 1e-6
+            assert (losses[0] - losses[1]) / 2e-6 == pytest.approx(gradient[i], abs=1e-6)

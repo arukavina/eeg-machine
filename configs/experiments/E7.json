@@ -1,0 +1,57 @@
+{
+  "description": "E7: what does it cost to put the subjects on one scale with their mean and SD, as the first pipeline did? The patients were normalized by segment at that time.",
+  "features": {"Dog": ["fft", "xcorr", "wavelets"], "Patient": ["fft", "xcorr", "wavelets"]},
+  "fill_missing": "interpolate windows",
+  "interictal_per_preictal": {"clips": 2, "draw": "choice"},
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["recording"], "seeds": 2},
+  "variants": {
+    "logistic, as they are": {"model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7}, "clip_score": "decision"},
+    "logistic, mean and SD, cut at 0 and 1": {
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision",
+      "submission": {"scale": "mean_sd"}
+    },
+    "logistic, mean and SD, not cut": {
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision",
+      "submission": {"scale": "mean_sd_unclipped"}
+    },
+    "logistic, mean and SD of the log-odds": {
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision",
+      "submission": {"scale": "log_odds_mean_sd"}
+    },
+    "logistic, rank": {
+      "model": {"type": "logistic", "alpha": 0.001, "max_iter": 5000, "tol": 1e-7},
+      "clip_score": "decision",
+      "submission": {"scale": "rank"}
+    },
+    "XGBoost, mean and SD, cut at 0 and 1": {"submission": {"scale": "mean_sd"}},
+    "XGBoost, mean and SD, not cut": {"submission": {"scale": "mean_sd_unclipped"}},
+    "XGBoost, mean and SD of the log-odds": {"submission": {"scale": "log_odds_mean_sd"}},
+    "XGBoost, rank": {"submission": {"scale": "rank"}}
+  },
+  "submission": {"scale": "none"},
+  "expected": {
+    "auc": {
+      "logistic, as they are": {"recording": 0.850305},
+      "logistic, mean and SD, cut at 0 and 1": {"recording": 0.792698},
+      "logistic, mean and SD, not cut": {"recording": 0.803261},
+      "logistic, mean and SD of the log-odds": {"recording": 0.836942},
+      "logistic, rank": {"recording": 0.835857},
+      "base": {"recording": 0.85595},
+      "XGBoost, mean and SD, cut at 0 and 1": {"recording": 0.813246},
+      "XGBoost, mean and SD, not cut": {"recording": 0.828772},
+      "XGBoost, mean and SD of the log-odds": {"recording": 0.84366},
+      "XGBoost, rank": {"recording": 0.839492}
+    }
+  }
+}

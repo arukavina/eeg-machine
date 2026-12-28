@@ -1,0 +1,7 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Patient_1", "../../data/Patient_2"],
+  "FEATURE_PATH": "../../output/replication/features/channel_average",
+  "FEATURE_TYPE": ["whole_clip", "slow_loud_fast", "memory", "spikes", "lags", "coupling"],
+  "FEATURE_SETTINGS": {"SUBTRACT_CHANNEL_AVERAGE": true, "SINGLE_PRECISION": true},
+  "WORKERS": 5
+}

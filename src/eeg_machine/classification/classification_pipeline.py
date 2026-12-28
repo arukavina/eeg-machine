@@ -20,7 +20,7 @@ from eeg_machine.util.file_utils import FileHelper
 from eeg_machine.classification import submissions
 from eeg_machine.classification import seizure_modeling
 from eeg_machine.datasets import dataset, features_combined, correlation_convertion, wavelet_classification
-from eeg_machine.features import hills
+from eeg_machine.features import fft
 
 eeg_logger = logging.getLogger(__name__)
 
@@ -312,14 +312,14 @@ def preprocess_features(interictal,
 
 
 def make_spectrum_relative(data, windows):
-    """Applies hills.relative_spectrum to the hills features in *data*, which can be next to other types and the label."""
+    """Applies fft.relative_spectrum to the hills features in *data*, which can be next to other types and the label."""
     names = data.columns.astype(str)
     is_hills = names.str.contains(features_combined.HILLS_COLUMN)
     if not is_hills.any():
         if names.str.contains(':').any():
             raise ValueError("No hills features found. If the data cache is from an older version, use --rebuild-data")
         is_hills = names != 'Preictal'
-    relative = hills.relative_spectrum(data.loc[:, is_hills], windows)
+    relative = fft.relative_spectrum(data.loc[:, is_hills], windows)
     return pd.concat([relative, data.loc[:, ~is_hills]], axis=1)[data.columns]
 
 

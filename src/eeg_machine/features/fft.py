@@ -1,5 +1,5 @@
 """
-Module for Extracting Hills features.
+Module for extracting the fft features: FFT magnitudes and the correlations between channels.
 Creates a feature dictionary from a Segment object, according to the provided transformation function.
 GPL
 """
@@ -30,7 +30,7 @@ eeg_logger = logging.getLogger(__name__)
 FIRST_HZ, LAST_HZ = 1, 48
 
 
-def extract_hills_features_for_segment(segment, transformation=None, feature_length_seconds=60, window_size=5):
+def extract_fft_features_for_segment(segment, transformation=None, feature_length_seconds=60, window_size=5):
     """
     Creates a feature dictionary from a Segment object, according to the provided
     transformation function.
@@ -51,7 +51,7 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
     if transformation is None:
         transformation = FFTWithTimeFreqCorrelation(FIRST_HZ, LAST_HZ, 400, 'usf', segment.get_sampling_frequency())
 
-    eeg_logger.info("Using extraction function: HILLS using {} transformation".format(transformation))
+    eeg_logger.info("Extracting the fft features with the transformation {}".format(transformation))
 
     # Here we define how many windows we will have to concatenate
     # in order to create the features we want
@@ -76,13 +76,13 @@ def extract_hills_features_for_segment(segment, transformation=None, feature_len
 
 def count_channels(n_features):
     """
-    The number of channels, from the number of hills features per window. Each window has c * (c + 1) correlations and
+    The number of channels, from the number of fft features per window. Each window has c * (c + 1) correlations and
     eigenvalues for c channels, followed by the bands of each channel.
     """
     n_bands = LAST_HZ - FIRST_HZ
     n_channels = round((np.sqrt((n_bands + 1)**2 + 4*n_features) - (n_bands + 1)) / 2)
     if n_channels * (n_channels + 1 + n_bands) != n_features:
-        raise ValueError("Not hills features: {} values per window".format(n_features))
+        raise ValueError("Not fft features: {} values per window".format(n_features))
     return n_channels
 
 
@@ -90,7 +90,7 @@ def relative_spectrum(features, windows=1):
     """
     Makes the FFT magnitudes of each channel relative to their sum over all frequencies, so that they describe the shape
     of the spectrum but not the amplitude of the signal. The other features aren't changed.
-    :param features: A DataFrame with hills features, with one frame per row.
+    :param features: A DataFrame with fft features, with one frame per row.
     :param windows: The number of windows in each frame.
     :return: A new DataFrame with the same rows and columns.
     """
@@ -115,6 +115,7 @@ def extract_features(segment_paths,
                      normalize_signal=False,
                      stats_glob=sg.DEFAULT_STATS_GLOB,
                      subtract_channel_average=False,
+                     single_precision=False,
                      only_missing_files=True,
                      feature_length_seconds=60,
                      window_size=5):
@@ -126,10 +127,10 @@ def extract_features(segment_paths,
     :param feature_length_seconds: The length of each frame (feature vector) in seconds.
     :param window_size: The length of the windows in seconds.
     """
-    eeg_logger.info("Starting Hills Extractor")
+    eeg_logger.info("Starting the fft extractor")
 
     feature_extractor.extract(segment_paths,
-                              extractor_function=extract_hills_features_for_segment,  # This is defined above
+                              extractor_function=extract_fft_features_for_segment,  # This is defined above
                               # Arguments for feature_extractor.extract
                               output_dir=output_dir,
                               workers=workers,
@@ -138,6 +139,7 @@ def extract_features(segment_paths,
                               resample_frequency=resample_frequency,
                               stats_directory=stats_glob,
                               subtract_channel_average=subtract_channel_average,
+                              single_precision=single_precision,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
                               # Worker function kwargs:
@@ -148,7 +150,7 @@ def extract_features(segment_paths,
 def main():
     import argparse
     parser = argparse.ArgumentParser(
-        description="Extracts the hills features: FFT magnitudes and correlations between channels.")
+        description="Extracts the fft features: FFT magnitudes and correlations between channels.")
 
     parser.add_argument("segments",
                         help=("The files to process. This can either be the path to a matlab file holding "
@@ -157,7 +159,7 @@ def main():
                         metavar="SEGMENT_FILE")
     parser.add_argument("--csv-directory",
                         help="Directory to write the csv files to.",
-                        default=os.path.join(OUTPUT_DIR, 'features', 'hills'))
+                        default=os.path.join(OUTPUT_DIR, 'features', 'fft'))
     parser.add_argument("--matlab-segment-format",
                         help="Should the segment object be loaded with the old segment format.",
                         action='store_true',
@@ -218,13 +220,13 @@ def main():
 
     timestamp = datetime.datetime.now().strftime("%d-%m-%Y_%H-%M-%S")
 
-    setup_logging('eeg-hills-features', timestamp, args.log_level, args.log_path)
+    setup_logging('eeg-fft-features', timestamp, args.log_level, args.log_path)
 
     # When run with python -m, __name__ is '__main__', which isn't covered by setup_logging
     global eeg_logger
-    eeg_logger = logging.getLogger('eeg_machine.features.hills')
+    eeg_logger = logging.getLogger('eeg_machine.features.fft')
 
-    eeg_logger.info("Calculating Hills features")
+    eeg_logger.info("Calculating fft features")
 
     extract_features(segment_paths=args.segments,
                      output_dir=args.csv_directory,

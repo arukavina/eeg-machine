@@ -1,0 +1,177 @@
+{
+  "description": "E16: the best variants of E16_two_seeds on all 5 seeds. The base is fft with relative spectra, which became submission_3.",
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "fft, logistic": {"model": {"type": "logistic", "alpha": 0.01}, "relative_spectrum": false},
+    "fft, XGBoost": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "relative_spectrum": false
+    },
+    "fft, both": {"relative_spectrum": false},
+    "all sets, logistic": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01},
+      "relative_spectrum": false
+    },
+    "all sets, XGBoost": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "relative_spectrum": false
+    },
+    "all sets, both": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "relative_spectrum": false
+    },
+    "all sets, without the 50% most shifted, logistic": {
+      "drop_most_shifted": 0.5,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01},
+      "relative_spectrum": false
+    },
+    "all sets, without the 50% most shifted, XGBoost": {
+      "drop_most_shifted": 0.5,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "relative_spectrum": false
+    },
+    "all sets, without the 50% most shifted, both": {
+      "drop_most_shifted": 0.5,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "relative_spectrum": false
+    },
+    "all sets, relative spectra, logistic": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, relative spectra, XGBoost": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, relative spectra, both": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "fft, relative spectra, logistic": {"model": {"type": "logistic", "alpha": 0.01}},
+    "fft, relative spectra, XGBoost": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    }
+  },
+  "submission": {
+    "scale": "match",
+    "file": "submission_3.csv",
+    "model": {
+      "type": "average",
+      "of": "probabilities",
+      "members": [
+        {"type": "logistic", "alpha": 20, "divide": false, "max_iter": 1000},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32,
+          "random_state": 2806
+        }
+      ]
+    }
+  },
+  "expected": {
+    "auc": {
+      "fft, logistic": {"forward": 0.809205, "testlike": 0.793789},
+      "fft, XGBoost": {"forward": 0.809259, "testlike": 0.792276},
+      "fft, both": {"forward": 0.825685, "testlike": 0.804721},
+      "all sets, logistic": {"forward": 0.800377, "testlike": 0.790296},
+      "all sets, XGBoost": {"forward": 0.760177, "testlike": 0.784262},
+      "all sets, both": {"forward": 0.788886, "testlike": 0.792664},
+      "all sets, without the 50% most shifted, logistic": {"forward": 0.832091, "testlike": 0.819782},
+      "all sets, without the 50% most shifted, XGBoost": {"forward": 0.813898, "testlike": 0.791877},
+      "all sets, without the 50% most shifted, both": {"forward": 0.831784, "testlike": 0.811779},
+      "all sets, relative spectra, logistic": {"forward": 0.817575, "testlike": 0.816664},
+      "all sets, relative spectra, XGBoost": {"forward": 0.769288, "testlike": 0.789759},
+      "all sets, relative spectra, both": {"forward": 0.802873, "testlike": 0.80898},
+      "fft, relative spectra, logistic": {"forward": 0.817791, "testlike": 0.821715},
+      "fft, relative spectra, XGBoost": {"forward": 0.830547, "testlike": 0.810679},
+      "base": {"forward": 0.837191, "testlike": 0.82297}
+    }
+  }
+}

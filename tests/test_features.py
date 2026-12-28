@@ -8,7 +8,7 @@ import scipy.io
 from eeg_machine.cli import features as features_cli
 from eeg_machine.datasets import correlation_convertion
 from eeg_machine.datasets import segment as sg
-from eeg_machine.features import (bands, basic_segment_statistics, cross_correlate, feature_extractor, hills,
+from eeg_machine.features import (bands, basic_segment_statistics, cross_correlate, feature_extractor, fft,
                                   minute, transforms, wavelets)
 
 
@@ -27,10 +27,10 @@ def test_transforms(segment_paths):
         assert np.all(np.isfinite(transform.apply(data.copy())))
 
 
-def test_hills_features(segment_paths):
+def test_fft_features(segment_paths):
     segment = sg.Segment(segment_paths[0])
     segment.get_data()[0, 2000:4000] = 0  # A channel that drops out for a window must not stop the extraction
-    features = hills.extract_hills_features_for_segment(segment, feature_length_seconds=60, window_size=5)
+    features = fft.extract_fft_features_for_segment(segment, feature_length_seconds=60, window_size=5)
     assert len(features) == 2
     assert len(features[0]) == len(features[1]) > 0  # No window may be missing from the last frame
     # The extraction must leave the segment alone and not write any plots
@@ -60,6 +60,22 @@ def test_subtract_channel_average(segment_paths, tmp_path):
     np.testing.assert_allclose(list(features[0].values()), list(features[1].values()), atol=1e-6)
 
 
+@pytest.mark.parametrize(("feature_type", "shape"), [
+    ("signal_descriptors", (2, 344)), ("slow_loud_fast", (2, 64)), ("log_power", (3, 112)), ("whole_clip", (1, 307)),
+    ("memory", (2, 240)), ("spikes", (2, 66)), ("lags", (2, 256)), ("coupling", (2, 240))])
+def test_frame_features(segment_paths, feature_type, shape):
+    """The first channel runs 20 ms ahead of the second one, which the lags have to show."""
+    segment = sg.Segment(segment_paths[0])
+    segment.get_data()[1] = np.roll(segment.get_data()[0], 8)
+    features = np.array(list(features_cli.FRAME_FEATURES[feature_type](segment).values()))
+    assert features.shape == shape
+    assert np.all(np.isfinite(features))
+    if feature_type == "lags":
+        n_pairs = 16 * 15 // 2
+        assert np.all(np.tanh(features[:, 0]) > 0.95)  # The largest correlation of the first pair
+        assert np.all(features[:, n_pairs] > 0.8)  # A positive asymmetry: the first channel of the pair is ahead
+
+
 def test_wavelet_synchrony(segment_paths):
     features = wavelets.calculate_segment_wavelet_synchrony(sg.Segment(segment_paths[0]),
                                                             feature_length_seconds=60, window_size=5)
@@ -82,7 +98,7 @@ def test_cross_correlations(segment_paths):
     assert loaded.notna().sum(axis=1).tolist() == [n_pairs, n_pairs - 15]
 
 
-@pytest.mark.parametrize(("feature_type", "workers"), [("hills", 1), ("xcorr", 2)])
+@pytest.mark.parametrize(("feature_type", "workers"), [("fft", 1), ("xcorr", 2)])
 def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_type, workers):
     basic_segment_statistics.calculate_statistics(str(subject_dir), "stats")
     settings = {

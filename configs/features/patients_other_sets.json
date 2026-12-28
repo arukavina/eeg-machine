@@ -1,0 +1,7 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Patient_1", "../../data/Patient_2"],
+  "FEATURE_PATH": "../../output/replication/features",
+  "FEATURE_TYPE": ["signal_descriptors", "log_power"],
+  "FEATURE_SETTINGS": {"SINGLE_PRECISION": true},
+  "WORKERS": 5
+}

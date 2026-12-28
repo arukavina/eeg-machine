@@ -130,8 +130,8 @@ class FileHelper:
 
 def get_feature_set_folder(feature_folder):
     """
-    Returns the last two parts of the path of a feature folder, for example 'hills/Dog_1' for
-    'output/features/hills/Dog_1'. The cache, models and scores of the features are kept in folders with this name.
+    Returns the last two parts of the path of a feature folder, for example 'fft/Dog_1' for
+    'output/features/fft/Dog_1'. The cache, models and scores of the features are kept in folders with this name.
     """
     parent, subject = os.path.split(os.path.abspath(feature_folder))
     return os.path.join(os.path.basename(parent), subject)

@@ -1,0 +1,228 @@
+{
+  "description": "E11: which models, and with or without balanced class weights, for the first submission with all feature sets? The base is logistic regression and XGBoost for the dogs, and XGBoost alone for the patients.",
+  "features": {
+    "Dog": ["fft", "xcorr", "wavelets"],
+    "Patient": ["subject_norm/fft", "subject_norm/xcorr", "subject_norm/wavelets"]
+  },
+  "fill_missing": "interpolate windows",
+  "model": {
+    "Dog": {
+      "type": "average",
+      "of": "probabilities",
+      "members": [
+        {"type": "logistic", "alpha": 0.01},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32
+        }
+      ]
+    },
+    "Patient": {
+      "type": "xgboost",
+      "n_estimators": 100,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "colsample_bytree": 0.1,
+      "max_bin": 32
+    }
+  },
+  "validation": {"splits": ["recording"], "seeds": 3},
+  "variants": {
+    "logistic": {"model": {"type": "logistic", "alpha": 0.01}},
+    "XGBoost": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "both": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "logistic, balanced": {"model": {"type": "logistic", "alpha": 0.01, "class_weight": "balanced"}},
+    "XGBoost, balanced": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32,
+        "class_weight": "balanced"
+      }
+    },
+    "both, balanced": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01, "class_weight": "balanced"},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32,
+            "class_weight": "balanced"
+          }
+        ]
+      }
+    },
+    "both for the dogs, XGBoost for the patients, balanced": {
+      "model": {
+        "Dog": {
+          "type": "average",
+          "of": "probabilities",
+          "members": [
+            {"type": "logistic", "alpha": 0.01, "class_weight": "balanced"},
+            {
+              "type": "xgboost",
+              "n_estimators": 100,
+              "max_depth": 3,
+              "learning_rate": 0.1,
+              "colsample_bytree": 0.1,
+              "max_bin": 32,
+              "class_weight": "balanced"
+            }
+          ]
+        },
+        "Patient": {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32,
+          "class_weight": "balanced"
+        }
+      }
+    },
+    "base, matched as in E12": {"submission": {"scale": "match"}}
+  },
+  "submission": {"scale": "none"},
+  "expected": {
+    "auc": {
+      "logistic": {"recording": 0.875885},
+      "XGBoost": {"recording": 0.891468},
+      "both": {"recording": 0.898931},
+      "base": {"recording": 0.902777},
+      "logistic, balanced": {"recording": 0.872943},
+      "XGBoost, balanced": {"recording": 0.868702},
+      "both, balanced": {"recording": 0.882484},
+      "both for the dogs, XGBoost for the patients, balanced": {"recording": 0.886727},
+      "base, matched as in E12": {"recording": 0.907922}
+    },
+    "auc_per_subject": {
+      "logistic": {
+        "recording": {
+          "Dog_1": 0.677199,
+          "Dog_2": 0.995773,
+          "Dog_3": 0.930324,
+          "Dog_4": 0.853278,
+          "Dog_5": 0.980617,
+          "Patient_1": 0.614491,
+          "Patient_2": 0.503086
+        }
+      },
+      "XGBoost": {
+        "recording": {
+          "Dog_1": 0.70081,
+          "Dog_2": 0.992953,
+          "Dog_3": 0.908713,
+          "Dog_4": 0.846716,
+          "Dog_5": 0.981852,
+          "Patient_1": 0.898589,
+          "Patient_2": 0.685185
+        }
+      },
+      "both": {
+        "recording": {
+          "Dog_1": 0.708218,
+          "Dog_2": 0.99599,
+          "Dog_3": 0.929546,
+          "Dog_4": 0.863818,
+          "Dog_5": 0.981605,
+          "Patient_1": 0.868754,
+          "Patient_2": 0.627058
+        }
+      },
+      "base": {
+        "recording": {
+          "Dog_1": 0.708218,
+          "Dog_2": 0.99599,
+          "Dog_3": 0.929546,
+          "Dog_4": 0.863818,
+          "Dog_5": 0.981605,
+          "Patient_1": 0.898589,
+          "Patient_2": 0.685185
+        }
+      },
+      "logistic, balanced": {
+        "recording": {
+          "Dog_1": 0.679745,
+          "Dog_2": 0.996622,
+          "Dog_3": 0.930877,
+          "Dog_4": 0.851661,
+          "Dog_5": 0.977901,
+          "Patient_1": 0.617137,
+          "Patient_2": 0.501543
+        }
+      },
+      "XGBoost, balanced": {
+        "recording": {
+          "Dog_1": 0.698495,
+          "Dog_2": 0.991749,
+          "Dog_3": 0.896251,
+          "Dog_4": 0.844413,
+          "Dog_5": 0.97642,
+          "Patient_1": 0.896384,
+          "Patient_2": 0.690844
+        }
+      },
+      "both, balanced": {
+        "recording": {
+          "Dog_1": 0.703819,
+          "Dog_2": 0.996489,
+          "Dog_3": 0.92381,
+          "Dog_4": 0.860606,
+          "Dog_5": 0.977284,
+          "Patient_1": 0.868754,
+          "Patient_2": 0.644033
+        }
+      },
+      "both for the dogs, XGBoost for the patients, balanced": {
+        "recording": {
+          "Dog_1": 0.703819,
+          "Dog_2": 0.996489,
+          "Dog_3": 0.92381,
+          "Dog_4": 0.860606,
+          "Dog_5": 0.977284,
+          "Patient_1": 0.896384,
+          "Patient_2": 0.690844
+        }
+      }
+    }
+  }
+}

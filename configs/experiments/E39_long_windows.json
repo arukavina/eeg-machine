@@ -1,0 +1,12 @@
+{
+  "description": "E39: the average of the three models when the SVM uses windows of 60 seconds and the others don't.",
+  "members": {
+    "logistic": "E40_logistic",
+    "xgboost": {"config": "E40_xgboost", "variant": "settings before"},
+    "svm": "E39_long_windows_svm"
+  },
+  "of": "log-odds",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "submission": {"scale": "match"},
+  "expected": {"auc": {"base": {"forward": 0.849221, "testlike": 0.846806, "first": 0.710122}}}
+}

@@ -1,0 +1,7 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Patient_1", "../../data/Patient_2"],
+  "FEATURE_PATH": "../../output/features",
+  "FEATURE_TYPE": "wavelets",
+  "FEATURE_SETTINGS": {"NORMALIZE_SIGNAL": "segment", "RESAMPLE_FREQUENCY": 400},
+  "WORKERS": 5
+}

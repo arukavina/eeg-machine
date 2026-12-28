@@ -12,6 +12,7 @@ from collections import defaultdict
 import numpy as np
 from scipy.optimize import brentq
 from scipy.special import expit, logit
+from scipy.stats import rankdata
 
 # Own modules
 from eeg_machine.util import file_utils as fu
@@ -107,13 +108,36 @@ def match_share(scores, share):
 
 
 def match_scale(scores, share):
-    """The same as match_share, for an array of scores."""
-    return np.array(list(match_share(dict(enumerate(scores)), share).values()))
+    """The same as match_share, for an array of scores. They are cut at 1e-6 first, like in all recorded validations."""
+    return np.array(list(match_share(dict(enumerate(np.clip(scores, 1e-6, 1 - 1e-6))), share).values()))
+
+
+def center(scores):
+    """Moves the median to 0.5 and halves the distances to it, so that probabilities stay between 0 and 1."""
+    return (scores - np.median(scores)) / 2 + .5
+
+
+def standard_scores(scores, ddof=1):
+    """The distance to the mean in SDs, divided by 2, plus 0.5."""
+    return (scores - scores.mean()) / (2 * scores.std(ddof=ddof)) + .5
+
+
+def log_odds(scores, cut=1e-6):
+    return logit(np.clip(scores, cut, 1 - cut))
 
 
 # Ways to put the subjects on one scale. Each one takes the scores of a subject and the share of preictal clips in its
 # training data, and returns the new scores
-SCALES = {'match': match_scale}
+SCALES = {'none': lambda scores, share: scores,
+          'match': match_scale,
+          'median': lambda scores, share: center(scores),
+          'match_median': lambda scores, share: center(match_scale(scores, share)),
+          'median_log_odds': lambda scores, share: log_odds(scores) - np.median(log_odds(scores)),
+          'mean_sd': lambda scores, share: np.clip(standard_scores(scores), 0, 1),
+          'mean_sd_pipeline': lambda scores, share: np.clip(standard_scores(scores, ddof=0), 0, 1),  # As normalize_scores
+          'mean_sd_unclipped': lambda scores, share: standard_scores(scores),
+          'log_odds_mean_sd': lambda scores, share: standard_scores(log_odds(scores, 1e-7)),
+          'rank': lambda scores, share: rankdata(scores) / len(scores)}
 
 
 def average_scores(score_dicts):

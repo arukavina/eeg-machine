@@ -1,0 +1,41 @@
+{
+  "description": "E39: the same average as E39, but with 10 SVMs for the dogs, each on a random half of the features.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "Dog": {
+      "type": "average",
+      "of": "log-odds",
+      "members": [
+        {"type": "logistic", "alpha": 0.01},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32
+        },
+        {"type": "random_halves", "masks": 10, "share": 0.5, "model": {"type": "svm", "C": 1, "gamma": 1}}
+      ]
+    },
+    "Patient": {
+      "type": "average",
+      "of": "log-odds",
+      "members": [
+        {"type": "logistic", "alpha": 0.01},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32
+        },
+        {"type": "svm", "C": 1, "gamma": 1}
+      ]
+    }
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "expected": {"auc": {"base": {"forward": 0.849321, "testlike": 0.846465, "first": 0.708719}}}
+}

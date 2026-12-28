@@ -1,0 +1,8 @@
+{
+  "description": "E39: the SVM on windows of 60 seconds, a member of E39_long_windows.",
+  "features": {"Dog": ["fft_60s", "bands_60s"], "Patient": ["channel_average/fft_60s", "channel_average/bands_60s"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 1, "gamma": 1},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "expected": {"auc": {"base": {"forward": 0.828571, "testlike": 0.824395, "first": 0.723107}}}
+}

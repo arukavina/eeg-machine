@@ -1,0 +1,28 @@
+{
+  "description": "E26: each linear model averaged with the setup of submission_4, by the log-odds.",
+  "members": {"submission_4": {"config": "E25", "variant": "channel average not subtracted"}, "linear": "E26"},
+  "of": "log-odds",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "elastic net, windows": {"members": {"linear": {"config": "E26", "variant": "elastic net, windows"}}},
+    "bagged ridge, windows and whole clip": {"members": {"linear": {"config": "E26", "variant": "bagged ridge, windows and whole clip"}}},
+    "elastic net, windows and whole clip": {"members": {"linear": {"config": "E26", "variant": "elastic net, windows and whole clip"}}},
+    "bagged ridge, windows and whole clip, with roots and squares": {
+      "members": {"linear": {"config": "E26", "variant": "bagged ridge, windows and whole clip, with roots and squares"}}
+    },
+    "elastic net, windows and whole clip, with roots and squares": {
+      "members": {"linear": {"config": "E26", "variant": "elastic net, windows and whole clip, with roots and squares"}}
+    }
+  },
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.849176, "testlike": 0.833147, "first": 0.725944},
+      "elastic net, windows": {"forward": 0.831098, "testlike": 0.816605, "first": 0.707227},
+      "bagged ridge, windows and whole clip": {"forward": 0.843419, "testlike": 0.829139, "first": 0.737143},
+      "elastic net, windows and whole clip": {"forward": 0.823737, "testlike": 0.807216, "first": 0.702872},
+      "bagged ridge, windows and whole clip, with roots and squares": {"forward": 0.84143, "testlike": 0.826311, "first": 0.745731},
+      "elastic net, windows and whole clip, with roots and squares": {"forward": 0.838129, "testlike": 0.80552, "first": 0.709305}
+    }
+  }
+}

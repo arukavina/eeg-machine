@@ -1,0 +1,25 @@
+{
+  "description": "E46: should the later preictal recordings count more in training, because the test clips come later? In the base the last one counts 4 times as much as the first.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "time_ratio": 4},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "no weights by time": {"model": {"time_ratio": 1}},
+    "last counts 1.5 times": {"model": {"time_ratio": 1.5}},
+    "last counts 2 times": {"model": {"time_ratio": 2}},
+    "first counts 2 times": {"model": {"time_ratio": 0.5}},
+    "first counts 4 times": {"model": {"time_ratio": 0.25}}
+  },
+  "submission": {"scale": "match", "file": "submission_17.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.856518, "testlike": 0.853495, "first": 0.701688},
+      "no weights by time": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937},
+      "last counts 1.5 times": {"forward": 0.853214, "testlike": 0.852072, "first": 0.711033},
+      "last counts 2 times": {"forward": 0.854135, "testlike": 0.852464, "first": 0.707762},
+      "first counts 2 times": {"forward": 0.848924, "testlike": 0.849759, "first": 0.723855},
+      "first counts 4 times": {"forward": 0.843266, "testlike": 0.84616, "first": 0.730531}
+    }
+  }
+}

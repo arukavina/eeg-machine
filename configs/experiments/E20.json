@@ -1,0 +1,117 @@
+{
+  "description": "E20: does the relative power of bands up to 180 Hz, with features of the shape of the signal, add anything to fft?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["subject_norm/fft", "bands"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "fft, logistic": {
+      "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "fft, XGBoost": {
+      "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, both": {"features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]}},
+    "bands, logistic": {"features": {"Dog": ["bands"], "Patient": ["bands"]}, "model": {"type": "logistic", "alpha": 0.01}},
+    "bands, XGBoost": {
+      "features": {"Dog": ["bands"], "Patient": ["bands"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "bands, both": {"features": {"Dog": ["bands"], "Patient": ["bands"]}},
+    "fft and band powers, logistic": {
+      "features": {"Dog": ["fft", "bands_power"], "Patient": ["subject_norm/fft", "bands_power"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "fft and band powers, XGBoost": {
+      "features": {"Dog": ["fft", "bands_power"], "Patient": ["subject_norm/fft", "bands_power"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft and band powers, both": {"features": {"Dog": ["fft", "bands_power"], "Patient": ["subject_norm/fft", "bands_power"]}},
+    "fft and bands, logistic": {"model": {"type": "logistic", "alpha": 0.01}},
+    "fft and bands, XGBoost": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, bands and their SD, logistic": {
+      "features": {"Dog": ["fft", "bands", "bands_sd"], "Patient": ["subject_norm/fft", "bands", "bands_sd"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "fft, bands and their SD, XGBoost": {
+      "features": {"Dog": ["fft", "bands", "bands_sd"], "Patient": ["subject_norm/fft", "bands", "bands_sd"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, bands and their SD, both": {
+      "features": {"Dog": ["fft", "bands", "bands_sd"], "Patient": ["subject_norm/fft", "bands", "bands_sd"]}
+    }
+  },
+  "expected": {
+    "auc": {
+      "fft, logistic": {"forward": 0.817735, "testlike": 0.821624},
+      "fft, XGBoost": {"forward": 0.830547, "testlike": 0.810679},
+      "fft, both": {"forward": 0.837093, "testlike": 0.822932},
+      "bands, logistic": {"forward": 0.821749, "testlike": 0.831745},
+      "bands, XGBoost": {"forward": 0.812515, "testlike": 0.805256},
+      "bands, both": {"forward": 0.826843, "testlike": 0.826191},
+      "fft and band powers, logistic": {"forward": 0.825353, "testlike": 0.828204},
+      "fft and band powers, XGBoost": {"forward": 0.826138, "testlike": 0.813019},
+      "fft and band powers, both": {"forward": 0.836926, "testlike": 0.827627},
+      "fft and bands, logistic": {"forward": 0.831873, "testlike": 0.837674},
+      "fft and bands, XGBoost": {"forward": 0.827573, "testlike": 0.810282},
+      "base": {"forward": 0.841665, "testlike": 0.830269},
+      "fft, bands and their SD, logistic": {"forward": 0.835615, "testlike": 0.837343},
+      "fft, bands and their SD, XGBoost": {"forward": 0.828591, "testlike": 0.814364},
+      "fft, bands and their SD, both": {"forward": 0.842167, "testlike": 0.83211}
+    }
+  }
+}

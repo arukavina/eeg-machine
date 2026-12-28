@@ -1,0 +1,25 @@
+{
+  "description": "E23: the models of several subjects averaged with the subject's own model. The base is the model of all subjects.",
+  "members": {"own": "E23", "shared": {"config": "E23", "variant": "all subjects"}},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "own model on summarized features": {"members": {"shared": {"config": "E23", "variant": "own model on summarized features"}}},
+    "all dogs": {"members": {"shared": {"config": "E23", "variant": "all dogs"}}},
+    "both patients": {"members": {"shared": {"config": "E23", "variant": "both patients"}}},
+    "dogs without Dog_1": {"members": {"shared": {"config": "E23", "variant": "dogs without Dog_1"}}},
+    "all without Dog_1 and Patient_2": {"members": {"shared": {"config": "E23", "variant": "all without Dog_1 and Patient_2"}}},
+    "the other subjects": {"members": {"shared": {"config": "E23", "variant": "the other subjects"}}}
+  },
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.838368, "testlike": 0.81848, "first": 0.710137},
+      "own model on summarized features": {"forward": 0.84036, "testlike": 0.832949, "first": 0.70612},
+      "all dogs": {"forward": 0.824604, "testlike": 0.802258, "first": 0.695045},
+      "both patients": {"forward": 0.842284, "testlike": 0.833586, "first": 0.698758},
+      "dogs without Dog_1": {"forward": 0.829412, "testlike": 0.815563, "first": 0.697894},
+      "all without Dog_1 and Patient_2": {"forward": 0.842602, "testlike": 0.83106, "first": 0.714312},
+      "the other subjects": {"forward": 0.82732, "testlike": 0.794143, "first": 0.674053}
+    }
+  }
+}

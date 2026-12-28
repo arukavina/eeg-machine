@@ -1,0 +1,17 @@
+{
+  "description": "E1: the first pipeline with XGBoost. The file was never uploaded. The settings of each subject are the ones that the original grid search found, copied from its log.",
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "average_windows": false,
+  "fill_missing": "interpolate",
+  "interictal_per_preictal": {"clips": 2, "draw": "before split"},
+  "model": {
+    "Dog_1": {"type": "xgboost", "n_estimators": 300, "max_depth": 6, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
+    "Dog_2": {"type": "xgboost", "n_estimators": 300, "max_depth": 2, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
+    "Dog_3": {"type": "xgboost", "n_estimators": 300, "max_depth": 4, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
+    "Dog_4": {"type": "xgboost", "n_estimators": 300, "max_depth": 2, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
+    "Dog_5": {"type": "xgboost", "n_estimators": 300, "max_depth": 4, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
+    "Patient_1": {"type": "xgboost", "n_estimators": 100, "max_depth": 2, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
+    "Patient_2": {"type": "xgboost", "n_estimators": 100, "max_depth": 2, "learning_rate": 0.03, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806}
+  },
+  "submission": {"scale": "mean_sd_pipeline", "file": "hills_xgboost.csv"}
+}

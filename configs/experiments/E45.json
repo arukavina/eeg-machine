@@ -1,0 +1,133 @@
+{
+  "description": "E45: should the scores of some subjects be spread more than others? The slope of the log-odds is learned inside the training clips: one for each subject, one for all, or between both, the base.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "common slope": {"submission": {"slope": "common"}},
+    "own slope": {"submission": {"slope": "own"}},
+    "slope 0.25": {"submission": {"slope": 0.25}},
+    "slope 0.5": {"submission": {"slope": 0.5}},
+    "slope 0.75": {"submission": {"slope": 0.75}},
+    "slope 1": {"submission": {"slope": 1}},
+    "slope 1.5": {"submission": {"slope": 1.5}},
+    "slope 2": {"submission": {"slope": 2}},
+    "slope 3": {"submission": {"slope": 3}},
+    "slope 4": {"submission": {"slope": 4}},
+    "overlap in training, between both": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"}
+    },
+    "overlap in training, common slope": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": "common"}
+    },
+    "overlap in training, own slope": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": "own"}
+    },
+    "overlap in training, slope 0.25": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 0.25}
+    },
+    "overlap in training, slope 0.5": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 0.5}
+    },
+    "overlap in training, slope 0.75": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 0.75}
+    },
+    "overlap in training, slope 1": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 1}
+    },
+    "overlap in training, slope 1.5": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 1.5}
+    },
+    "overlap in training, slope 2": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 2}
+    },
+    "overlap in training, slope 3": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 3}
+    },
+    "overlap in training, slope 4": {
+      "features": {
+        "Dog": ["fft_overlap", "bands_overlap"],
+        "Patient": ["channel_average/fft_overlap", "channel_average/bands_overlap"]
+      },
+      "frames": {"training": "all", "scoring": "every second"},
+      "submission": {"slope": 4}
+    }
+  },
+  "submission": {"scale": "match", "slope": "between", "file": "submission_16.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.861541, "testlike": 0.855393, "first": 0.71517},
+      "common slope": {"forward": 0.851297, "testlike": 0.850616, "first": 0.70708},
+      "own slope": {"forward": 0.864302, "testlike": 0.852042, "first": 0.716223},
+      "slope 0.25": {"forward": 0.820347, "testlike": 0.813106},
+      "slope 0.5": {"forward": 0.848867, "testlike": 0.843098},
+      "slope 0.75": {"forward": 0.853277, "testlike": 0.850533},
+      "slope 1": {"forward": 0.851883, "testlike": 0.851307, "first": 0.715934},
+      "slope 1.5": {"forward": 0.845587, "testlike": 0.847669},
+      "slope 2": {"forward": 0.840491, "testlike": 0.843658},
+      "slope 3": {"forward": 0.83485, "testlike": 0.836392},
+      "slope 4": {"forward": 0.829082, "testlike": 0.828219},
+      "overlap in training, between both": {"forward": 0.861225, "testlike": 0.853305, "first": 0.722038},
+      "overlap in training, common slope": {"forward": 0.849497, "testlike": 0.847469, "first": 0.711074},
+      "overlap in training, own slope": {"forward": 0.864452, "testlike": 0.850843, "first": 0.724577},
+      "overlap in training, slope 0.25": {"forward": 0.825142, "testlike": 0.818489},
+      "overlap in training, slope 0.5": {"forward": 0.850266, "testlike": 0.84496},
+      "overlap in training, slope 0.75": {"forward": 0.852377, "testlike": 0.849294, "first": 0.721848},
+      "overlap in training, slope 1": {"forward": 0.849592, "testlike": 0.847984},
+      "overlap in training, slope 1.5": {"forward": 0.842642, "testlike": 0.843444},
+      "overlap in training, slope 2": {"forward": 0.837729, "testlike": 0.839206},
+      "overlap in training, slope 3": {"forward": 0.832798, "testlike": 0.831547},
+      "overlap in training, slope 4": {"forward": 0.825002, "testlike": 0.822436}
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "description": "E23: can models trained on several subjects help the ones with few recordings? Features are summarized over the channels so that all subjects have the same. Subjects that a variant leaves out keep their own model, the base.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["subject_norm/fft", "bands"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "own model on summarized features": {"features": {"Dog": ["summary"], "Patient": ["subject_norm/summary"]}, "standardize_by": "interictal"},
+    "all dogs": {
+      "features": {"Dog": ["summary"], "Patient": ["subject_norm/fft", "bands"]},
+      "train_on": {"Dog": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5"], "Patient": "self"}
+    },
+    "both patients": {
+      "features": {"Dog": ["fft", "bands"], "Patient": ["subject_norm/summary"]},
+      "train_on": {"Dog": "self", "Patient": ["Patient_1", "Patient_2"]}
+    },
+    "all subjects": {
+      "features": {"Dog": ["summary"], "Patient": ["subject_norm/summary"]},
+      "train_on": {
+        "Dog": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5", "Patient_1", "Patient_2"],
+        "Patient": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5", "Patient_1", "Patient_2"]
+      }
+    },
+    "dogs without Dog_1": {
+      "features": {"Dog": ["summary"], "Patient": ["subject_norm/fft", "bands"]},
+      "train_on": {"Dog": ["Dog_2", "Dog_3", "Dog_4", "Dog_5"], "Patient": "self"}
+    },
+    "all without Dog_1 and Patient_2": {
+      "features": {"Dog": ["summary"], "Patient": ["subject_norm/summary"]},
+      "train_on": {
+        "Dog": ["Dog_2", "Dog_3", "Dog_4", "Dog_5", "Patient_1"],
+        "Patient": ["Dog_2", "Dog_3", "Dog_4", "Dog_5", "Patient_1"]
+      }
+    },
+    "the other subjects": {
+      "features": {"Dog": ["summary"], "Patient": ["subject_norm/summary"]},
+      "train_on": {"Dog": "others", "Patient": "others"}
+    }
+  },
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.841665, "testlike": 0.830269, "first": 0.700202},
+      "own model on summarized features": {"forward": 0.82731, "testlike": 0.822631, "first": 0.69973},
+      "all dogs": {"forward": 0.769187, "testlike": 0.750779, "first": 0.676757},
+      "both patients": {"forward": 0.840242, "testlike": 0.833592, "first": 0.694356},
+      "all subjects": {"forward": 0.787771, "testlike": 0.775378, "first": 0.688403},
+      "dogs without Dog_1": {"forward": 0.784839, "testlike": 0.783847, "first": 0.68435},
+      "all without Dog_1 and Patient_2": {"forward": 0.796423, "testlike": 0.802664, "first": 0.698725},
+      "the other subjects": {"forward": 0.693702, "testlike": 0.641229, "first": 0.585619}
+    }
+  }
+}

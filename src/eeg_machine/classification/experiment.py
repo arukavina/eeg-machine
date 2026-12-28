@@ -3,18 +3,17 @@ Module for running an experiment described by a config file, see configs/experim
 features in output/features and writes the scores of the held-out clips, a report and a submission to
 output/replication/<name>.
 
-Every trained part (one subject, one split, one set of settings) is kept in output/replication/parts, so a run can be
-stopped and started again, and experiments share the parts they have in common. The name of a part depends on the
-settings and the feature files, but not on the code. After changing how a model works, delete that folder. After
-changing how features are loaded, delete output/replication/cache as well.
+Every trained part (one subject, one split, one set of settings) is kept, see scoring.py. So a run can be stopped and
+started again, and experiments share the parts they have in common.
 """
 
 # Built-in/Generic Imports
 import functools
-import hashlib
+import itertools
 import json
 import logging
 import os
+import shutil
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
 # Libs
@@ -22,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 # Own modules
-from eeg_machine.classification import models, validation
+from eeg_machine.classification import scoring, spread, validation
 from eeg_machine.classification.submissions import SCALES
 from eeg_machine.datasets import matrix as mx
 from eeg_machine.util import file_utils as fu
@@ -31,15 +30,18 @@ from eeg_machine.util import settings_util
 experiment_logger = logging.getLogger(__name__)
 
 REPLICATION_DIR = os.path.join(fu.OUTPUT_DIR, 'replication')
-PARTS_DIR = os.path.join(REPLICATION_DIR, 'parts')
 SUBMISSIONS_DIR = os.path.join(fu.OUTPUT_DIR, 'submissions')
 
 BASE = 'base'  # The name of the settings of the config without changes, next to the names of the variants
-KEYS = {'description', 'features', 'relative_spectrum', 'fill_missing', 'model', 'validation', 'variants', 'compare',
-        'submission', 'expected'}
+# The settings of a variant. A config with 'members' has no model of its own, it averages the scores of other configs
+VARIANT_KEYS = {*scoring.DATA_SETTINGS, *scoring.MODEL_SETTINGS, 'members', 'of', 'grid', 'submission', 'validation'}
+KEYS = VARIANT_KEYS | {'description', 'subjects', 'variants', 'compare', 'expected'}
+# The rest of 'submission' are changes of the settings that only count for the test clips
+SUBMISSION_KEYS = {'scale', 'file', 'slope'}
+LEARNED_SLOPES = ('own', 'common', 'between')
 
-# The most parts of a subject that are trained at the same time. They have the most clips and need several GB each
-MAX_PROCESSES = {'Dog_3': 4, 'Dog_4': 6}
+# The most jobs of a subject that run at the same time. These have the most clips and need up to 5 GB each
+MAX_PROCESSES = {'Dog_3': 3, 'Dog_4': 5}
 
 # A replication may differ this much from the recorded results
 AUC_TOLERANCE = .001
@@ -47,123 +49,258 @@ MIN_CORRELATION = .999
 
 
 def load_config(path):
-    """Reads the config file of an experiment."""
+    """Reads the config file of an experiment. The names of other configs in 'members' are replaced by their settings."""
     config = settings_util.get_settings(path)
-    unknown = set(config) - KEYS
-    if unknown:
-        raise ValueError("Unknown keys in {}: {}".format(path, sorted(unknown)))
+    check_keys(config, KEYS, path)
+    for settings in [config, *config.get('variants', {}).values()]:
+        check_keys(settings.get('submission', {}), {*scoring.DATA_SETTINGS, *scoring.MODEL_SETTINGS, *SUBMISSION_KEYS},
+                   path)
+        members = settings.get('members')
+        if isinstance(members, dict):
+            names = {**config['members'], **members}
+            settings['members'] = {name: load_member(names, name, os.path.dirname(path)) for name in members}
     return config
+
+
+def check_keys(settings, allowed, where):
+    unknown = set(settings) - allowed
+    if unknown:
+        raise ValueError("Unknown keys in {}: {}".format(where, sorted(unknown)))
+
+
+def load_member(members, name, folder):
+    """
+    The settings of a member.
+    :param members: A dictionary from the name of each member to the name of its config, or to a dictionary with 'config'
+                    and optionally 'variant', 'scale' and 'spread_like', which is another member or config.
+    """
+    if name not in members:
+        member = {'config': name}
+    else:
+        member = members[name] if isinstance(members[name], dict) else {'config': members[name]}
+    check_keys(member, {'config', 'variant', 'scale', 'spread_like'}, name)
+    config = load_config(os.path.join(folder, member['config'] + '.json'))
+    settings = list_variants(config)[member.get('variant', BASE)]
+    if 'members' in settings:
+        raise ValueError("The member {} has members itself".format(name))
+    if 'scale' in member:
+        settings = merge(settings, {use: {'scale': member['scale']} for use in ('submission', 'validation')})
+    if 'spread_like' in member:
+        settings = {**settings, 'spread_like': load_member(members, member['spread_like'], folder)}
+    return settings
 
 
 def merge(settings, changes):
     """
     Returns *settings* with the *changes* of a variant. Dictionaries are merged, everything else is replaced. A model
-    with another 'type' replaces the whole model, because its settings have other names.
+    with another 'type' replaces the whole model, because its settings have other names. A dictionary by subject also
+    replaces one value for all subjects, and the other way around.
     """
-    if 'type' in changes and changes['type'] != settings.get('type'):
+    if ('type' in changes and changes['type'] != settings.get('type')) or by_subject(changes) != by_subject(settings):
         return changes
     merged = dict(settings)
     for key, value in changes.items():
-        both = isinstance(value, dict) and isinstance(settings.get(key), dict)
-        merged[key] = merge(settings[key], value) if both else value
+        old = settings.get(key)
+        if key == 'members' and isinstance(old, dict):  # A list chooses some of them, a dictionary adds others
+            merged[key] = {**old, **value} if isinstance(value, dict) else {name: old[name] for name in value}
+        else:
+            merged[key] = merge(old, value) if isinstance(value, dict) and isinstance(old, dict) else value
     return merged
 
 
 def list_variants(config):
-    """A dictionary from the name of each variant to its complete config. The first one is BASE."""
-    variants = {BASE: config}
+    """
+    A dictionary from the name of each variant to its complete settings. The first one is BASE. A 'grid' adds a variant
+    for each combination of its values.
+    """
+    base = {key: value for key, value in config.items() if key in VARIANT_KEYS and key != 'grid'}
+    variants = {BASE: base}
+    add_grid(variants, '', base, config.get('grid', []))
     for name, changes in config.get('variants', {}).items():
-        unknown = set(changes) - {'features', 'relative_spectrum', 'fill_missing', 'model', 'submission'}
-        if name == BASE or unknown:
-            raise ValueError("The variant {!r} has a name or keys that aren't allowed: {}".format(name, unknown))
-        variants[name] = merge(config, changes)
+        check_keys(changes, VARIANT_KEYS, name)
+        if name in variants:
+            raise ValueError("There are two variants with the name {!r}".format(name))
+        variants[name] = merge(base, {key: value for key, value in changes.items() if key != 'grid'})
+        add_grid(variants, name + ', ', variants[name], changes.get('grid', []))
     return variants
 
 
-def for_subject(value, subject):
+def add_grid(variants, prefix, settings, grid):
+    """
+    Adds a variant for each combination of the values in *grid* to *variants*, with a name like "C 10, gamma 0.3".
+    :param grid: Lists of values for the settings of the model, as in {'C': [1, 10], 'group_weights': {'spectra': [0.5, 1]}}, or
+                 a list of such dictionaries.
+    """
+    for part in [grid] if isinstance(grid, dict) else grid:
+        leaves = list(list_leaves(part))
+        for values in itertools.product(*(options for _, options in leaves)):
+            model = settings['model']
+            for (path, _), value in zip(leaves, values):
+                change = value
+                for key in reversed(path):
+                    change = {key: change}
+                model = merge(model, change)
+            name = prefix + ', '.join('{} {}'.format(path[-1], value) for (path, _), value in zip(leaves, values))
+            variants[name] = {**settings, 'model': model}
+
+
+def list_leaves(grid, path=()):
+    """Pairs of the keys that lead to each list of values in nested dictionaries, and the list."""
+    for key, value in grid.items():
+        if isinstance(value, dict):
+            yield from list_leaves(value, (*path, key))
+        else:
+            yield (*path, key), value
+
+
+def by_subject(value):
+    """Whether a setting is a dictionary by subject or species."""
+    return isinstance(value, dict) and bool(value) and set(value) <= {*fu.SUBJECTS, 'Dog', 'Patient'}
+
+
+def for_subject(value, subject, default=None):
     """A setting can be the same for all subjects, or a dictionary by subject ('Dog_3') or by species ('Dog')."""
     species = subject.split('_')[0]
-    if isinstance(value, dict) and (subject in value or species in value):
-        return value.get(subject, value.get(species))
+    if by_subject(value):
+        return value.get(subject, value.get(species, default))
     return value
 
 
-def subject_settings(config, subject):
-    """The settings which decide the scores of a subject."""
-    return {'features': for_subject(config['features'], subject),
-            'relative_spectrum': for_subject(config.get('relative_spectrum', False), subject),
-            'fill_missing': for_subject(config.get('fill_missing', 'median'), subject),
-            'model': for_subject(config['model'], subject)}
+def subject_settings(settings, subject, split):
+    """The settings that decide the scores of a subject: a pair with the DATA_SETTINGS and the MODEL_SETTINGS of scoring."""
+    if is_test(split):
+        changes = settings.get('submission', {})
+        settings = merge(settings, {key: value for key, value in changes.items() if key not in SUBMISSION_KEYS})
+    data, model = ({name: for_subject(settings.get(name, default), subject, default) for name, default in names.items()}
+                   for names in (scoring.DATA_SETTINGS, scoring.MODEL_SETTINGS))
+    if not data['features'] or not model['model']:
+        raise ValueError("The config has no features or no model for {}".format(subject))
 
-
-def part_file(subject, settings, split):
-    """
-    The file for the scores of a part. The name has a hash of everything that decides them.
-    :param split: A tuple (kind, cut, seed), or None for the scores of the test clips.
-    """
-    folders = list(settings['features'])
-    if split and split[0] == 'testlike':
-        folders += validation.test_likeness_sets(subject)
-    fingerprints = [folder_fingerprint(os.path.join(mx.FEATURES_DIR, folder, subject)) for folder in folders]
-    content = json.dumps([subject, settings, split, fingerprints], sort_keys=True)
-    name = '_'.join(str(x) for x in split or ['test']).replace(' ', '-')
-    return os.path.join(PARTS_DIR, subject,
-                        '{}-{}.csv'.format(name, hashlib.sha256(content.encode()).hexdigest()[:16]))
-
-
-folder_fingerprint = functools.lru_cache(maxsize=None)(mx.fingerprint)
-
-
-@functools.lru_cache(maxsize=1)
-def load_matrix(subject, feature_sets, relative_spectrum, fill_missing):
-    """Keeps the last matrix, because a worker often trains several parts of a subject in a row."""
-    return mx.load_matrix(subject, feature_sets, relative_spectrum, fill_missing)
-
-
-def train_part(subject, settings, split, file):
-    """Trains on the training clips of a split and saves the scores of the held-out clips, or of the test clips."""
-    matrix = load_matrix(subject, tuple(settings['features']), settings['relative_spectrum'], settings['fill_missing'])
-    if split is None:
-        everything = np.arange(len(matrix.clips))
-        scores = pd.DataFrame({'clip': matrix.test_clips, 'share': matrix.y.mean(),
-                               'score': fit_and_score(matrix, everything, matrix.X_test, settings['model'])})
+    train_on = data['train_on']
+    if data['standardize_by'] == 'interictal' and not train_on:
+        train_on = [subject]
+    elif train_on == 'self':
+        train_on = None
+    elif train_on == 'others':
+        train_on = [other for other in fu.SUBJECTS if other != subject]
+    if train_on:
+        data['train_on'] = [(other, for_subject(settings['features'], other)) for other in train_on]
     else:
-        folds = []
-        for fold, (training, held_out) in enumerate(validation.split_clips(matrix, subject, *split)):
-            folds.append(pd.DataFrame({
-                'fold': fold, 'clip': matrix.clips[held_out], 'recording': matrix.recordings[held_out],
-                'y': matrix.y[held_out], 'share': matrix.y[training].mean(),
-                'score': fit_and_score(matrix, training, matrix.X[matrix.rows(held_out)], settings['model'])}))
-        scores = pd.concat(folds)
-
-    os.makedirs(os.path.dirname(file), exist_ok=True)
-    temporary = '{}.{}'.format(file, os.getpid())
-    scores.to_csv(temporary, index=False)
-    os.replace(temporary, file)
+        data['train_on'] = None
+    return data, model
 
 
-def fit_and_score(matrix, training, X, model_settings):
-    """Trains on the clips *training* and returns the score of each clip in *X*, the mean over its frames."""
-    rows = matrix.rows(training)
-    predict = models.fit(models.Training(X=matrix.X[rows], y=np.repeat(matrix.y[training], matrix.frames),
-                                         clips=np.repeat(matrix.clips[training], matrix.frames),
-                                         recordings=np.repeat(matrix.recordings[training], matrix.frames),
-                                         groups=matrix.groups), model_settings)
-    return predict(X).reshape(-1, matrix.frames).mean(axis=1)
+def is_test(split):
+    return split is None or split[0] == 'test'
+
+
+def inner_splits(split):
+    """The splits of the training clips that the slope is learned from, see spread.py."""
+    return [('test', 'all', seed, 'inner') for seed in range(5)] if split is None else [(*split, 'inner')]
+
+
+def get_slope(settings):
+    return settings.get('submission', {}).get('slope')
+
+
+def list_parts(settings, subjects, splits):
+    """All parts that the settings of a variant need, as tuples (subject, data settings, model settings, split)."""
+    parts = []
+    for other in [*settings.get('members', {}).values(), *([settings['spread_like']] if 'spread_like' in settings else [])]:
+        parts += list_parts(other, subjects, splits)
+    if 'members' in settings:
+        return parts
+    if get_slope(settings) in LEARNED_SLOPES:
+        splits = [*splits, *(inner for split in splits for inner in inner_splits(split))]
+    return parts + [(subject, *subject_settings(settings, subject, split), split)
+                    for split in splits for subject in subjects]
+
+
+def read_part(settings, subject, split):
+    return read_scores(scoring.part_file(subject, *subject_settings(settings, subject, split), split))
+
+
+@functools.lru_cache(maxsize=2000)
+def read_scores(file):
+    return pd.read_csv(file)
+
+
+def score_split(settings, subjects, split):
+    """
+    The scores of a variant for the held-out clips of a split, or for the test clips if *split* is None.
+    :return: A dictionary from subject to a DataFrame with a row per clip. 'score' is the one of the model or the average of
+             the members, and 'scaled' is on the common scale.
+    """
+    if 'members' in settings:
+        members = [score_split(member, subjects, split) for member in settings['members'].values()]
+        average = scoring.AVERAGES[settings.get('of', 'scores')]
+        tables = {}
+        for subject in subjects:
+            same_clips([member[subject] for member in members])
+            tables[subject] = members[0][subject].assign(
+                score=average([member[subject]['scaled'].to_numpy() for member in members]))
+    else:
+        tables = {subject: read_part(settings, subject, split) for subject in subjects}
+
+    slope = get_slope(settings)
+    slopes = dict.fromkeys(subjects, slope)
+    if slope in LEARNED_SLOPES:
+        slopes = spread.learn_slopes([{subject: read_part(settings, subject, inner) for subject in subjects}
+                                      for inner in inner_splits(split)], slope)
+    reference = score_split(settings['spread_like'], subjects, split) if 'spread_like' in settings else None
+
+    scale = SCALES[get_scale(settings, split)]
+    scaled = {}
+    for subject, table in tables.items():
+        scores = table['score'].to_numpy()
+        if slope is not None:
+            scores = spread.apply_slope(scores, slopes[subject])
+        scores = scale(scores, table['share'].mean())
+        if reference:
+            scores = (scores - .5) * reference[subject]['scaled'].std() / np.std(scores, ddof=1) + .5
+        scaled[subject] = table.assign(scaled=scores)
+    return scaled
+
+
+def get_scale(settings, split):
+    """The name of the scale. The held-out scores have the scale of the submission, unless 'validation' has another one."""
+    scale = settings.get('submission', {}).get('scale', 'none' if 'members' in settings else 'match')
+    if split is not None:
+        scale = settings.get('validation', {}).get('scale', scale)
+    if scale not in SCALES:
+        raise ValueError("Unknown scale {!r}, use one of {}".format(scale, sorted(SCALES)))
+    return scale
+
+
+def same_clips(tables):
+    if any(not table['clip'].equals(tables[0]['clip']) for table in tables):
+        raise ValueError("Some variants or members have other held-out clips")
+
+
+def group_jobs(parts, fresh=False):
+    """
+    Groups the parts that differ only in the model, because they can share a part of the work.
+    :param parts: See list_parts.
+    :param fresh: Train the parts that exist already, too.
+    :return: A list of arguments for scoring.train_part.
+    """
+    files = {scoring.part_file(*part): part for part in parts}  # Variants can share parts
+    missing = {file: part for file, part in files.items() if fresh or not os.path.exists(file)}
+    experiment_logger.info("{} parts to train, {} are reused from {}".format(
+        len(missing), len(files) - len(missing), scoring.PARTS_DIR))
+    jobs = {}
+    for file, (subject, data, model, split) in missing.items():
+        key = json.dumps([subject, data, split], sort_keys=True)
+        jobs.setdefault(key, (subject, data, split, []))[-1].append((model, file))
+    return list(jobs.values())
 
 
 def train_parts(jobs, processes):
-    """
-    Trains the parts that don't exist yet.
-    :param jobs: A list of arguments for train_part.
-    """
-    jobs = list({job[-1]: job for job in jobs}.values())  # Variants can share parts
-    waiting = [job for job in jobs if not os.path.exists(job[-1])]
-    experiment_logger.info("{} parts to train, {} are reused from {}".format(len(waiting), len(jobs) - len(waiting),
-                                                                             PARTS_DIR))
-    waiting.sort(key=lambda job: list(MAX_PROCESSES).index(job[0]) if job[0] in MAX_PROCESSES else len(MAX_PROCESSES))
+    """Runs scoring.train_part for each of the *jobs*."""
+    order = [*MAX_PROCESSES, *(subject for subject in fu.SUBJECTS if subject not in MAX_PROCESSES)]
+    waiting = sorted(jobs, key=lambda job: order.index(job[0]))
     total, running = len(waiting), {}
-    # The parts already run in parallel, so each worker uses one thread
+    # The jobs already run in parallel, so each worker uses one thread
     os.environ.update(dict.fromkeys(('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'), '1'))
     with ProcessPoolExecutor(processes) as executor:
         while waiting or running:
@@ -171,114 +308,116 @@ def train_parts(jobs, processes):
                 of_subject = sum(subject == job[0] for subject in running.values())
                 if len(running) < processes and of_subject < MAX_PROCESSES.get(job[0], processes):
                     waiting.remove(job)
-                    running[executor.submit(train_part, *job)] = job[0]
+                    running[executor.submit(scoring.train_part, *job)] = job[0]
             for future in wait(running, return_when=FIRST_COMPLETED).done:
                 del running[future]
-                future.result()  # Raises the error if the part failed
+                future.result()  # Raises the error if the job failed
                 done = total - len(waiting) - len(running)
                 if done % 50 == 0 or done == total:
-                    experiment_logger.info("{} of {} parts trained".format(done, total))
+                    experiment_logger.info("{} of {} jobs done".format(done, total))
 
 
-def run(config, name, subjects=fu.SUBJECTS, processes=1):
+def read_features(parts, processes):
+    """Reads the feature files before the workers start, which then only need the cache."""
+    folders, subjects = {}, {}
+    for subject, data, _, split in parts:
+        for name, features in [(subject, data['features']), *(data['train_on'] or [])]:
+            averaged = data['average_windows'] and data['fill_missing'] != 'interpolate windows'
+            folders.update(dict.fromkeys((feature_set, name, averaged) for feature_set in features))
+            if split and split[0] == 'testlike':
+                subjects[name] = None
+    for feature_set, subject, average_windows in folders:
+        mx.load_folder(feature_set, subject, processes, average_windows)
+    for subject in subjects:
+        validation.load_test_likeness(subject, processes)
+
+
+def run(config, name, subjects=None, processes=1, fresh=False):
     """
     Runs an experiment.
     :param config: The config, see load_config.
     :param name: The name of the folder for the results, below REPLICATION_DIR.
-    :return: A pair with the AUC over all subjects (kinds of splits x variants) and the submission, a DataFrame with the
-             columns clip and preictal. Each is None if the config doesn't ask for it.
+    :param subjects: By default the subjects of the config, or all of them.
+    :param fresh: If True, all feature files are read again and all parts are trained again.
+    :return: The AUC over all subjects (kinds of splits x variants), the AUC per subject ((kind, subject) x variants) and the
+             submission, a DataFrame with the columns clip and preictal. Each is None if the config doesn't ask for it.
     """
+    subjects = subjects or config.get('subjects', fu.SUBJECTS)
     variants = list_variants(config)
-    scales = {variant: settings.get('submission', {}).get('scale', 'match') for variant, settings in variants.items()}
-    if not set(scales.values()) <= set(SCALES):
-        raise ValueError("Unknown scale in {}, use one of {}".format(scales, sorted(SCALES)))
-    settings = {(variant, subject): subject_settings(variants[variant], subject)
-                for variant in variants for subject in subjects}
-    splits = validation.list_splits(config['validation']) if 'validation' in config else []
+    splits = validation.list_splits(config['validation']) if 'splits' in config.get('validation', {}) else []
     makes_submission = 'file' in config.get('submission', {})
 
-    # Read the feature files before starting the workers, which then only need the cache
-    for subject in subjects:
-        for feature_set in dict.fromkeys(x for variant in variants for x in settings[variant, subject]['features']):
-            mx.load_folder(feature_set, subject, processes)
-        if any(kind == 'testlike' for kind, _, _ in splits):
-            validation.load_test_likeness(subject, processes)
-
-    files = {(variant, subject, split): part_file(subject, settings[variant, subject], split)
-             for variant in variants for subject in subjects for split in splits}
-    test_files = {subject: part_file(subject, settings[BASE, subject], None)
-                  for subject in subjects if makes_submission}
-    jobs = [(subject, settings[variant, subject], split, file) for (variant, subject, split), file in files.items()]
-    jobs += [(subject, settings[BASE, subject], None, file) for subject, file in test_files.items()]
-    train_parts(jobs, processes)
+    parts = [part for settings in variants.values() for part in list_parts(settings, subjects, splits)]
+    if makes_submission:
+        parts += list_parts(variants[BASE], subjects, [None])
+    if fresh:
+        shutil.rmtree(mx.CACHE_DIR, ignore_errors=True)
+    read_features(parts, processes)
+    train_parts(group_jobs(parts, fresh), processes)
+    read_scores.cache_clear()
 
     folder = os.path.join(REPLICATION_DIR, name)
     os.makedirs(folder, exist_ok=True)
-    aucs = submission = None
+    aucs = per_subject = submission = None
     if splits:
-        scores = collect_scores(files, list(variants), subjects, splits)
+        scores, scaled = collect_scores(variants, subjects, splits)
         scores.to_csv(os.path.join(folder, 'scores.csv'), index=False)
-        pairs = config.get('compare') or [(variant, BASE) for variant in variants if variant != BASE]
-        aucs, gains = validation.compare(validation.scale_scores(scores, scales), variants, pairs)
+        pairs = config.get('compare') or [(variant, BASE) for variant in config.get('variants', {})]
+        aucs, gains = validation.compare(scaled, variants, pairs)
         gains.to_csv(os.path.join(folder, 'gains.csv'), index=False)
-        write_report(os.path.join(folder, 'report.txt'), config, aucs, gains,
-                     validation.auc_per_subject(scores, list(variants)))
+        per_subject = validation.auc_per_subject(scores, list(variants))
+        write_report(os.path.join(folder, 'report.txt'), config, aucs, gains, per_subject)
     if makes_submission:
-        submission = make_submission(test_files, scales[BASE])
+        submission = pd.concat(score_split(variants[BASE], subjects, None).values())
+        submission = submission[['clip', 'scaled']].rename(columns={'scaled': 'preictal'})
+        submission = submission.sort_values('clip', ignore_index=True)
         submission.to_csv(os.path.join(folder, 'submission.csv'), index=False)
-    return aucs, submission
+    return aucs, per_subject, submission
 
 
-def collect_scores(files, variants, subjects, splits):
-    """One row per held-out clip of each split, with a column of scores for each variant."""
+def collect_scores(variants, subjects, splits):
+    """Two DataFrames with a row per held-out clip of each split and a column per variant: 'score' and 'scaled' of score_split."""
     rows = []
-    for subject in subjects:
-        for split in splits:
-            parts = {variant: pd.read_csv(files[variant, subject, split]) for variant in variants}
-            table = parts[BASE].drop(columns='score')
-            for column, value in zip(['subject', *validation.SPLIT], [subject, *split]):
-                table.insert(table.columns.get_loc('fold'), column, value)
-            for variant, part in parts.items():
-                if not part['clip'].equals(table['clip']):
-                    raise ValueError("The parts of {} and {} have other clips".format(BASE, variant))
-                table[variant] = part['score']
-            rows.append(table)
-    return pd.concat(rows, ignore_index=True)
-
-
-def make_submission(test_files, scale):
-    """The scores of the test clips of all subjects, on one scale."""
-    parts = [pd.read_csv(file) for file in test_files.values()]
-    return pd.concat([pd.DataFrame({'clip': part['clip'],
-                                    'preictal': SCALES[scale](part['score'].to_numpy(), part['share'].iloc[0])})
-                      for part in parts]).sort_values('clip', ignore_index=True)
+    for split in splits:
+        tables = {name: pd.concat(score_split(settings, subjects, split), names=['subject']).reset_index('subject')
+                  for name, settings in variants.items()}
+        same_clips([table.reset_index() for table in tables.values()])
+        clips = tables[BASE][['subject', 'fold', 'clip', 'recording', 'y', 'share']].assign(
+            **dict(zip(validation.SPLIT, split)))
+        rows.append([pd.concat([clips, *(table[column].rename(name) for name, table in tables.items())], axis=1)
+                     for column in ('score', 'scaled')])
+    return [pd.concat(tables, ignore_index=True) for tables in zip(*rows)]
 
 
 def write_report(file, config, aucs, gains, per_subject):
-    sections = [config.get('description', ''), "AUC over all subjects together", aucs.round(4).to_string()]
+    sections = [config.get('description', ''), "AUC over all subjects together", aucs.T.round(4).to_string()]
     if len(gains):
         sections += ["Gains. lowest: the lowest gain without one of the subjects. share: of the bootstrap samples "
                      "with a gain", gains.round(4).to_string(index=False)]
-    sections += ["AUC per subject", per_subject.round(3).to_string()]
+    sections += ["AUC per subject", per_subject.T.round(3).to_string()]
     text = '\n\n'.join(sections) + '\n'
     with open(file, 'w') as fp:
         fp.write(text)
     print(text)
 
 
-def check(config, aucs, submission):
+def check(config, aucs, per_subject, submission):
     """
     Compares the results of all subjects with the recorded AUCs in 'expected' and with the uploaded submission file.
     Prints every comparison.
     :return: True if all of them are within the tolerances.
     """
+    expected = config.get('expected', {})
+    recorded = [(variant, kind, value, aucs.loc[kind, variant])
+                for variant, kinds in expected.get('auc', {}).items() for kind, value in kinds.items()]
+    recorded += [(variant, '{} {}'.format(kind, subject), value, per_subject.loc[(kind, subject), variant])
+                 for variant, kinds in expected.get('auc_per_subject', {}).items()
+                 for kind, values in kinds.items() for subject, value in values.items()]
     passed = []
-    for variant, expected in config.get('expected', {}).get('auc', {}).items():
-        for kind, recorded in expected.items():
-            new = aucs.loc[kind, variant]
-            passed.append(bool(abs(new - recorded) <= AUC_TOLERANCE))
-            print("{}  {}, {}: AUC {:.5f}, recorded {:.5f}, difference {:+.5f}".format(
-                'ok    ' if passed[-1] else 'FAILED', variant, kind, new, recorded, new - recorded))
+    for variant, kind, value, new in recorded:
+        passed.append(bool(abs(new - value) <= AUC_TOLERANCE))
+        print("{}  {}, {}: AUC {:.5f}, recorded {:.5f}, difference {:+.5f}".format(
+            'ok    ' if passed[-1] else 'FAILED', variant, kind, new, value, new - value))
 
     if submission is not None:
         uploaded = pd.read_csv(os.path.join(SUBMISSIONS_DIR, config['submission']['file']))

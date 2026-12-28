@@ -1,0 +1,46 @@
+{
+  "description": "E24: how to combine the 10 frames of a clip, and how to put the subjects on one scale, with the setup of submission_4.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["subject_norm/fft", "bands"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "median of the frames": {"clip_score": "median"},
+    "rms of the frames": {"clip_score": "rms"},
+    "p-norm 6 of the frames": {"clip_score": "p-norm 6"},
+    "noisy or of the frames": {"clip_score": "noisy or"},
+    "log-odds of the frames": {"clip_score": "log-odds"},
+    "not matched": {"submission": {"scale": "none"}},
+    "centered on the median": {"submission": {"scale": "median"}},
+    "log-odds centered on the median": {"submission": {"scale": "median_log_odds"}}
+  },
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.841665, "testlike": 0.830269, "first": 0.700202},
+      "median of the frames": {"forward": 0.834771, "testlike": 0.817481, "first": 0.695751},
+      "rms of the frames": {"forward": 0.840116, "testlike": 0.833655, "first": 0.699657},
+      "p-norm 6 of the frames": {"forward": 0.837166, "testlike": 0.836301, "first": 0.697515},
+      "noisy or of the frames": {"forward": 0.841645, "testlike": 0.830527, "first": 0.69891},
+      "log-odds of the frames": {"forward": 0.838465, "testlike": 0.820311, "first": 0.698204},
+      "not matched": {"forward": 0.828815, "testlike": 0.807915, "first": 0.692363},
+      "centered on the median": {"forward": 0.776427, "testlike": 0.789555, "first": 0.63235},
+      "log-odds centered on the median": {"forward": 0.788784, "testlike": 0.803114, "first": 0.651525}
+    }
+  }
+}

@@ -1,0 +1,371 @@
+{
+  "description": "E16: some features move a lot between the training and the test clips. Is it better to leave them out or change them? All variants, on 2 seeds.",
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 2},
+  "variants": {
+    "fft, logistic": {"model": {"type": "logistic", "alpha": 0.01}},
+    "fft, XGBoost": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, logistic": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, XGBoost": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, both": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "all sets, without the 10% most shifted, logistic": {
+      "drop_most_shifted": 0.1,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, without the 10% most shifted, XGBoost": {
+      "drop_most_shifted": 0.1,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, without the 10% most shifted, both": {
+      "drop_most_shifted": 0.1,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "all sets, without the 25% most shifted, logistic": {
+      "drop_most_shifted": 0.25,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, without the 25% most shifted, XGBoost": {
+      "drop_most_shifted": 0.25,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, without the 25% most shifted, both": {
+      "drop_most_shifted": 0.25,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "all sets, without the 50% most shifted, logistic": {
+      "drop_most_shifted": 0.5,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, without the 50% most shifted, XGBoost": {
+      "drop_most_shifted": 0.5,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, without the 50% most shifted, both": {
+      "drop_most_shifted": 0.5,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "all sets, without spectra, logistic": {
+      "leave_out": ["spectra"],
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, without spectra, XGBoost": {
+      "leave_out": ["spectra"],
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, without spectra, both": {
+      "leave_out": ["spectra"],
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "all sets, relative spectra, logistic": {
+      "relative_spectrum": true,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, relative spectra, XGBoost": {
+      "relative_spectrum": true,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, relative spectra, both": {
+      "relative_spectrum": true,
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "wavelets and xcorr, logistic": {
+      "features": {"Dog": ["wavelets", "xcorr"], "Patient": ["subject_norm/wavelets", "subject_norm/xcorr"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "wavelets and xcorr, XGBoost": {
+      "features": {"Dog": ["wavelets", "xcorr"], "Patient": ["subject_norm/wavelets", "subject_norm/xcorr"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "wavelets and xcorr, both": {"features": {"Dog": ["wavelets", "xcorr"], "Patient": ["subject_norm/wavelets", "subject_norm/xcorr"]}},
+    "all sets, standardized apart, logistic": {
+      "standardize_by": "own",
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "all sets, standardized apart, XGBoost": {
+      "standardize_by": "own",
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets, standardized apart, both": {
+      "standardize_by": "own",
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      }
+    },
+    "fft and xcorr, logistic": {
+      "features": {"Dog": ["fft", "xcorr"], "Patient": ["subject_norm/fft", "subject_norm/xcorr"]},
+      "model": {"type": "logistic", "alpha": 0.01}
+    },
+    "fft and xcorr, XGBoost": {
+      "features": {"Dog": ["fft", "xcorr"], "Patient": ["subject_norm/fft", "subject_norm/xcorr"]},
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft and xcorr, both": {"features": {"Dog": ["fft", "xcorr"], "Patient": ["subject_norm/fft", "subject_norm/xcorr"]}},
+    "fft, without the 25% most shifted, logistic": {"drop_most_shifted": 0.25, "model": {"type": "logistic", "alpha": 0.01}},
+    "fft, without the 25% most shifted, XGBoost": {
+      "drop_most_shifted": 0.25,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, without the 25% most shifted, both": {"drop_most_shifted": 0.25},
+    "fft, without spectra, logistic": {"leave_out": ["spectra"], "model": {"type": "logistic", "alpha": 0.01}},
+    "fft, without spectra, XGBoost": {
+      "leave_out": ["spectra"],
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, without spectra, both": {"leave_out": ["spectra"]},
+    "fft, relative spectra, logistic": {"relative_spectrum": true, "model": {"type": "logistic", "alpha": 0.01}},
+    "fft, relative spectra, XGBoost": {
+      "relative_spectrum": true,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, relative spectra, both": {"relative_spectrum": true},
+    "fft, standardized apart, logistic": {"standardize_by": "own", "model": {"type": "logistic", "alpha": 0.01}},
+    "fft, standardized apart, XGBoost": {
+      "standardize_by": "own",
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "fft, standardized apart, both": {"standardize_by": "own"}
+  },
+  "expected": {
+    "auc": {
+      "fft, logistic": {"forward": 0.804747, "testlike": 0.776175},
+      "fft, XGBoost": {"forward": 0.810586, "testlike": 0.790724},
+      "base": {"forward": 0.824137, "testlike": 0.798141},
+      "all sets, logistic": {"forward": 0.804795, "testlike": 0.779562},
+      "all sets, XGBoost": {"forward": 0.770297, "testlike": 0.780567},
+      "all sets, both": {"forward": 0.79771, "testlike": 0.787517},
+      "all sets, without the 10% most shifted, logistic": {"forward": 0.811961, "testlike": 0.791904},
+      "all sets, without the 10% most shifted, XGBoost": {"forward": 0.776868, "testlike": 0.773438},
+      "all sets, without the 10% most shifted, both": {"forward": 0.806944, "testlike": 0.785618},
+      "all sets, without the 25% most shifted, logistic": {"forward": 0.817829, "testlike": 0.799526},
+      "all sets, without the 25% most shifted, XGBoost": {"forward": 0.801864, "testlike": 0.788369},
+      "all sets, without the 25% most shifted, both": {"forward": 0.824226, "testlike": 0.798508},
+      "all sets, without the 50% most shifted, logistic": {"forward": 0.832667, "testlike": 0.815773},
+      "all sets, without the 50% most shifted, XGBoost": {"forward": 0.829005, "testlike": 0.783631},
+      "all sets, without the 50% most shifted, both": {"forward": 0.83894, "testlike": 0.807052},
+      "all sets, without spectra, logistic": {"forward": 0.773346, "testlike": 0.776905},
+      "all sets, without spectra, XGBoost": {"forward": 0.73981, "testlike": 0.73599},
+      "all sets, without spectra, both": {"forward": 0.763916, "testlike": 0.760637},
+      "all sets, relative spectra, logistic": {"forward": 0.824632, "testlike": 0.819464},
+      "all sets, relative spectra, XGBoost": {"forward": 0.780883, "testlike": 0.779023},
+      "all sets, relative spectra, both": {"forward": 0.812763, "testlike": 0.804907},
+      "wavelets and xcorr, logistic": {"forward": 0.771346, "testlike": 0.776649},
+      "wavelets and xcorr, XGBoost": {"forward": 0.719944, "testlike": 0.726025},
+      "wavelets and xcorr, both": {"forward": 0.753459, "testlike": 0.758673},
+      "all sets, standardized apart, logistic": {"forward": 0.783253, "testlike": 0.789773},
+      "all sets, standardized apart, XGBoost": {"forward": 0.76823, "testlike": 0.72908},
+      "all sets, standardized apart, both": {"forward": 0.787635, "testlike": 0.749764},
+      "fft and xcorr, logistic": {"forward": 0.810245, "testlike": 0.780957},
+      "fft and xcorr, XGBoost": {"forward": 0.810751, "testlike": 0.790073},
+      "fft and xcorr, both": {"forward": 0.825792, "testlike": 0.795925},
+      "fft, without the 25% most shifted, logistic": {"forward": 0.799805, "testlike": 0.785581},
+      "fft, without the 25% most shifted, XGBoost": {"forward": 0.807595, "testlike": 0.777155},
+      "fft, without the 25% most shifted, both": {"forward": 0.821177, "testlike": 0.798031},
+      "fft, without spectra, logistic": {"forward": 0.787546, "testlike": 0.787961},
+      "fft, without spectra, XGBoost": {"forward": 0.805582, "testlike": 0.76906},
+      "fft, without spectra, both": {"forward": 0.81471, "testlike": 0.787},
+      "fft, relative spectra, logistic": {"forward": 0.817692, "testlike": 0.82296},
+      "fft, relative spectra, XGBoost": {"forward": 0.841675, "testlike": 0.807806},
+      "fft, relative spectra, both": {"forward": 0.842324, "testlike": 0.821236},
+      "fft, standardized apart, logistic": {"forward": 0.795672, "testlike": 0.783459},
+      "fft, standardized apart, XGBoost": {"forward": 0.798027, "testlike": 0.762462},
+      "fft, standardized apart, both": {"forward": 0.812224, "testlike": 0.772746}
+    }
+  }
+}

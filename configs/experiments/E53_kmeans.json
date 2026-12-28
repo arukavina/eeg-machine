@@ -1,0 +1,16 @@
+{
+  "description": "E53: the SVM with the distances to 5 k-means clusters as extra features, for submission_25.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "type": "kmeans_svm",
+    "clusters": 5,
+    "C": 10,
+    "gamma": 0.3,
+    "group_weights": {"spectra": 0.5},
+    "time_ratio": 4
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "scale": "median"},
+  "submission": {"scale": "match_median", "file": "submission_25.csv"},
+  "expected": {"auc": {"base": {"forward": 0.810957, "testlike": 0.81313, "first": 0.668853}}}
+}

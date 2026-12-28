@@ -1,17 +1,33 @@
 """
 Module for extracting features of whole frames, usually one minute: the band features of bands.py for each channel, and how
-the channels relate to each other. They suit linear models, see classification/bagged_ridge.py.
+the channels relate to each other. They suit linear models, see classification/bagged_ridge.py. It also has features of the
+whole clip, which describe how the bands change over the 10 minutes.
 """
 
 # Libs
 import numpy as np
 
 # Own modules
-from eeg_machine.datasets import segment as sg
-from eeg_machine.features import bands, feature_extractor
+from eeg_machine.features import bands
 
 # The limits in Hz of 9 bands, each twice as wide as the one before
 OCTAVES = 180 / 2.0**np.arange(9, -1, -1)
+
+
+def used_magnitudes(windows, sampling_frequency):
+    """
+    Calculates the FFT magnitudes between 0.3 and 180 Hz without the power line noise.
+    :param windows: An array with the samples on the last axis.
+    :param sampling_frequency: The sampling frequency in Hz.
+    :return: The magnitudes, with the frequencies on the last axis, and the frequency of each in Hz.
+    """
+    n_samples = windows.shape[-1]
+    frequencies = np.fft.rfftfreq(n_samples, 1 / sampling_frequency)
+    used = (frequencies >= 0.3) & (frequencies < 180)
+    for mains in bands.MAINS_HZ:
+        used &= np.abs(frequencies - mains) >= bands.MAINS_WIDTH
+    centered = windows - windows.mean(axis=-1, keepdims=True)
+    return np.abs(np.fft.rfft(centered * np.hanning(n_samples)))[..., used], frequencies[used]
 
 
 def minute_features(frame, sampling_frequency):
@@ -23,14 +39,8 @@ def minute_features(frame, sampling_frequency):
              channel, the log variance of each channel, the correlation between the octave spectra of each pair of
              channels, and the eigenvalues of the correlation between the channels over time.
     """
-    n_channels, n_samples = frame.shape
-    frequencies = np.fft.rfftfreq(n_samples, 1 / sampling_frequency)
-    used = (frequencies >= 0.3) & (frequencies < 180)
-    for mains in bands.MAINS_HZ:
-        used &= np.abs(frequencies - mains) >= bands.MAINS_WIDTH
-    centered = frame - frame.mean(axis=1, keepdims=True)
-    magnitude = np.abs(np.fft.rfft(centered * np.hanning(n_samples)))[:, used]
-    frequencies = frequencies[used]
+    n_channels = len(frame)
+    magnitude, frequencies = used_magnitudes(frame, sampling_frequency)
 
     # A constant channel gives nan
     with np.errstate(divide='ignore', invalid='ignore'):
@@ -65,12 +75,30 @@ def extract_minute_features_for_segment(segment, feature_length_seconds=60):
     return {i: minute_features(data[:, start:start + samples], frequency).tolist() for i, start in enumerate(starts)}
 
 
-def extract_features(segment_paths, output_dir, window_size=None, normalize_signal=False,
-                     stats_glob=sg.DEFAULT_STATS_GLOB, **kwargs):
+def extract_clip_features_for_segment(segment, window_size=15):
     """
-    Extracts the features of the segment files in *segment_paths* to csv files in *output_dir*. The frames aren't cut into
-    windows and the signal is never normalized, so *window_size*, *normalize_signal* and *stats_glob* aren't used. See
-    feature_extractor.extract for the other arguments.
+    Calculates features of the whole segment from the log power of each band in windows of *window_size* seconds.
+    :return: A dict with a single row: the SD over time of each band and of the total power for each channel, the
+             correlation of the bands over time for each pair of channels, and the mean of each band and of the total
+             power over the channels.
     """
-    feature_extractor.extract(segment_paths, extractor_function=extract_minute_features_for_segment,
-                              output_dir=output_dir, normalize_signal=False, **kwargs)
+    data = np.asarray(segment.get_data(), dtype=float)
+    frequency = segment.get_sampling_frequency()
+    samples = int(window_size * frequency)
+    starts = [int(i * window_size * frequency) for i in range(round(segment.get_duration() / window_size))]
+    windows = np.stack([data[:, start:start + samples] for start in starts])
+
+    magnitude, frequencies = used_magnitudes(windows, frequency)
+    power = magnitude**2 / samples
+    power = np.stack([power[..., (frequencies >= low) & (frequencies < high)].sum(axis=-1)
+                      for low, high in bands.BANDS.values()] + [power.sum(axis=-1)], axis=-1)
+    log_power = np.log10(power + 1e-6)  # The shape is (windows, channels, bands and total)
+
+    only_bands = log_power[..., :-1]
+    change = (only_bands - only_bands.mean(axis=0)) / (only_bands.std(axis=0) + 1e-9)
+    change = change.transpose(1, 0, 2).reshape(len(data), -1)
+    with np.errstate(divide='ignore', invalid='ignore'):  # A constant channel gives nan
+        correlation = np.corrcoef(change)[np.triu_indices(len(data), 1)]
+
+    return {0: np.concatenate([log_power.std(axis=0).ravel(), correlation,
+                               np.log10(power.mean(axis=1) + 1e-6).mean(axis=0)]).tolist()}

@@ -1,0 +1,8 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Patient_1", "../../data/Patient_2"],
+  "FEATURE_PATH": "../../output/replication/features/channel_average",
+  "FEATURE_TYPE": ["fft", "bands"],
+  "STATS_FILES": "output/statistics/channel_average/*.csv",
+  "FEATURE_SETTINGS": {"WINDOW_SIZE": 20.0, "FRAME_LENGTH": 3, "NORMALIZE_SIGNAL": true, "SUBTRACT_CHANNEL_AVERAGE": true, "SINGLE_PRECISION": true},
+  "WORKERS": 5
+}

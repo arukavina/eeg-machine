@@ -1,0 +1,809 @@
+{
+  "description": "E40: the search for the settings of XGBoost on three sets of features, all settings on 2 seeds.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 600,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 2},
+  "variants": {
+    "all features, 100 trees, rate 0.1, depth 2, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 2, "colsample_bytree": 0.03}
+    },
+    "all features, 100 trees, rate 0.1, depth 2, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 2}
+    },
+    "all features, 100 trees, rate 0.1, depth 3, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "colsample_bytree": 0.03}
+    },
+    "all features, 100 trees, rate 0.1, depth 3, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1}
+    },
+    "all features, 100 trees, rate 0.1, depth 4, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4, "colsample_bytree": 0.03}
+    },
+    "all features, 100 trees, rate 0.1, depth 4, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4}
+    },
+    "all features, 300 trees, rate 0.03, depth 2, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 300, "max_depth": 2, "colsample_bytree": 0.03}
+    },
+    "all features, 300 trees, rate 0.03, depth 2, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 300, "max_depth": 2}
+    },
+    "all features, 300 trees, rate 0.03, depth 3, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 300, "colsample_bytree": 0.03}
+    },
+    "all features, 300 trees, rate 0.03, depth 3, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 300}
+    },
+    "all features, 300 trees, rate 0.03, depth 4, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 300, "max_depth": 4, "colsample_bytree": 0.03}
+    },
+    "all features, 300 trees, rate 0.03, depth 4, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"n_estimators": 300, "max_depth": 4}
+    },
+    "all features, 600 trees, rate 0.03, depth 2, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"max_depth": 2, "colsample_bytree": 0.03}
+    },
+    "all features, 600 trees, rate 0.03, depth 2, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"max_depth": 2}
+    },
+    "all features, 600 trees, rate 0.03, depth 3, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"colsample_bytree": 0.03}
+    },
+    "all features, 600 trees, rate 0.03, depth 3, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      }
+    },
+    "all features, 600 trees, rate 0.03, depth 4, 3% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"max_depth": 4, "colsample_bytree": 0.03}
+    },
+    "all features, 600 trees, rate 0.03, depth 4, 10% of the columns": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"max_depth": 4}
+    },
+    "100 trees, rate 0.1, depth 2, 3% of the columns": {"model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 2, "colsample_bytree": 0.03}},
+    "100 trees, rate 0.1, depth 2, 10% of the columns": {"model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 2}},
+    "100 trees, rate 0.1, depth 3, 3% of the columns": {"model": {"n_estimators": 100, "learning_rate": 0.1, "colsample_bytree": 0.03}},
+    "100 trees, rate 0.1, depth 3, 10% of the columns": {"model": {"n_estimators": 100, "learning_rate": 0.1}},
+    "100 trees, rate 0.1, depth 4, 3% of the columns": {"model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4, "colsample_bytree": 0.03}},
+    "100 trees, rate 0.1, depth 4, 10% of the columns": {"model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4}},
+    "300 trees, rate 0.03, depth 2, 3% of the columns": {"model": {"n_estimators": 300, "max_depth": 2, "colsample_bytree": 0.03}},
+    "300 trees, rate 0.03, depth 2, 10% of the columns": {"model": {"n_estimators": 300, "max_depth": 2}},
+    "300 trees, rate 0.03, depth 3, 3% of the columns": {"model": {"n_estimators": 300, "colsample_bytree": 0.03}},
+    "300 trees, rate 0.03, depth 3, 10% of the columns": {"model": {"n_estimators": 300}},
+    "300 trees, rate 0.03, depth 4, 3% of the columns": {"model": {"n_estimators": 300, "max_depth": 4, "colsample_bytree": 0.03}},
+    "300 trees, rate 0.03, depth 4, 10% of the columns": {"model": {"n_estimators": 300, "max_depth": 4}},
+    "600 trees, rate 0.03, depth 2, 3% of the columns": {"model": {"max_depth": 2, "colsample_bytree": 0.03}},
+    "600 trees, rate 0.03, depth 2, 10% of the columns": {"model": {"max_depth": 2}},
+    "600 trees, rate 0.03, depth 3, 3% of the columns": {"model": {"colsample_bytree": 0.03}},
+    "600 trees, rate 0.03, depth 4, 3% of the columns": {"model": {"max_depth": 4, "colsample_bytree": 0.03}},
+    "600 trees, rate 0.03, depth 4, 10% of the columns": {"model": {"max_depth": 4}},
+    "with coupling and spikes, 100 trees, rate 0.1, depth 2, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 2, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 100 trees, rate 0.1, depth 2, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 2}
+    },
+    "with coupling and spikes, 100 trees, rate 0.1, depth 3, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 100 trees, rate 0.1, depth 3, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1}
+    },
+    "with coupling and spikes, 100 trees, rate 0.1, depth 4, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 100 trees, rate 0.1, depth 4, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4}
+    },
+    "with coupling and spikes, 300 trees, rate 0.03, depth 2, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 300, "max_depth": 2, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 300 trees, rate 0.03, depth 2, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 300, "max_depth": 2}
+    },
+    "with coupling and spikes, 300 trees, rate 0.03, depth 3, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 300, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 300 trees, rate 0.03, depth 3, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 300}
+    },
+    "with coupling and spikes, 300 trees, rate 0.03, depth 4, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 300, "max_depth": 4, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 300 trees, rate 0.03, depth 4, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"n_estimators": 300, "max_depth": 4}
+    },
+    "with coupling and spikes, 600 trees, rate 0.03, depth 2, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"max_depth": 2, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 600 trees, rate 0.03, depth 2, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"max_depth": 2}
+    },
+    "with coupling and spikes, 600 trees, rate 0.03, depth 3, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 600 trees, rate 0.03, depth 3, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      }
+    },
+    "with coupling and spikes, 600 trees, rate 0.03, depth 4, 3% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"max_depth": 4, "colsample_bytree": 0.03}
+    },
+    "with coupling and spikes, 600 trees, rate 0.03, depth 4, 10% of the columns": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"max_depth": 4}
+    }
+  },
+  "expected": {
+    "auc": {
+      "all features, 100 trees, rate 0.1, depth 2, 3% of the columns": {"forward": 0.822023, "testlike": 0.796637},
+      "all features, 100 trees, rate 0.1, depth 2, 10% of the columns": {"forward": 0.8108, "testlike": 0.790512},
+      "all features, 100 trees, rate 0.1, depth 3, 3% of the columns": {"forward": 0.824963, "testlike": 0.803463},
+      "all features, 100 trees, rate 0.1, depth 3, 10% of the columns": {"forward": 0.819659, "testlike": 0.799241},
+      "all features, 100 trees, rate 0.1, depth 4, 3% of the columns": {"forward": 0.824478, "testlike": 0.810439},
+      "all features, 100 trees, rate 0.1, depth 4, 10% of the columns": {"forward": 0.817389, "testlike": 0.801765},
+      "all features, 300 trees, rate 0.03, depth 2, 3% of the columns": {"forward": 0.823276, "testlike": 0.793892},
+      "all features, 300 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.813112, "testlike": 0.789073},
+      "all features, 300 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.826443, "testlike": 0.803366},
+      "all features, 300 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.819098, "testlike": 0.796667},
+      "all features, 300 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.826929, "testlike": 0.803938},
+      "all features, 300 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.818718, "testlike": 0.799699},
+      "all features, 600 trees, rate 0.03, depth 2, 3% of the columns": {"forward": 0.827354, "testlike": 0.802126},
+      "all features, 600 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.817158, "testlike": 0.797582},
+      "all features, 600 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.828731, "testlike": 0.811426},
+      "all features, 600 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.820322, "testlike": 0.80602},
+      "all features, 600 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.823989, "testlike": 0.81041},
+      "all features, 600 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.815163, "testlike": 0.806781},
+      "100 trees, rate 0.1, depth 2, 3% of the columns": {"forward": 0.831388, "testlike": 0.797324},
+      "100 trees, rate 0.1, depth 2, 10% of the columns": {"forward": 0.840199, "testlike": 0.804478},
+      "100 trees, rate 0.1, depth 3, 3% of the columns": {"forward": 0.829272, "testlike": 0.803717},
+      "100 trees, rate 0.1, depth 3, 10% of the columns": {"forward": 0.842758, "testlike": 0.814251},
+      "100 trees, rate 0.1, depth 4, 3% of the columns": {"forward": 0.830078, "testlike": 0.811231},
+      "100 trees, rate 0.1, depth 4, 10% of the columns": {"forward": 0.836109, "testlike": 0.81411},
+      "300 trees, rate 0.03, depth 2, 3% of the columns": {"forward": 0.835814, "testlike": 0.799743},
+      "300 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.840062, "testlike": 0.807161},
+      "300 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.838441, "testlike": 0.808162},
+      "300 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.844442, "testlike": 0.81522},
+      "300 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.835517, "testlike": 0.811205},
+      "300 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.84032, "testlike": 0.816604},
+      "600 trees, rate 0.03, depth 2, 3% of the columns": {"forward": 0.842024, "testlike": 0.81206},
+      "600 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.84684, "testlike": 0.819388},
+      "600 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.842165, "testlike": 0.819074},
+      "base": {"forward": 0.845826, "testlike": 0.825383},
+      "600 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.836184, "testlike": 0.819093},
+      "600 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.839916, "testlike": 0.822687},
+      "with coupling and spikes, 100 trees, rate 0.1, depth 2, 3% of the columns": {"forward": 0.839581, "testlike": 0.802912},
+      "with coupling and spikes, 100 trees, rate 0.1, depth 2, 10% of the columns": {"forward": 0.844864, "testlike": 0.806152},
+      "with coupling and spikes, 100 trees, rate 0.1, depth 3, 3% of the columns": {"forward": 0.840678, "testlike": 0.804832},
+      "with coupling and spikes, 100 trees, rate 0.1, depth 3, 10% of the columns": {"forward": 0.847896, "testlike": 0.81443},
+      "with coupling and spikes, 100 trees, rate 0.1, depth 4, 3% of the columns": {"forward": 0.837413, "testlike": 0.808606},
+      "with coupling and spikes, 100 trees, rate 0.1, depth 4, 10% of the columns": {"forward": 0.841409, "testlike": 0.816209},
+      "with coupling and spikes, 300 trees, rate 0.03, depth 2, 3% of the columns": {"forward": 0.839727, "testlike": 0.798728},
+      "with coupling and spikes, 300 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.844251, "testlike": 0.805784},
+      "with coupling and spikes, 300 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.839658, "testlike": 0.80857},
+      "with coupling and spikes, 300 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.846944, "testlike": 0.814406},
+      "with coupling and spikes, 300 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.837797, "testlike": 0.809609},
+      "with coupling and spikes, 300 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.84427, "testlike": 0.8172},
+      "with coupling and spikes, 600 trees, rate 0.03, depth 2, 3% of the columns": {"forward": 0.849206, "testlike": 0.812177},
+      "with coupling and spikes, 600 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.850002, "testlike": 0.818198},
+      "with coupling and spikes, 600 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.845235, "testlike": 0.82052},
+      "with coupling and spikes, 600 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.848104, "testlike": 0.824932},
+      "with coupling and spikes, 600 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.838839, "testlike": 0.818905},
+      "with coupling and spikes, 600 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.840672, "testlike": 0.823087}
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "description": "E36: a model on the coupling between bands, averaged with the control of E35.",
+  "members": {"control": "E35", "coupling": "E36_coupling"},
+  "of": "log-odds",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "submission": {"scale": "match", "file": "submission_11.csv"},
+  "expected": {"auc": {"base": {"forward": 0.849326, "testlike": 0.844343, "first": 0.71879}}}
+}

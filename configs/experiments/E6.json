@@ -1,0 +1,89 @@
+{
+  "description": "E6: is it better to train on all interictal clips of the dogs than on 2 or 5 per preictal clip? With balanced class weights.",
+  "subjects": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5"],
+  "features": {"Dog": ["fft", "xcorr", "wavelets"]},
+  "fill_missing": "interpolate windows",
+  "model": {
+    "type": "average",
+    "of": "ranks",
+    "members": [
+      {"type": "logistic", "alpha": 0.01, "class_weight": "balanced", "clip_score": "decision"},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32,
+        "class_weight": "balanced"
+      }
+    ]
+  },
+  "validation": {"splits": ["recording"], "seeds": 2},
+  "variants": {
+    "logistic, 2 per preictal clip": {
+      "interictal_per_preictal": 2,
+      "model": {"type": "logistic", "alpha": 0.01, "class_weight": "balanced"},
+      "clip_score": "decision"
+    },
+    "logistic, 5 per preictal clip": {
+      "interictal_per_preictal": 5,
+      "model": {"type": "logistic", "alpha": 0.01, "class_weight": "balanced"},
+      "clip_score": "decision"
+    },
+    "logistic, all": {"model": {"type": "logistic", "alpha": 0.01, "class_weight": "balanced"}, "clip_score": "decision"},
+    "XGBoost, 2 per preictal clip": {
+      "interictal_per_preictal": 2,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32,
+        "class_weight": "balanced"
+      },
+      "clip_score": "mean"
+    },
+    "XGBoost, 5 per preictal clip": {
+      "interictal_per_preictal": 5,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32,
+        "class_weight": "balanced"
+      },
+      "clip_score": "mean"
+    },
+    "XGBoost, all": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32,
+        "class_weight": "balanced"
+      },
+      "clip_score": "mean"
+    },
+    "both, 2 per preictal clip": {"interictal_per_preictal": 2},
+    "both, 5 per preictal clip": {"interictal_per_preictal": 5}
+  },
+  "expected": {
+    "auc_per_subject": {
+      "logistic, 2 per preictal clip": {"recording": {"Dog_1": 0.672, "Dog_2": 0.991, "Dog_3": 0.901, "Dog_4": 0.851, "Dog_5": 0.975}},
+      "logistic, 5 per preictal clip": {"recording": {"Dog_1": 0.665, "Dog_2": 0.995, "Dog_3": 0.923, "Dog_4": 0.845, "Dog_5": 0.974}},
+      "logistic, all": {"recording": {"Dog_1": 0.68, "Dog_2": 0.997, "Dog_3": 0.932, "Dog_4": 0.847, "Dog_5": 0.97}},
+      "XGBoost, 2 per preictal clip": {"recording": {"Dog_1": 0.69, "Dog_2": 0.987, "Dog_3": 0.885, "Dog_4": 0.84, "Dog_5": 0.977}},
+      "XGBoost, 5 per preictal clip": {"recording": {"Dog_1": 0.713, "Dog_2": 0.992, "Dog_3": 0.894, "Dog_4": 0.834, "Dog_5": 0.985}},
+      "XGBoost, all": {"recording": {"Dog_1": 0.696, "Dog_2": 0.99, "Dog_3": 0.904, "Dog_4": 0.835, "Dog_5": 0.985}},
+      "both, 2 per preictal clip": {"recording": {"Dog_1": 0.687, "Dog_2": 0.99, "Dog_3": 0.898, "Dog_4": 0.853, "Dog_5": 0.978}},
+      "both, 5 per preictal clip": {"recording": {"Dog_1": 0.694, "Dog_2": 0.995, "Dog_3": 0.917, "Dog_4": 0.847, "Dog_5": 0.983}},
+      "base": {"recording": {"Dog_1": 0.694, "Dog_2": 0.995, "Dog_3": 0.924, "Dog_4": 0.849, "Dog_5": 0.981}}
+    }
+  }
+}

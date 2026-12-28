@@ -1,0 +1,59 @@
+{
+  "description": "E23: how well does a model trained on one dog score the others? The base is trained on Dog_1.",
+  "subjects": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5"],
+  "features": {"Dog": ["summary"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "train_on": {"Dog": ["Dog_1"]},
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "trained on Dog_2": {"train_on": {"Dog": ["Dog_2"]}},
+    "trained on Dog_3": {"train_on": {"Dog": ["Dog_3"]}},
+    "trained on Dog_4": {"train_on": {"Dog": ["Dog_4"]}},
+    "trained on Dog_5": {"train_on": {"Dog": ["Dog_5"]}}
+  },
+  "expected": {
+    "auc_per_subject": {
+      "base": {
+        "forward": {"Dog_1": 0.648715, "Dog_2": 0.835345, "Dog_3": 0.357233, "Dog_4": 0.56897, "Dog_5": 0.482685},
+        "testlike": {"Dog_1": 0.577674, "Dog_2": 0.786943, "Dog_3": 0.287991, "Dog_4": 0.54632, "Dog_5": 0.25784},
+        "first": {"Dog_1": 0.583889, "Dog_2": 0.419059, "Dog_3": 0.320071, "Dog_4": 0.458932, "Dog_5": 0.392377}
+      },
+      "trained on Dog_2": {
+        "forward": {"Dog_1": 0.481979, "Dog_2": 0.940488, "Dog_3": 0.536885, "Dog_4": 0.522763, "Dog_5": 0.741368},
+        "testlike": {"Dog_1": 0.468021, "Dog_2": 0.869315, "Dog_3": 0.425273, "Dog_4": 0.567204, "Dog_5": 0.583904},
+        "first": {"Dog_1": 0.784826, "Dog_2": 0.93527, "Dog_3": 0.47465, "Dog_4": 0.366431, "Dog_5": 0.300751}
+      },
+      "trained on Dog_3": {
+        "forward": {"Dog_1": 0.335729, "Dog_2": 0.241233, "Dog_3": 0.842747, "Dog_4": 0.330395, "Dog_5": 0.945381},
+        "testlike": {"Dog_1": 0.451806, "Dog_2": 0.302902, "Dog_3": 0.798444, "Dog_4": 0.370093, "Dog_5": 0.957793},
+        "first": {"Dog_1": 0.21684, "Dog_2": 0.341296, "Dog_3": 0.729723, "Dog_4": 0.423329, "Dog_5": 0.709552}
+      },
+      "trained on Dog_4": {
+        "forward": {"Dog_1": 0.496597, "Dog_2": 0.497343, "Dog_3": 0.435318, "Dog_4": 0.719651, "Dog_5": 0.499295},
+        "testlike": {"Dog_1": 0.423299, "Dog_2": 0.526992, "Dog_3": 0.527865, "Dog_4": 0.816524, "Dog_5": 0.557876},
+        "first": {"Dog_1": 0.503125, "Dog_2": 0.311195, "Dog_3": 0.482424, "Dog_4": 0.588263, "Dog_5": 0.576883}
+      },
+      "trained on Dog_5": {
+        "forward": {"Dog_1": 0.437014, "Dog_2": 0.344593, "Dog_3": 0.823741, "Dog_4": 0.526573, "Dog_5": 0.96731},
+        "testlike": {"Dog_1": 0.569375, "Dog_2": 0.466427, "Dog_3": 0.833724, "Dog_4": 0.542503, "Dog_5": 0.980633},
+        "first": {"Dog_1": 0.273368, "Dog_2": 0.385274, "Dog_3": 0.784819, "Dog_4": 0.253602, "Dog_5": 0.691626}
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Patient_1", "../../data/Patient_2"],
+  "FEATURE_PATH": "../../output/features/channel_average",
+  "FEATURE_TYPE": ["fft", "bands", "minute"],
+  "STATS_FILES": "output/statistics/channel_average/*.csv",
+  "FEATURE_SETTINGS": {"NORMALIZE_SIGNAL": true, "SUBTRACT_CHANNEL_AVERAGE": true},
+  "WORKERS": 5
+}

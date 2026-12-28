@@ -1,0 +1,62 @@
+{
+  "description": "E48: does the SVM of submission_18 gain from another standardization, from descriptors of the slow or loud parts of the signal, or from another set of features?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "standardized apart": {"standardize_by": "own"},
+    "standardized together": {"standardize_by": "joint"},
+    "with slow features": {
+      "features": {
+        "Dog": ["fft", "bands", "slow_loud_fast"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/slow_loud_fast"]
+      },
+      "leave_out": {"Dog": ["loud"], "Patient": ["loud", "fast"]}
+    },
+    "with slow features, 4 times the weight": {
+      "features": {
+        "Dog": ["fft", "bands", "slow_loud_fast"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/slow_loud_fast"]
+      },
+      "leave_out": {"Dog": ["loud"], "Patient": ["loud", "fast"]},
+      "model": {"group_weights": {"slow": 4}}
+    },
+    "with loud features": {
+      "features": {
+        "Dog": ["fft", "bands", "slow_loud_fast"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/slow_loud_fast"]
+      },
+      "leave_out": {"Dog": ["slow"], "Patient": ["slow", "fast"]}
+    },
+    "with loud features, 4 times the weight": {
+      "features": {
+        "Dog": ["fft", "bands", "slow_loud_fast"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/slow_loud_fast"]
+      },
+      "leave_out": {"Dog": ["slow"], "Patient": ["slow", "fast"]},
+      "model": {"group_weights": {"loud": 4}}
+    },
+    "elastic net on the signal descriptors": {
+      "features": {"Dog": ["signal_descriptors"], "Patient": ["signal_descriptors"]},
+      "model": {"type": "elastic_net", "lam": 0.001, "mix": 0.1, "steps": 500, "limit": 10}
+    },
+    "SVM on the signal descriptors": {
+      "features": {"Dog": ["signal_descriptors"], "Patient": ["signal_descriptors"]},
+      "model": {"group_weights": null, "limit": 10}
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.859682, "testlike": 0.854285, "first": 0.710939},
+      "standardized apart": {"forward": 0.856599, "testlike": 0.860082, "first": 0.7148},
+      "standardized together": {"forward": 0.859455, "testlike": 0.852175, "first": 0.710198},
+      "with slow features": {"forward": 0.847673, "testlike": 0.844471, "first": 0.709241},
+      "with slow features, 4 times the weight": {"forward": 0.838431, "testlike": 0.837944, "first": 0.710618},
+      "with loud features": {"forward": 0.857924, "testlike": 0.85163, "first": 0.704331},
+      "with loud features, 4 times the weight": {"forward": 0.855347, "testlike": 0.849427, "first": 0.6971},
+      "elastic net on the signal descriptors": {"forward": 0.747611, "testlike": 0.751571, "first": 0.650745},
+      "SVM on the signal descriptors": {"forward": 0.799539, "testlike": 0.825165, "first": 0.675894}
+    }
+  }
+}

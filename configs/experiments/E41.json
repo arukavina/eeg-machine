@@ -1,0 +1,30 @@
+{
+  "description": "E41: are the three tuned models together better than the tuned SVM alone?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "type": "average",
+    "of": "log-odds",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 600,
+        "max_depth": 3,
+        "learning_rate": 0.03,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      {"type": "svm", "C": 10, "gamma": 0.3}
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {"SVM alone": {"model": {"type": "svm", "C": 10, "gamma": 0.3}}},
+  "submission": {"scale": "match", "file": "submission_14.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.850545, "testlike": 0.850606, "first": 0.706426},
+      "SVM alone": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937}
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "description": "E1: the first pipeline, all windows and logistic regression, before any improvement. The settings of each subject are the ones that the original grid search found, copied from its log.",
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "average_windows": false,
+  "fill_missing": "interpolate",
+  "interictal_per_preictal": {"clips": 2, "draw": "before split"},
+  "model": {
+    "Dog_1": {
+      "type": "logistic",
+      "alpha": 0.0006106229124046034,
+      "l1_ratio": 0,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    },
+    "Dog_2": {
+      "type": "logistic",
+      "alpha": 0.049160343070396934,
+      "l1_ratio": 0,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    },
+    "Dog_3": {
+      "type": "logistic",
+      "alpha": 0.5771409400524605,
+      "l1_ratio": 0,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    },
+    "Dog_4": {
+      "type": "logistic",
+      "alpha": 605.7818465763942,
+      "l1_ratio": 0,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    },
+    "Dog_5": {
+      "type": "logistic",
+      "alpha": 178.8926818467368,
+      "l1_ratio": 0,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    },
+    "Patient_1": {
+      "type": "logistic",
+      "alpha": 1.702415769945286,
+      "l1_ratio": 1,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    },
+    "Patient_2": {
+      "type": "logistic",
+      "alpha": 927.2165465507702,
+      "l1_ratio": 0,
+      "divide": false,
+      "standardize": false,
+      "max_iter": 100
+    }
+  },
+  "submission": {"scale": "mean_sd_pipeline", "file": "hills_logistic.csv"}
+}

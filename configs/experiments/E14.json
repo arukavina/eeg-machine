@@ -1,0 +1,62 @@
+{
+  "description": "E14: is it harder to score consecutive recordings that are far from the training recordings than random ones?",
+  "features": {
+    "Dog": ["fft", "xcorr", "wavelets"],
+    "Patient": ["subject_norm/fft", "subject_norm/xcorr", "subject_norm/wavelets"]
+  },
+  "fill_missing": "interpolate windows",
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["blocks", "random_blocks"], "seeds": 2},
+  "variants": {"logistic": {"model": {"type": "logistic", "alpha": 0.01}}},
+  "expected": {
+    "auc_per_subject": {
+      "base": {
+        "blocks": {
+          "Dog_1": 0.622,
+          "Dog_2": 0.996,
+          "Dog_3": 0.752,
+          "Dog_4": 0.725,
+          "Dog_5": 0.953,
+          "Patient_1": 0.857,
+          "Patient_2": 0.35
+        },
+        "random_blocks": {
+          "Dog_1": 0.64,
+          "Dog_2": 0.985,
+          "Dog_3": 0.907,
+          "Dog_4": 0.854,
+          "Dog_5": 0.986,
+          "Patient_1": 0.872,
+          "Patient_2": 0.321
+        }
+      },
+      "logistic": {
+        "blocks": {
+          "Dog_1": 0.655,
+          "Dog_2": 0.987,
+          "Dog_3": 0.794,
+          "Dog_4": 0.803,
+          "Dog_5": 0.956,
+          "Patient_1": 0.684,
+          "Patient_2": 0.187
+        },
+        "random_blocks": {
+          "Dog_1": 0.636,
+          "Dog_2": 0.989,
+          "Dog_3": 0.928,
+          "Dog_4": 0.861,
+          "Dog_5": 0.976,
+          "Patient_1": 0.639,
+          "Patient_2": 0.287
+        }
+      }
+    }
+  }
+}

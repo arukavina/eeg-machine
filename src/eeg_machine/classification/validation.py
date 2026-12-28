@@ -10,6 +10,8 @@ recordings, with the same proportion of both classes:
 These two make folds, so that every clip is held out once:
     recording   folds of whole recordings
     segment     folds of clips, so clips of one recording can be in both the training and the held-out data
+    blocks      each fold has the next part of the preictal and of the interictal recordings, by their numbers
+    random_blocks   the same, with the recordings shuffled
 """
 
 # Built-in/Generic Imports
@@ -23,19 +25,18 @@ from sklearn.model_selection import GroupKFold
 from xgboost import XGBClassifier
 
 # Own modules
-from eeg_machine.classification.submissions import SCALES
 from eeg_machine.datasets import matrix as mx
 from eeg_machine.datasets.dataset import RecordingCrossValidator, recording_number
 
 TIME_KINDS = ('random', 'forward', 'testlike', 'first')
-FOLD_KINDS = ('recording', 'segment')
+FOLD_KINDS = ('recording', 'segment', 'blocks', 'random_blocks')
 N_FOLDS = 5
 SPLIT = ['kind', 'cut', 'seed']
 
 # The features that tell how much a recording looks like the test clips. They are the same for every experiment, so that
 # all experiments hold out the same clips
-TEST_LIKENESS_FEATURES = {'Dog': ['hills', 'wavelets', 'xcorr'],
-                          'Patient': ['subject_norm/hills', 'subject_norm/wavelets', 'subject_norm/xcorr']}
+TEST_LIKENESS_FEATURES = {'Dog': ['fft', 'wavelets', 'xcorr'],
+                          'Patient': ['subject_norm/fft', 'subject_norm/wavelets', 'subject_norm/xcorr']}
 
 
 def list_splits(validation):
@@ -45,7 +46,7 @@ def list_splits(validation):
         raise ValueError("Unknown splits: {}".format(sorted(unknown)))
     return [(kind, cut, seed) for kind in validation['splits']
             for cut in (validation['cuts'] if kind in TIME_KINDS else ['folds'])
-            for seed in range(validation['seeds'])]
+            for seed in range(1 if kind == 'blocks' else validation['seeds'])]  # Nothing is random in blocks
 
 
 def split_clips(matrix, subject, kind, cut, seed):
@@ -55,13 +56,14 @@ def split_clips(matrix, subject, kind, cut, seed):
     :param cut: The part of the preictal recordings used for training, 'half' or 'two thirds'.
     :return: A list of pairs (training clips, held-out clips) with the numbers of the clips. Folds give several pairs.
     """
+    if kind in ('blocks', 'random_blocks'):
+        return split_blocks(matrix, seed if kind == 'random_blocks' else None)
     if kind in FOLD_KINDS:
         recordings = matrix.recordings if kind == 'recording' else matrix.clips
         labels = pd.DataFrame({'Preictal': matrix.y}, index=pd.Index(recordings, name='recording'))
         return list(RecordingCrossValidator(labels, n_splits=N_FOLDS, shuffle=True, random_state=seed))
 
-    preictal, interictal = (sorted(set(matrix.recordings[matrix.y == label]), key=recording_number)
-                            for label in (1, 0))
+    preictal, interictal = recordings_by_class(matrix)
     n = len(preictal)
     if n < 2:
         raise ValueError("{} needs at least two preictal recordings to split them".format(subject))
@@ -91,6 +93,43 @@ def split_clips(matrix, subject, kind, cut, seed):
     return [(np.flatnonzero(~is_held_out), np.flatnonzero(is_held_out))]
 
 
+def recordings_by_class(matrix):
+    """The names of the preictal and of the interictal recordings, in the order of their numbers."""
+    return [sorted(set(matrix.recordings[matrix.y == label]), key=recording_number) for label in (1, 0)]
+
+
+def split_blocks(matrix, seed):
+    """Folds of consecutive recordings of each class, or of shuffled ones if there is a seed. See split_clips."""
+    by_class = recordings_by_class(matrix)
+    if seed is not None:
+        by_class = [np.random.default_rng(seed).permutation(names) for names in by_class]
+    n_folds = min(N_FOLDS, len(by_class[0]))
+    folds = []
+    for parts in zip(*(np.array_split(names, n_folds) for names in by_class)):
+        is_held_out = np.isin(matrix.recordings, np.concatenate(parts))
+        folds.append((np.flatnonzero(~is_held_out), np.flatnonzero(is_held_out)))
+    return folds
+
+
+def inner_folds(matrix, clips, seed):
+    """
+    Splits the training clips again into 3 folds of whole recordings, to learn the spread of the scores without the
+    held-out clips. See spread.py.
+    :param clips: The numbers of the training clips.
+    :return: The same as split_clips. The list is empty if one of the classes has only one recording.
+    """
+    rng = np.random.default_rng(seed)
+    fold = np.zeros(len(clips), int)
+    for label in (0, 1):
+        of_class = matrix.y[clips] == label
+        names = np.unique(matrix.recordings[clips][of_class])
+        if len(names) < 2:
+            return []
+        for i, name in enumerate(rng.permutation(names)):
+            fold[of_class & (matrix.recordings[clips] == name)] = i % 3
+    return [(clips[fold != i], clips[fold == i]) for i in range(3) if (fold == i).any()]
+
+
 def test_likeness_sets(subject):
     return TEST_LIKENESS_FEATURES[subject.split('_')[0]]
 
@@ -102,7 +141,7 @@ def load_test_likeness(subject, processes=1):
     :return: A Series with the mean of each recording. It's kept in the cache until the features change.
     """
     sets = test_likeness_sets(subject)
-    fingerprints = '-'.join(mx.fingerprint(os.path.join(mx.FEATURES_DIR, name, subject))[:12] for name in sets)
+    fingerprints = '-'.join(mx.fingerprint(mx.feature_folder(name, subject))[:12] for name in sets)
     cache_file = os.path.join(mx.CACHE_DIR, 'test_likeness', '{}-{}.csv'.format(subject, fingerprints))
     if not os.path.exists(cache_file):
         os.makedirs(os.path.dirname(cache_file), exist_ok=True)
@@ -131,34 +170,18 @@ def calculate_test_likeness(matrix):
     return log_odds.groupby(pd.Series(recordings, name='recording')).mean()
 
 
-def scale_scores(scores, scales):
-    """
-    Puts the subjects on one scale, in each split apart.
-    :param scores: A DataFrame with one row per held-out clip: subject, kind, cut, seed, fold, clip, recording, y, share
-                   (of preictal clips in the training data) and one column of scores per variant.
-    :param scales: A dictionary from the name of each variant to the name of its scaling, see submissions.SCALES.
-    :return: A copy of *scores* with the scaled scores.
-    """
-    scaled = scores.copy()
-    for rows in scores.groupby(['subject', *SPLIT]).indices.values():
-        share = scores['share'].iloc[rows].mean()
-        for name, scale in scales.items():
-            column = scores.columns.get_loc(name)
-            scaled.iloc[rows, column] = SCALES[scale](scores.iloc[rows, column].to_numpy(), share)
-    return scaled
-
-
 def auc_per_subject(scores, names):
-    """The mean AUC of each subject over the cuts, seeds and folds of each kind of split, for each variant."""
+    """The mean AUC of each subject for each kind of split and variant: over the folds, then over the cuts and seeds."""
     return (scores.groupby(['subject', *SPLIT, 'fold'])[[*names, 'y']]
             .apply(lambda split: pd.Series({name: roc_auc_score(split['y'], split[name]) for name in names}))
-            .groupby(['kind', 'subject']).mean())
+            .groupby(['kind', 'cut', 'seed', 'subject']).mean().groupby(['kind', 'subject']).mean())
 
 
 def compare(scaled, names, pairs, samples=1000):
     """
     Compares variants by their AUC over the clips of all subjects together, on the same splits.
-    :param scaled: The result of scale_scores.
+    :param scaled: A DataFrame with one row per held-out clip: subject, kind, cut, seed, fold, clip, recording, y and one
+                   column of scores per variant, with all subjects on one scale.
     :param names: The names of all variants.
     :param pairs: A list of pairs (variant, the variant it's compared with).
     :param samples: The number of bootstrap samples of recordings.
@@ -167,6 +190,7 @@ def compare(scaled, names, pairs, samples=1000):
              *share* of the bootstrap samples with a gain, and the number of splits *won*.
     """
     names, subjects = list(names), sorted(scaled['subject'].unique())
+    compared = list(dict.fromkeys(name for pair in pairs for name in pair))
     ids, recording = np.unique(scaled['subject'] + scaled['recording'], return_inverse=True)
     weights = bootstrap_weights(scaled, ids, recording, samples)
 
@@ -176,15 +200,17 @@ def compare(scaled, names, pairs, samples=1000):
         values = scaled[names].to_numpy(dtype=float)[rows]
         kinds.append(kind)
         aucs.append([roc_auc_score(y, column) for column in values.T])
+        values = values[:, [names.index(name) for name in compared]]
         without.append([[roc_auc_score(y[subject != left_out], column[subject != left_out]) for column in values.T]
-                        for left_out in subjects] if len(subjects) > 1 else [aucs[-1]])
+                        for left_out in (subjects if len(subjects) > 1 else [None])])
         resampled.append([weighted_aucs(y, column, weights[:, recording[rows]]) for column in values.T])
     kinds, aucs, without, resampled = (np.array(x) for x in (kinds, aucs, without, resampled))
 
     table = pd.DataFrame({kind: aucs[kinds == kind].mean(axis=0) for kind in dict.fromkeys(kinds)}, index=names).T
     gains = []
     for new, against in pairs:
-        i, j = names.index(new), names.index(against)
+        i, j = compared.index(new), compared.index(against)
+        won = aucs[:, names.index(new)] > aucs[:, names.index(against)]
         for kind in table.index:
             of_kind = kinds == kind
             lowest = (without[of_kind, :, i] - without[of_kind, :, j]).mean(axis=0)
@@ -195,7 +221,7 @@ def compare(scaled, names, pairs, samples=1000):
                           'gain': table.loc[kind, new] - table.loc[kind, against],
                           'lowest': lowest.min(), 'without': subjects[lowest.argmin()],
                           'share': (samples_of_kind[0] > samples_of_kind[1]).mean(),
-                          'won': '{}/{}'.format((aucs[of_kind, i] > aucs[of_kind, j]).sum(), of_kind.sum())})
+                          'won': '{}/{}'.format(won[of_kind].sum(), of_kind.sum())})
     return table, pd.DataFrame(gains)
 
 

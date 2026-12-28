@@ -7,7 +7,7 @@ import pytest
 from eeg_machine.classification import classification_pipeline, submissions
 from eeg_machine.cli import model as model_cli
 from eeg_machine.datasets import dataset, features_combined, wavelet_classification
-from eeg_machine.features import hills
+from eeg_machine.features import fft
 
 
 def test_recordings_are_never_split():
@@ -41,8 +41,8 @@ def test_relative_spectrum_ignores_amplitude():
     louder = features.copy()
     louder.iloc[:, 6:6 + 47] += 2  # The first channel of the first window, 100 times louder
 
-    relative = hills.relative_spectrum(features, windows=2)
-    np.testing.assert_allclose(hills.relative_spectrum(louder, windows=2), relative)
+    relative = fft.relative_spectrum(features, windows=2)
+    np.testing.assert_allclose(fft.relative_spectrum(louder, windows=2), relative)
     np.testing.assert_allclose(relative.iloc[:, :6], features.iloc[:, :6])
 
 
@@ -57,7 +57,7 @@ def test_relative_spectrum_in_combined_features(tmp_path):
     relative = classification_pipeline.make_spectrum_relative(data, windows=1)
     assert list(relative.columns) == list(data.columns)
     pd.testing.assert_frame_equal(relative.iloc[:, :100], data.iloc[:, :100])
-    np.testing.assert_allclose(relative.iloc[:, 100:200], hills.relative_spectrum(data.iloc[:, 100:200]))
+    np.testing.assert_allclose(relative.iloc[:, 100:200], fft.relative_spectrum(data.iloc[:, 100:200]))
 
 
 def test_match_share_keeps_the_order():

@@ -1,0 +1,203 @@
+{
+  "description": "E21: do other classifiers help, alone or in the average, on the features of E20? The first recordings were the final check. The base became submission_4.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["subject_norm/fft", "bands"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "logistic": {"model": {"type": "logistic", "alpha": 0.01}},
+    "XGBoost": {
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "both, log-odds": {
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "SVM": {"model": {"type": "svm", "C": 1, "gamma": 1}},
+    "both and SVM": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "svm", "C": 1, "gamma": 1}
+        ]
+      }
+    },
+    "both and SVM, log-odds": {
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "svm", "C": 1, "gamma": 1}
+        ]
+      }
+    },
+    "extra trees": {"model": {"type": "extra_trees", "n_estimators": 500, "min_samples_leaf": 3}},
+    "both and extra trees": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "extra_trees", "n_estimators": 500, "min_samples_leaf": 3}
+        ]
+      }
+    },
+    "both and extra trees, log-odds": {
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "extra_trees", "n_estimators": 500, "min_samples_leaf": 3}
+        ]
+      }
+    },
+    "L1": {"model": {"type": "logistic", "alpha": 10, "l1_ratio": 1, "divide": false, "max_iter": 300, "solver": "liblinear"}},
+    "both and L1": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "logistic", "alpha": 10, "l1_ratio": 1, "divide": false, "max_iter": 300, "solver": "liblinear"}
+        ]
+      }
+    },
+    "both and L1, log-odds": {
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "logistic", "alpha": 10, "l1_ratio": 1, "divide": false, "max_iter": 300, "solver": "liblinear"}
+        ]
+      }
+    },
+    "fft alone": {"features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]}}
+  },
+  "submission": {
+    "scale": "match",
+    "file": "submission_4.csv",
+    "features": {"Dog": ["bands", "fft"], "Patient": ["bands", "subject_norm/fft"]},
+    "model": {
+      "type": "average",
+      "of": "probabilities",
+      "members": [
+        {"type": "logistic", "alpha": 20, "divide": false, "max_iter": 1000},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32,
+          "random_state": 2806
+        }
+      ]
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.841665, "testlike": 0.830269, "first": 0.700202},
+      "logistic": {"forward": 0.831873, "testlike": 0.837674, "first": 0.674445},
+      "XGBoost": {"forward": 0.827573, "testlike": 0.810282, "first": 0.6811},
+      "both, log-odds": {"forward": 0.838374, "testlike": 0.833452, "first": 0.679169},
+      "SVM": {"forward": 0.832573, "testlike": 0.8256, "first": 0.721414},
+      "both and SVM": {"forward": 0.841137, "testlike": 0.830022, "first": 0.703426},
+      "both and SVM, log-odds": {"forward": 0.843898, "testlike": 0.838264, "first": 0.688783},
+      "extra trees": {"forward": 0.815713, "testlike": 0.795306},
+      "both and extra trees": {"forward": 0.833491, "testlike": 0.817724},
+      "both and extra trees, log-odds": {"forward": 0.839857, "testlike": 0.830347},
+      "L1": {"forward": 0.822434, "testlike": 0.806468},
+      "both and L1": {"forward": 0.83929, "testlike": 0.823957},
+      "both and L1, log-odds": {"forward": 0.837141, "testlike": 0.828449},
+      "fft alone": {"forward": 0.837093, "testlike": 0.822932, "first": 0.683381}
+    }
+  }
+}

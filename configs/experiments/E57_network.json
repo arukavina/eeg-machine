@@ -1,0 +1,16 @@
+{
+  "description": "E57: a deeper neural network on the log power of the bands and the eigenvalues of the correlations, for submission_30.",
+  "features": {"Dog": ["log_power"], "Patient": ["log_power"]},
+  "model": {
+    "type": "network",
+    "layers": [128, 128, 128, 128, 128],
+    "epochs": 10,
+    "starts": 3,
+    "whiten": ["log_power"],
+    "neighbors": true
+  },
+  "clip_score": "noisy or",
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "submission": {"scale": "median", "file": "submission_30.csv", "model": {"starts": 10}},
+  "expected": {"auc": {"base": {"forward": 0.688724, "testlike": 0.720357, "first": 0.589515}}}
+}

@@ -1,0 +1,318 @@
+{
+  "description": "E40: the search for the settings of logistic regression on three sets of features, all settings on 2 seeds.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "logistic", "alpha": 0.01},
+  "validation": {"splits": ["forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 2},
+  "variants": {
+    "all features, alpha 0.001": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"alpha": 0.001}
+    },
+    "all features, alpha 0.003": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"alpha": 0.003}
+    },
+    "all features, alpha 0.01": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      }
+    },
+    "all features, alpha 0.03": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"alpha": 0.03}
+    },
+    "all features, alpha 0.1": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"alpha": 0.1}
+    },
+    "all features, alpha 0.3": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"alpha": 0.3}
+    },
+    "all features, alpha 1": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {"alpha": 1.0}
+    },
+    "alpha 0.001": {"model": {"alpha": 0.001}},
+    "alpha 0.003": {"model": {"alpha": 0.003}},
+    "alpha 0.03": {"model": {"alpha": 0.03}},
+    "alpha 0.1": {"model": {"alpha": 0.1}},
+    "alpha 0.3": {"model": {"alpha": 0.3}},
+    "alpha 1": {"model": {"alpha": 1.0}},
+    "with coupling and spikes, alpha 0.001": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"alpha": 0.001}
+    },
+    "with coupling and spikes, alpha 0.003": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"alpha": 0.003}
+    },
+    "with coupling and spikes, alpha 0.01": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      }
+    },
+    "with coupling and spikes, alpha 0.03": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"alpha": 0.03}
+    },
+    "with coupling and spikes, alpha 0.1": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"alpha": 0.1}
+    },
+    "with coupling and spikes, alpha 0.3": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"alpha": 0.3}
+    },
+    "with coupling and spikes, alpha 1": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {"alpha": 1.0}
+    }
+  },
+  "expected": {
+    "auc": {
+      "all features, alpha 0.001": {"forward": 0.821345, "testlike": 0.851066},
+      "all features, alpha 0.003": {"forward": 0.826117, "testlike": 0.844865},
+      "all features, alpha 0.01": {"forward": 0.824686, "testlike": 0.833055},
+      "all features, alpha 0.03": {"forward": 0.822986, "testlike": 0.827792},
+      "all features, alpha 0.1": {"forward": 0.822636, "testlike": 0.820164},
+      "all features, alpha 0.3": {"forward": 0.821042, "testlike": 0.811486},
+      "all features, alpha 1": {"forward": 0.81877, "testlike": 0.795352},
+      "alpha 0.001": {"forward": 0.836822, "testlike": 0.851751},
+      "alpha 0.003": {"forward": 0.837178, "testlike": 0.850478},
+      "base": {"forward": 0.838717, "testlike": 0.844543},
+      "alpha 0.03": {"forward": 0.837374, "testlike": 0.835487},
+      "alpha 0.1": {"forward": 0.833856, "testlike": 0.825486},
+      "alpha 0.3": {"forward": 0.829303, "testlike": 0.813022},
+      "alpha 1": {"forward": 0.823253, "testlike": 0.791034},
+      "with coupling and spikes, alpha 0.001": {"forward": 0.825902, "testlike": 0.856795},
+      "with coupling and spikes, alpha 0.003": {"forward": 0.838904, "testlike": 0.85304},
+      "with coupling and spikes, alpha 0.01": {"forward": 0.836643, "testlike": 0.846531},
+      "with coupling and spikes, alpha 0.03": {"forward": 0.837909, "testlike": 0.83789},
+      "with coupling and spikes, alpha 0.1": {"forward": 0.838729, "testlike": 0.827415},
+      "with coupling and spikes, alpha 0.3": {"forward": 0.837273, "testlike": 0.817089},
+      "with coupling and spikes, alpha 1": {"forward": 0.832482, "testlike": 0.800641}
+    }
+  }
+}

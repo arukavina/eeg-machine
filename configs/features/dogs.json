@@ -1,0 +1,7 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Dog_1", "../../data/Dog_2", "../../data/Dog_3", "../../data/Dog_4", "../../data/Dog_5"],
+  "FEATURE_PATH": "../../output/features",
+  "FEATURE_TYPE": ["fft", "xcorr", "wavelets", "bands", "minute"],
+  "FEATURE_SETTINGS": {"NORMALIZE_SIGNAL": true},
+  "WORKERS": 5
+}

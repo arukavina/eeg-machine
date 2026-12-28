@@ -1,6 +1,6 @@
 {
   "description": "E47: half the weight for the spectra and the weights by time together",
-  "features": {"Dog": ["hills", "bands"], "Patient": ["channel_average/hills", "channel_average/bands"]},
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
   "relative_spectrum": true,
   "model": {
     "type": "svm",

@@ -1,0 +1,40 @@
+{
+  "description": "E2: how much of the score comes from having clips of one recording on both sides of the split?",
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "average_windows": false,
+  "fill_missing": "interpolate",
+  "interictal_per_preictal": {"clips": 2, "draw": "before split"},
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["segment", "recording"], "seeds": 3},
+  "expected": {
+    "auc_per_subject": {
+      "base": {
+        "segment": {
+          "Dog_1": 0.861,
+          "Dog_2": 0.986,
+          "Dog_3": 0.947,
+          "Dog_4": 0.901,
+          "Dog_5": 0.994,
+          "Patient_1": 0.974,
+          "Patient_2": 0.908
+        },
+        "recording": {
+          "Dog_1": 0.648,
+          "Dog_2": 0.963,
+          "Dog_3": 0.865,
+          "Dog_4": 0.802,
+          "Dog_5": 0.972,
+          "Patient_1": 0.898,
+          "Patient_2": 0.459
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "description": "E28: the fifth submission, the setup of E32 averaged with the bagged ridge. E27 has its validation.",
+  "members": {"ensemble": "E32", "ridge": "E26"},
+  "of": "log-odds",
+  "submission": {"scale": "match", "file": "submission_5.csv"}
+}

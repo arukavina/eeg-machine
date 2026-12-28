@@ -1,0 +1,17 @@
+{
+  "description": "E54: is the average of E51 as good without the elastic net?",
+  "members": {
+    "svm": "E49",
+    "logistic": {"config": "E40_logistic", "scale": "median"},
+    "xgboost": {"config": "E40_xgboost", "scale": "median"}
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {"with the elastic net": {"members": {"elastic net": "E50"}}},
+  "submission": {"scale": "none", "file": "submission_27.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.80076, "testlike": 0.809604, "first": 0.675234},
+      "with the elastic net": {"forward": 0.780862, "testlike": 0.796341, "first": 0.679649}
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "E3: the comparison of E2 for Patient_1 without its loud recording.",
+  "subjects": ["Patient_1"],
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "average_windows": false,
+  "fill_missing": "interpolate",
+  "leave_out_recordings": ["recording_10"],
+  "interictal_per_preictal": {"clips": 2, "draw": "before split"},
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["segment", "recording"], "seeds": 3},
+  "expected": {"auc_per_subject": {"base": {"segment": {"Patient_1": 0.981}, "recording": {"Patient_1": 0.937}}}}
+}

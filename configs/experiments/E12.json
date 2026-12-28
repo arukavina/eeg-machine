@@ -1,0 +1,76 @@
+{
+  "description": "E12: the test clips differ from the training clips. Is it safer to move each subject's mean score to its training share, and to use XGBoost alone?",
+  "features": {
+    "Dog": ["fft", "xcorr", "wavelets"],
+    "Patient": ["subject_norm/fft", "subject_norm/xcorr", "subject_norm/wavelets"]
+  },
+  "fill_missing": "interpolate windows",
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["recording"], "seeds": 3},
+  "variants": {
+    "logistic, matched": {"model": {"type": "logistic", "alpha": 0.01}},
+    "logistic, not matched": {"model": {"type": "logistic", "alpha": 0.01}, "submission": {"scale": "none"}},
+    "XGBoost, not matched": {"submission": {"scale": "none"}},
+    "both, matched": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "both, not matched": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      },
+      "submission": {"scale": "none"}
+    }
+  },
+  "submission": {
+    "scale": "match", "fill_missing": "interpolate",
+    "file": "submission_2.csv",
+    "features": {
+      "Dog": ["fft", "wavelets", "xcorr"],
+      "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+    },
+    "model": {"random_state": 2806}
+  },
+  "expected": {
+    "auc": {
+      "logistic, matched": {"recording": 0.879879},
+      "logistic, not matched": {"recording": 0.875885},
+      "base": {"recording": 0.897467},
+      "XGBoost, not matched": {"recording": 0.891468},
+      "both, matched": {"recording": 0.903615},
+      "both, not matched": {"recording": 0.898931}
+    }
+  }
+}

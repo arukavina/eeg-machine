@@ -1,0 +1,12 @@
+{
+  "description": "E56: is it the model or the features that make the elastic net useful? It's replaced by the SVM on the same features, with the spread of the elastic net.",
+  "members": {
+    "svm": "E49",
+    "logistic": {"config": "E40_logistic", "scale": "median"},
+    "xgboost": {"config": "E40_xgboost", "scale": "median"},
+    "svm on the signal descriptors": {"config": "E55_svm", "scale": "median", "spread_like": "E50"}
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "submission": {"scale": "none", "file": "submission_29.csv"},
+  "expected": {"auc": {"base": {"forward": 0.781722, "testlike": 0.793933, "first": 0.669216}}}
+}

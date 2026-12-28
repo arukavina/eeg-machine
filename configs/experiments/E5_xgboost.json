@@ -1,0 +1,49 @@
+{
+  "description": "E5: which features separate the classes best on the dogs, and does the mean of the 12 windows of a frame lose anything? XGBoost.",
+  "subjects": ["Dog_1", "Dog_2", "Dog_3", "Dog_4", "Dog_5"],
+  "features": {"Dog": ["fft", "xcorr", "wavelets"]},
+  "fill_missing": "interpolate windows",
+  "interictal_per_preictal": {"clips": 2, "draw": "choice"},
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {"splits": ["recording"], "seeds": 2},
+  "variants": {
+    "fft, all windows": {"features": {"Dog": ["fft"]}, "average_windows": false},
+    "fft, mean of the windows": {"features": {"Dog": ["fft"]}, "average_windows": true},
+    "wavelets, all windows": {"features": {"Dog": ["wavelets"]}, "average_windows": false},
+    "wavelets, mean of the windows": {"features": {"Dog": ["wavelets"]}, "average_windows": true},
+    "xcorr, all windows": {"features": {"Dog": ["xcorr"]}, "average_windows": false},
+    "xcorr, mean of the windows": {"features": {"Dog": ["xcorr"]}, "average_windows": true}
+  },
+  "expected": {
+    "auc_per_subject": {
+      "base": {
+        "recording": {"Dog_1": 0.676215, "Dog_2": 0.980534, "Dog_3": 0.889381, "Dog_4": 0.838187, "Dog_5": 0.979444}
+      },
+      "fft, all windows": {
+        "recording": {"Dog_1": 0.612847, "Dog_2": 0.960035, "Dog_3": 0.861883, "Dog_4": 0.806636, "Dog_5": 0.964815}
+      },
+      "fft, mean of the windows": {
+        "recording": {"Dog_1": 0.699306, "Dog_2": 0.952259, "Dog_3": 0.892805, "Dog_4": 0.81586, "Dog_5": 0.966481}
+      },
+      "wavelets, all windows": {
+        "recording": {"Dog_1": 0.607986, "Dog_2": 0.96814, "Dog_3": 0.816927, "Dog_4": 0.808781, "Dog_5": 0.883704}
+      },
+      "wavelets, mean of the windows": {
+        "recording": {"Dog_1": 0.630035, "Dog_2": 0.989173, "Dog_3": 0.843248, "Dog_4": 0.820004, "Dog_5": 0.977778}
+      },
+      "xcorr, all windows": {
+        "recording": {"Dog_1": 0.660069, "Dog_2": 0.960823, "Dog_3": 0.861159, "Dog_4": 0.742003, "Dog_5": 0.941852}
+      },
+      "xcorr, mean of the windows": {
+        "recording": {"Dog_1": 0.712847, "Dog_2": 0.95844, "Dog_3": 0.862211, "Dog_4": 0.76888, "Dog_5": 0.977037}
+      }
+    }
+  }
+}

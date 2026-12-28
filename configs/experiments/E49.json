@@ -1,0 +1,9 @@
+{
+  "description": "E49: the SVM of submission_18 with the scores of each subject centered on their median. The held-out scores were centered without matching them first.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "scale": "median"},
+  "submission": {"scale": "match_median", "file": "submission_19.csv"},
+  "expected": {"auc": {"base": {"forward": 0.811484, "testlike": 0.813213, "first": 0.679152}}}
+}

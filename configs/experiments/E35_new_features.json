@@ -1,0 +1,24 @@
+{
+  "description": "E35: a model on the four new kinds of features alone, a member of E35_blend.",
+  "features": {
+    "Dog": ["memory", "spikes", "lags", "coupling"],
+    "Patient": ["channel_average/memory", "channel_average/spikes", "channel_average/lags", "channel_average/coupling"]
+  },
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "expected": {"auc": {"base": {"forward": 0.792423, "testlike": 0.791423, "first": 0.67204}}}
+}

@@ -1,0 +1,64 @@
+{
+  "description": "E34: some recordings of Dog_3 have dead channels. Is its model better without the correlations between the signals of the channels?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "leave_out": {"Dog": [], "Dog_3": ["signal"], "Patient": []},
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "with all correlations": {"leave_out": {"Dog_3": []}},
+    "without any correlations": {"leave_out": {"Dog_3": ["signal", "spectracorr"]}}
+  },
+  "submission": {
+    "scale": "match",
+    "file": "submission_7.csv",
+    "features": {
+      "Dog": ["bands", "fft"],
+      "Patient": ["channel_average/bands", "channel_average/fft"],
+      "Dog_3": ["fft", "bands"]
+    },
+    "fill_missing": "interpolate",
+    "model": {
+      "type": "average",
+      "of": "probabilities",
+      "members": [
+        {"type": "logistic", "alpha": 20, "divide": false, "max_iter": 1000},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32,
+          "random_state": 2806
+        }
+      ]
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.844978, "testlike": 0.839183, "first": 0.713665},
+      "with all correlations": {"forward": 0.84606, "testlike": 0.839749, "first": 0.709882},
+      "without any correlations": {"forward": 0.845851, "testlike": 0.840647, "first": 0.71341}
+    },
+    "auc_per_subject": {
+      "base": {"forward": {"Dog_3": 0.845475}, "testlike": {"Dog_3": 0.752742}, "first": {"Dog_3": 0.640903}},
+      "with all correlations": {"forward": {"Dog_3": 0.848703}, "testlike": {"Dog_3": 0.772052}, "first": {"Dog_3": 0.610107}},
+      "without any correlations": {"forward": {"Dog_3": 0.849304}, "testlike": {"Dog_3": 0.753771}, "first": {"Dog_3": 0.638506}}
+    }
+  }
+}

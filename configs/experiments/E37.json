@@ -1,0 +1,70 @@
+{
+  "description": "E37: is it better to average 10 models of each dog, each on a random half of the features?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "Dog": {
+      "type": "random_halves",
+      "masks": 10,
+      "share": 0.5,
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    },
+    "Patient": {
+      "type": "average",
+      "of": "probabilities",
+      "members": [
+        {"type": "logistic", "alpha": 0.01},
+        {
+          "type": "xgboost",
+          "n_estimators": 100,
+          "max_depth": 3,
+          "learning_rate": 0.1,
+          "colsample_bytree": 0.1,
+          "max_bin": 32
+        }
+      ]
+    }
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "one model on all features": {
+      "model": {
+        "Dog": {
+          "type": "average",
+          "of": "probabilities",
+          "members": [
+            {"type": "logistic", "alpha": 0.01},
+            {
+              "type": "xgboost",
+              "n_estimators": 100,
+              "max_depth": 3,
+              "learning_rate": 0.1,
+              "colsample_bytree": 0.1,
+              "max_bin": 32
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.843488, "testlike": 0.837245, "first": 0.710229},
+      "one model on all features": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043}
+    }
+  }
+}

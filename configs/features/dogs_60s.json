@@ -1,0 +1,7 @@
+{
+  "TRAIN_DATA_PATH": ["../../data/Dog_1", "../../data/Dog_2", "../../data/Dog_3", "../../data/Dog_4", "../../data/Dog_5"],
+  "FEATURE_PATH": "../../output/replication/features",
+  "FEATURE_TYPE": ["fft", "bands"],
+  "FEATURE_SETTINGS": {"WINDOW_SIZE": 60.0, "FRAME_LENGTH": 1, "NORMALIZE_SIGNAL": true, "SINGLE_PRECISION": true},
+  "WORKERS": 5
+}

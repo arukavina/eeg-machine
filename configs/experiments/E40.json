@@ -1,0 +1,244 @@
+{
+  "description": "E40: the three tuned models averaged, on more features or only the best ones of each training part.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "type": "average",
+    "of": "log-odds",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 600,
+        "max_depth": 3,
+        "learning_rate": 0.03,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      {"type": "svm", "C": 10, "gamma": 0.3}
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "settings before": {
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "svm", "C": 1, "gamma": 1}
+        ]
+      }
+    },
+    "with coupling and spikes": {
+      "features": {
+        "Dog": ["fft", "bands", "coupling", "spikes"],
+        "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling", "channel_average/spikes"]
+      },
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.003},
+          {
+            "type": "xgboost",
+            "n_estimators": 600,
+            "max_depth": 3,
+            "learning_rate": 0.03,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          },
+          {"type": "svm", "C": 10, "gamma": 0.3}
+        ]
+      }
+    },
+    "all features": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "logistic", "alpha": 0.003},
+          {
+            "type": "xgboost",
+            "n_estimators": 600,
+            "max_depth": 3,
+            "learning_rate": 0.03,
+            "colsample_bytree": 0.03,
+            "max_bin": 32
+          },
+          {"type": "svm", "C": 10, "gamma": 0.3}
+        ]
+      }
+    },
+    "best 300 of all features": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "best_features", "n": 300, "model": {"type": "logistic", "alpha": 0.003}},
+          {
+            "type": "best_features",
+            "n": 300,
+            "model": {
+              "type": "xgboost",
+              "n_estimators": 600,
+              "max_depth": 3,
+              "learning_rate": 0.03,
+              "colsample_bytree": 0.03,
+              "max_bin": 32
+            }
+          },
+          {"type": "best_features", "n": 300, "model": {"type": "svm", "C": 10, "gamma": 0.3}}
+        ]
+      }
+    },
+    "best 1000 of all features": {
+      "features": {
+        "Dog": [
+          "fft",
+          "bands",
+          "coupling",
+          "spikes",
+          "memory",
+          "lags",
+          "fft_20s",
+          "bands_20s",
+          "fft_60s",
+          "bands_60s",
+          "fft_max",
+          "bands_max"
+        ],
+        "Patient": [
+          "channel_average/fft",
+          "channel_average/bands",
+          "channel_average/coupling",
+          "channel_average/spikes",
+          "channel_average/memory",
+          "channel_average/lags",
+          "channel_average/fft_20s",
+          "channel_average/bands_20s",
+          "channel_average/fft_60s",
+          "channel_average/bands_60s",
+          "channel_average/fft_max",
+          "channel_average/bands_max"
+        ]
+      },
+      "model": {
+        "type": "average",
+        "of": "log-odds",
+        "members": [
+          {"type": "best_features", "n": 1000, "model": {"type": "logistic", "alpha": 0.003}},
+          {
+            "type": "best_features",
+            "n": 1000,
+            "model": {
+              "type": "xgboost",
+              "n_estimators": 600,
+              "max_depth": 3,
+              "learning_rate": 0.03,
+              "colsample_bytree": 0.03,
+              "max_bin": 32
+            }
+          },
+          {"type": "best_features", "n": 1000, "model": {"type": "svm", "C": 10, "gamma": 0.3}}
+        ]
+      }
+    },
+    "without the SVM, mean of the probabilities, settings before": {
+      "model": {
+        "type": "average",
+        "of": "probabilities",
+        "members": [
+          {"type": "logistic", "alpha": 0.01},
+          {
+            "type": "xgboost",
+            "n_estimators": 100,
+            "max_depth": 3,
+            "learning_rate": 0.1,
+            "colsample_bytree": 0.1,
+            "max_bin": 32
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.850545, "testlike": 0.850606, "first": 0.706426},
+      "settings before": {"forward": 0.849505, "testlike": 0.846795, "first": 0.709257},
+      "with coupling and spikes": {"forward": 0.850407, "testlike": 0.853279, "first": 0.705901},
+      "all features": {"forward": 0.832003, "testlike": 0.84226, "first": 0.700399},
+      "best 300 of all features": {"forward": 0.827292, "testlike": 0.821666, "first": 0.690342},
+      "best 1000 of all features": {"forward": 0.811064, "testlike": 0.831594, "first": 0.684349},
+      "without the SVM, mean of the probabilities, settings before": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043}
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "description": "E17: which scale is best when the share of preictal clips in the test data is unknown? Without the part that changes the share of the patients.",
+  "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
+  "relative_spectrum": true,
+  "fill_missing": "interpolate",
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "not matched": {"submission": {"scale": "none"}},
+    "ranks": {"submission": {"scale": "rank"}},
+    "absolute spectra, matched": {"relative_spectrum": false},
+    "absolute spectra, not matched": {"relative_spectrum": false, "submission": {"scale": "none"}},
+    "absolute spectra, ranks": {"relative_spectrum": false, "submission": {"scale": "rank"}},
+    "all sets with XGBoost, matched": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "relative_spectrum": false,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    },
+    "all sets with XGBoost, not matched": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "relative_spectrum": false,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "submission": {"scale": "none"}
+    },
+    "all sets with XGBoost, ranks": {
+      "features": {
+        "Dog": ["fft", "wavelets", "xcorr"],
+        "Patient": ["subject_norm/fft", "subject_norm/wavelets", "subject_norm/xcorr"]
+      },
+      "relative_spectrum": false,
+      "model": {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      },
+      "submission": {"scale": "rank"}
+    }
+  },
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.837191, "testlike": 0.82297},
+      "not matched": {"forward": 0.824403, "testlike": 0.80169},
+      "ranks": {"forward": 0.768266, "testlike": 0.790874},
+      "absolute spectra, matched": {"forward": 0.825685, "testlike": 0.804721},
+      "absolute spectra, not matched": {"forward": 0.817759, "testlike": 0.775364},
+      "absolute spectra, ranks": {"forward": 0.758321, "testlike": 0.773998},
+      "all sets with XGBoost, matched": {"forward": 0.760177, "testlike": 0.784262},
+      "all sets with XGBoost, not matched": {"forward": 0.764755, "testlike": 0.753563},
+      "all sets with XGBoost, ranks": {"forward": 0.694984, "testlike": 0.737323}
+    }
+  }
+}

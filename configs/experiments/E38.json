@@ -1,0 +1,42 @@
+{
+  "description": "E38: windows of 20 or 60 seconds instead of 5, the maximum over the windows instead of the mean, and the highest frame as the score of a clip.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "variants": {
+    "windows of 20 s": {
+      "features": {"Dog": ["fft_20s", "bands_20s"], "Patient": ["channel_average/fft_20s", "channel_average/bands_20s"]}
+    },
+    "windows of 60 s": {
+      "features": {"Dog": ["fft_60s", "bands_60s"], "Patient": ["channel_average/fft_60s", "channel_average/bands_60s"]}
+    },
+    "maximum of the windows": {
+      "features": {"Dog": ["fft_max", "bands_max"], "Patient": ["channel_average/fft_max", "channel_average/bands_max"]}
+    },
+    "highest frame": {"clip_score": "max"}
+  },
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043},
+      "windows of 20 s": {"forward": 0.839076, "testlike": 0.834395, "first": 0.718133},
+      "windows of 60 s": {"forward": 0.838671, "testlike": 0.835175, "first": 0.714204},
+      "maximum of the windows": {"forward": 0.82888, "testlike": 0.819041, "first": 0.711212},
+      "highest frame": {"forward": 0.839762, "testlike": 0.838096, "first": 0.703184}
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "E35: the setup of E35 with the coupling features, for submission_8.",
+  "features": {
+    "Dog": ["fft", "bands", "coupling"],
+    "Patient": ["channel_average/fft", "channel_average/bands", "channel_average/coupling"]
+  },
+  "relative_spectrum": true,
+  "model": {
+    "type": "average",
+    "of": "probabilities",
+    "members": [
+      {"type": "logistic", "alpha": 0.01},
+      {
+        "type": "xgboost",
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.1,
+        "max_bin": 32
+      }
+    ]
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "submission": {"scale": "match", "file": "submission_8.csv"},
+  "expected": {"auc": {"base": {"forward": 0.846489, "testlike": 0.843458, "first": 0.717777}}}
+}
