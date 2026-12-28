@@ -1,5 +1,3 @@
-# Original Author: Michael Hills, https://github.com/MichaelHills
-
 import numpy as np
 import logging
 
