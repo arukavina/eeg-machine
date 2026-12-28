@@ -9,6 +9,7 @@ started again, and experiments share the parts they have in common.
 
 # Built-in/Generic Imports
 import functools
+import gc
 import itertools
 import json
 import logging
@@ -40,7 +41,7 @@ KEYS = VARIANT_KEYS | {'description', 'subjects', 'variants', 'compare', 'expect
 SUBMISSION_KEYS = {'scale', 'file', 'slope'}
 LEARNED_SLOPES = ('own', 'common', 'between')
 
-# The most jobs of a subject that run at the same time. These have the most clips and need up to 5 GB each
+# The most jobs of a subject that run at the same time. These have the most clips and need up to 6 GB each
 MAX_PROCESSES = {'Dog_3': 3, 'Dog_4': 5}
 
 # A replication may differ this much from the recorded results
@@ -295,6 +296,15 @@ def group_jobs(parts, fresh=False):
     return list(jobs.values())
 
 
+def train_part(*job):
+    """
+    Runs scoring.train_part and frees its memory. The training data has references to itself, so without this Python can
+    keep the matrices of several finished jobs, more than 10 GB per worker.
+    """
+    scoring.train_part(*job)
+    gc.collect()
+
+
 def train_parts(jobs, processes):
     """Runs scoring.train_part for each of the *jobs*."""
     order = [*MAX_PROCESSES, *(subject for subject in fu.SUBJECTS if subject not in MAX_PROCESSES)]
@@ -308,7 +318,7 @@ def train_parts(jobs, processes):
                 of_subject = sum(subject == job[0] for subject in running.values())
                 if len(running) < processes and of_subject < MAX_PROCESSES.get(job[0], processes):
                     waiting.remove(job)
-                    running[executor.submit(scoring.train_part, *job)] = job[0]
+                    running[executor.submit(train_part, *job)] = job[0]
             for future in wait(running, return_when=FIRST_COMPLETED).done:
                 del running[future]
                 future.result()  # Raises the error if the job failed
