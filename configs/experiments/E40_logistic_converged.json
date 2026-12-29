@@ -1,0 +1,8 @@
+{
+  "description": "E40: the chosen logistic regression, but solved until it converges. The recorded one stops earlier, so the last digit of the features changes its scores.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "logistic", "alpha": 0.01, "tol": 1e-9, "max_iter": 20000},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
+  "expected": {"auc": {"base": {"forward": 0.838785, "testlike": 0.840003, "first": 0.711303}}}
+}

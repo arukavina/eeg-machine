@@ -1,0 +1,70 @@
+{
+  "description": "E5: the case left out at first, XGBoost on all features with the 12 windows of a frame. The base, the mean of the windows, is the control.",
+  "subjects": [
+    "Dog_1",
+    "Dog_2",
+    "Dog_3",
+    "Dog_4",
+    "Dog_5"
+  ],
+  "features": {
+    "Dog": [
+      "fft",
+      "xcorr",
+      "wavelets"
+    ]
+  },
+  "fill_missing": "interpolate windows",
+  "interictal_per_preictal": {
+    "clips": 2,
+    "draw": "choice"
+  },
+  "model": {
+    "type": "xgboost",
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.1,
+    "max_bin": 32
+  },
+  "validation": {
+    "splits": [
+      "recording"
+    ],
+    "seeds": 2
+  },
+  "variants": {
+    "all sets, all windows": {
+      "features": {
+        "Dog": [
+          "fft",
+          "xcorr",
+          "wavelets"
+        ]
+      },
+      "average_windows": false
+    }
+  },
+  "expected": {
+    "auc_per_subject": {
+      "base": {
+        "recording": {
+          "Dog_1": 0.676215,
+          "Dog_2": 0.980534,
+          "Dog_3": 0.889381,
+          "Dog_4": 0.838187,
+          "Dog_5": 0.979444
+        }
+      },
+      "all sets, all windows": {
+        "recording": {
+          "Dog_1": 0.609549,
+          "Dog_2": 0.970611,
+          "Dog_3": 0.862905,
+          "Dog_4": 0.81426,
+          "Dog_5": 0.960556
+        }
+      }
+    }
+  }
+}
