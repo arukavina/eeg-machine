@@ -19,7 +19,9 @@ segments to produce a submission file.
 
 The code builds on:
 
-- The submission by the Learning Machines group at the Swedish Institute of Computer Science (SICS) for this challenge.
+- [sics-lm/kaggle-seizure-prediction](https://github.com/sics-lm/kaggle-seizure-prediction), the submission by the
+  Learning Machines group at the Swedish Institute of Computer Science (SICS) for this challenge. The project started from
+  this code, and parts of it remain under its [MIT license](LICENSES/sics-kaggle-seizure-prediction.txt).
 - [MichaelHills/seizure-detection](https://github.com/MichaelHills/seizure-detection), from the earlier seizure
   detection challenge. The FFT and correlation feature transforms come from here.
 
@@ -218,3 +220,6 @@ GitHub Actions runs both on every push to `master` and on pull requests.
 ## License
 
 Mozilla Public License 2.0. See [LICENSE](LICENSE).
+
+Parts of the code come from the SICS submission, copyright (c) 2014 SICS Swedish ICT AB, under the MIT license. See
+[LICENSES/sics-kaggle-seizure-prediction.txt](LICENSES/sics-kaggle-seizure-prediction.txt).
