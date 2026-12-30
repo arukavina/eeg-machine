@@ -1,8 +1,4 @@
 """Shared fixtures: synthetic segments in the Kaggle .mat format, so the tests need no real data."""
-import os
-
-os.environ.setdefault("MPLBACKEND", "Agg")
-
 import numpy as np
 import pytest
 import scipy.io
@@ -45,5 +41,5 @@ def segment_paths(subject_dir):
 
 @pytest.fixture(autouse=True)
 def _isolated_cwd(tmp_path, monkeypatch):
-    """Some code writes logs and plots to the current directory; keep that out of the repo."""
+    """Some code writes logs to the current directory; keep that out of the repo."""
     monkeypatch.chdir(tmp_path)

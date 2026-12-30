@@ -21,7 +21,6 @@ def test_segment_loading(segment_paths):
 
 def test_transforms(segment_paths):
     data = sg.Segment(segment_paths[0]).get_data()[:, :2000]
-    assert np.all(np.isfinite(transforms.ResampleHanning(200).apply(data)))
     for scale_option in ("usf", "us"):
         transform = transforms.FFTWithTimeFreqCorrelation(1, 48, 400, scale_option, 400)
         assert np.all(np.isfinite(transform.apply(data.copy())))

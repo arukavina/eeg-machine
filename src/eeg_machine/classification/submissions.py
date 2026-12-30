@@ -18,25 +18,7 @@ from scipy.stats import rankdata
 from eeg_machine.util import file_utils as fu
 
 
-def scores_to_results(score_dicts, **kwargs):
-    """
-    Returns a list of dictionaries with 'clip' and 'preictal' keys, suitable
-    for writing to a submission file.
-
-    :param score_dicts: List of dictionaries containing segment scores.
-    :param kwargs: keyword arguments for the create_results_rows function.
-    :return: A list of dictionaries, where each inner dictionary represents one of the scores. The inner dictionaries
-    has the keys 'clip' and 'preictal', where the 'clip' item gives the clip filename. The list is sorted by clip.
-    """
-    all_scores = merge_scores(score_dicts)
-    canonical_names = fu.FileHelper.load_test_segment_names()
-    return create_results_rows(all_scores, canonical_names=canonical_names, **kwargs)
-
-
-def create_results_rows(score_dict,
-                        do_normalize=True,
-                        canonical_names=None,
-                        default_score=0.0):
+def create_results_rows(score_dict, do_normalize=True):
     """
     Produce a list of scores in a format suitable for writing to a submissions file.
 
@@ -44,29 +26,13 @@ def create_results_rows(score_dict,
     segment file it's based on. The values should be floating point scores for each of the files
     :param do_normalize: If True, the scores of each subject will be normalized to be more evenly distributed over the
     [0,1] range.
-    :param canonical_names: If this is a set of names, they will be used to decide if any segments are missing from the
-    scores dict. These segments will then be given the default score.
-    :param default_score: Which score to give segments which aren't present in score_dict.
     :return: A list of dictionaries, where each inner dictionary represents one of the scores. The inner dictionaries
     has the keys 'clip' and 'preictal', where the 'clip' item gives the clip filename. The list is sorted by clip.
     """
 
-    clip_scores = dict()
-    present_segments = set()
-    for name, score in score_dict.items():
-        segment_name = fu.get_segment_name(name)
-        present_segments.add(segment_name)
-        clip_scores[segment_name] = score
-
-    # We normalize before adding missing segment names, so it doesn't affect the
-    # distribution of the scores we're actually interested in
+    clip_scores = {fu.get_segment_name(name): score for name, score in score_dict.items()}
     if do_normalize:
         clip_scores = normalize_scores(clip_scores)
-
-    if canonical_names is not None:
-        missing_segments = canonical_names - present_segments
-        for segment_name in missing_segments:
-            clip_scores[segment_name] = default_score
 
     return [dict(clip=segment_name, preictal=segment_score)
             for segment_name, segment_score
@@ -234,24 +200,19 @@ def merge_scores(score_dicts):
     return scores
 
 
-def write_scores(scores,
-                 output=sys.stdout,
-                 do_normalize=True,
-                 default_score=0):
+def write_scores(scores, output=sys.stdout, do_normalize=True):
     """
-    Writes the given segment scores to a submission file. If an expected segment is missing, it will be filled with
-    a default value.
+    Writes the given segment scores to a submission file.
 
     :param scores: A list of dictionaries with segment name to score mappings, for example one per subject.
     :param output: The file-like object which the scores should be written to.
     :param do_normalize: If True, scores will be normalized per subject.
-    :param default_score: The value to use for missing segments in the *scores* list.
     :return: None. The scores are written to the output file-like object.
     """
-    submissions = scores_to_results(scores, do_normalize=do_normalize, default_score=default_score)
+    rows = create_results_rows(merge_scores(scores), do_normalize)
     csv_writer = csv.DictWriter(output, fieldnames=['clip', 'preictal'])
     csv_writer.writeheader()
-    csv_writer.writerows(submissions)
+    csv_writer.writerows(rows)
 
 
 def submission_from_files(classification_files, average=False, **kwargs):
@@ -291,10 +252,6 @@ def main():
                               "Without it, the last file is used."),
                         action='store_true',
                         default=False)
-    parser.add_argument("--default-score",
-                        help="The score to use for segments which aren't in the classification files.",
-                        type=float,
-                        default=0.0)
     args = parser.parse_args()
 
     if args.output is not None:
@@ -302,13 +259,11 @@ def main():
             submission_from_files(args.classification_files,
                                   output=fp,
                                   average=args.average,
-                                  do_normalize=args.do_normalize,
-                                  default_score=args.default_score)
+                                  do_normalize=args.do_normalize)
     else:
         submission_from_files(args.classification_files,
                               average=args.average,
-                              do_normalize=args.do_normalize,
-                              default_score=args.default_score)
+                              do_normalize=args.do_normalize)
 
 
 if __name__ == '__main__':

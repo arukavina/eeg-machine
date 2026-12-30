@@ -28,8 +28,7 @@ def calculate_cross_correlations(s,
                                  window_length=None,
                                  segment_start=None,
                                  segment_end=None,
-                                 all_time_deltas=False,
-                                 old_csv_format=False):
+                                 all_time_deltas=False):
     """
     Calculates the maximum cross-correlation of all pairs of channels in the segment *s*.
 
@@ -48,12 +47,7 @@ def calculate_cross_correlations(s,
                         calculations to a part of the whole segment.
     :param all_time_deltas: If True, all time lags correlation will be kept. If False, only the maximal correlation is
                             kept.
-    :param old_csv_format: If True, the old inefficient CSV file format is used. If False, the new much more space
-                           efficient format is used. Both formats encode the same information.
-    :return: A list of dictionaries, where each dictionary correspond to a row of correlation data at a specific time
-             lag. The contents of the dictionaries depend on the csv format used. The old format has every dictionary
-             as a single channel pair at a single window and time lag, the new format has the dictionaries as all the
-             channel pairs for a specific window and time lag.
+    :return: A list with one dictionary per window and time lag, see rows_per_time_lag.
     """
 
     eeg_logger.info("Using extraction function: XCORR calculate_cross_correlations")
@@ -108,35 +102,14 @@ def calculate_cross_correlations(s,
                                                                 t_offset,
                                                                 correlation))
 
-    if old_csv_format:
-        return rows_per_channel_pair(results)
     return rows_per_time_lag(results)
-
-
-def rows_per_channel_pair(results):
-    """
-    Creates the rows of the old csv format, with one channel pair, window and time lag per row.
-    :param results: A dictionary with channel pairs as keys and lists of (window_start, window_end, t_offset,
-                    correlation) as values.
-    :return: A list of dictionaries with the column names as keys.
-    """
-    rows = []
-    for (channel_i, channel_j), result_tuples in sorted(results.items()):
-        for window_start, window_end, t_offset, correlation in sorted(result_tuples):
-            rows.append(dict(channel_i=channel_i,
-                             channel_j=channel_j,
-                             # In spite of the column names, these are in seconds
-                             start_sample=window_start,
-                             end_sample=window_end,
-                             t_offset=t_offset,
-                             correlation=correlation))
-    return rows
 
 
 def rows_per_time_lag(results):
     """
-    Creates the rows of the new csv format, with one window and time lag per row and one column per channel pair.
-    :param results: See rows_per_channel_pair.
+    Creates the rows of the csv file, with one window and time lag per row and one column per channel pair.
+    :param results: A dictionary with channel pairs as keys and lists of (window_start, window_end, t_offset,
+                    correlation) as values.
     :return: A list of dictionaries with the column names as keys.
     """
     pair_names = []
@@ -295,8 +268,7 @@ def extract_features(segment_paths,
                      channels=None,
                      segment_start=None,
                      segment_end=None,
-                     all_time_deltas=False,
-                     old_csv_format=False):
+                     all_time_deltas=False):
     """
     Calculates the cross-correlation between the channels in the given segments.
     Saves the results to a csv file per segment file.
@@ -334,8 +306,7 @@ def extract_features(segment_paths,
                               channels=channels,
                               segment_start=segment_start,
                               segment_end=segment_end,
-                              all_time_deltas=all_time_deltas,
-                              old_csv_format=old_csv_format)
+                              all_time_deltas=all_time_deltas)
 
 
 def main():
@@ -353,10 +324,6 @@ def main():
     parser.add_argument("--csv-directory",
                         help="Directory to write the csv files to.",
                         default=os.path.join(fu.OUTPUT_DIR, 'features', 'xcorr'))
-    parser.add_argument("--matlab-segment-format",
-                        help="Use the old CSV format where the channel pairs are rows",
-                        action='store_true',
-                        dest='old_csv_format')
     parser.add_argument("--time-delta-begin",
                         help=("Time delta in seconds to shift 'left' for the cross-correlations. May be a floating "
                               "point number. Should be a negative number, if not it will be negated."),
@@ -385,11 +352,6 @@ def main():
                         type=float)
     parser.add_argument("--workers", help="The number of worker processes used for calculating the cross-correlations.",
                         type=int, default=1)
-    parser.add_argument("--new-segment-format",
-                        help="Has no effect, it's only kept so that old commands still work",
-                        action='store_false',
-                        dest='new_segment_format',
-                        default=False)
     parser.add_argument("--only-missing-files",
                         help="Should the feature extractor only extract features for non-missing files",
                         default=False,
@@ -446,10 +408,8 @@ def main():
                      time_delta_step=args.time_delta_step,
                      segment_start=args.segment_start,
                      segment_end=args.segment_end,
-                     all_time_deltas=args.all_time_deltas,
-                     old_csv_format=args.old_csv_format)
+                     all_time_deltas=args.all_time_deltas)
 
 
 if __name__ == '__main__':
     main()
-

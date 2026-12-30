@@ -127,7 +127,7 @@ SIDE_BY_SIDE_LOADERS = {
     'fft': wavelet_classification.load_csv,
     'bands': wavelet_classification.load_csv,
     'wavelets': wavelet_classification.load_csv,
-    'xcorr': functools.partial(correlation_convertion.load_and_pivot, frame_length=12, sliding_frames=False),
+    'xcorr': functools.partial(correlation_convertion.load_and_pivot, frame_length=12),
 }
 
 

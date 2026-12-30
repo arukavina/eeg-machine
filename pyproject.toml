@@ -19,14 +19,11 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
-    "joblib>=1.6.0",
-    "matplotlib>=3.11.2",
     "mne>=1.13.2",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "scikit-learn>=1.10.0",
     "scipy>=1.18.1",
-    "seaborn>=0.13.2",
     "xgboost>=3.5.0",
 ]
 
@@ -37,7 +34,6 @@ Issues = "https://github.com/arukavina/eeg-machine/issues"
 [project.scripts]
 eeg-features = "eeg_machine.cli.features:main"
 eeg-experiment = "eeg_machine.cli.experiment:main"
-eeg-model = "eeg_machine.cli.model:main"
 eeg-stats = "eeg_machine.cli.statistics:main"
 eeg-submissions = "eeg_machine.classification.submissions:main"
 
@@ -49,7 +45,7 @@ build-backend = "hatchling.build"
 packages = ["src/eeg_machine"]
 
 [tool.uv]
-# Pillow is pulled in by matplotlib/seaborn; keep the floor that clears the GitHub security alerts.
+# Pillow is pulled in by matplotlib, which mne needs; keep the floor that clears the GitHub security alerts.
 constraint-dependencies = ["pillow>=13.0.0"]
 
 [dependency-groups]
@@ -57,6 +53,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+figures = ["matplotlib>=3.11.2"]
 
 [tool.ruff]
 target-version = "py314"

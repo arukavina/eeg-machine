@@ -1,9 +1,6 @@
 import numpy as np
 import logging
 
-from scipy import signal
-from scipy.signal import resample, filtfilt, iirfilter, lfilter, butter
-
 from sklearn import preprocessing
 
 transforms_logger = logging.getLogger(__name__)
@@ -11,48 +8,6 @@ transforms_logger = logging.getLogger(__name__)
 
 # NOTE(ar): All transforms take in data of the shape (NUM_CHANNELS, NUM_FEATURES)
 # Although some have been written work on the last axis and may work on any-dimension data.
-
-class Filter:
-    """
-    Apply pre-processing filters
-    """
-
-    def __init__(self, sample_rate):
-        self.sample_rate = sample_rate
-        self.nyq = 0.5 * sample_rate
-
-    def apply_ellip_filter(self, data, order, cutoff, btype):
-        ripple = 3
-        attenuation = 50
-        cutoff /= self.nyq
-        b, a = iirfilter(N=order, Wn=cutoff, rp=ripple, rs=attenuation, btype=btype, ftype='ellip')
-        return lfilter(b, a, data, axis=0)
-
-    def apply_butter_filter(self, data, order, cutoff, btype):
-        cutoff /= self.nyq
-        b, a = butter(N=order, Wn=cutoff, btype=btype)
-        return filtfilt(b, a, data, axis=1)
-
-    def apply(self, data):
-        # 49-51Hz 12th order bandstop filter to remove power line noise
-        band_low = 49.0
-        band_high = 51.0
-        data = self.apply_ellip_filter(
-            data, order=12, cutoff=np.array([band_low, band_high]),
-            btype='bandstop')
-
-        # 120Hz 1st order low-pass filter
-        low = 120.0
-        data = self.apply_ellip_filter(
-            data, order=1, cutoff=low, btype='lowpass')
-
-        # 0.5Hz 5th-order high-pass filter to remove dc component
-        high = 0.5
-        data = self.apply_ellip_filter(
-            data, order=5, cutoff=high, btype='highpass')
-
-        return data
-
 
 class FFT:
     """
@@ -67,25 +22,6 @@ class FFT:
         return np.fft.rfft(data, axis=axis)
 
 
-class Slice:
-    """
-    Take a slice of the data on the last axis.
-    e.g. Slice(1, 48) works like a normal Python slice, that is 1-47 will be taken
-    """
-
-    def __init__(self, start, end):
-        self.start = start
-        self.end = end
-
-    def get_name(self):
-        return "slice%d-%d" % (self.start, self.end)
-
-    def apply(self, data):
-        s = [slice(None), ] * data.ndim
-        s[-1] = slice(self.start, self.end)
-        return data[tuple(s)]
-
-
 class Magnitude:
     """
     Take magnitudes of Complex data
@@ -96,20 +32,6 @@ class Magnitude:
 
     def apply(self, data):
         return np.absolute(data)
-
-
-class MagnitudeAndPhase:
-    """
-    Take the magnitudes and phases of complex data and append them together.
-    """
-
-    def get_name(self):
-        return "magphase"
-
-    def apply(self, data):
-        magnitudes = np.absolute(data)
-        phases = np.angle(data)
-        return np.concatenate((magnitudes, phases), axis=1)
 
 
 class Log10:
@@ -126,64 +48,6 @@ class Log10:
         data[indices] = np.max(data)
         data[indices] = (np.min(data) * 0.1)
         return np.log10(data)
-
-
-class Stats:
-    """
-    Subtract the mean, then take (min, max, standard_deviation) for each channel.
-    """
-
-    def get_name(self):
-        return "stats"
-
-    def apply(self, data):
-        # data[ch][dim]
-        shape = data.shape
-        out = np.empty((shape[0], 3))
-        for i in range(len(data)):
-            ch_data = data[i]
-            ch_data = data[i] - np.mean(ch_data)
-            outi = out[i]
-            outi[0] = np.std(ch_data)
-            outi[1] = np.min(ch_data)
-            outi[2] = np.max(ch_data)
-
-        return out
-
-
-class Resample:
-    """
-    Resample time-series data.
-    """
-
-    def __init__(self, sample_rate):
-        self.f = sample_rate
-
-    def get_name(self):
-        return "resample%d" % self.f
-
-    def apply(self, data):
-        axis = data.ndim - 1
-        if data.shape[-1] > self.f:
-            return resample(data, self.f, axis=axis)
-        return data
-
-
-class ResampleHanning:
-    """
-    Resample time-series data using a Hanning window
-    """
-
-    def __init__(self, sample_rate):
-        self.f = sample_rate
-
-    def get_name(self):
-        return "resample%dhanning" % self.f
-
-    def apply(self, data):
-        axis = data.ndim - 1
-        out = resample(data, self.f, axis=axis, window=signal.windows.hann(M=data.shape[axis]))
-        return out
 
 
 class UnitScale:
@@ -397,29 +261,6 @@ class TimeCorrelation:
         return correlation_features(data, self.scale_option, self.with_corr, self.with_eigen)
 
 
-class TimeFreqCorrelation:
-    """
-    Combines time and frequency correlation, taking both correlation coefficients and eigenvalues.
-    """
-
-    def __init__(self, start, end, max_hz, scale_option, sample_rate):
-        self.start = start
-        self.end = end
-        self.max_hz = max_hz
-        self.scale_option = scale_option
-        self.sample_rate = sample_rate
-        assert scale_option in ('us', 'usf', 'none')
-
-    def get_name(self):
-        return 'time-freq-correlation-%d-%d-r%d-%s' % (self.start, self.end, self.max_hz, self.scale_option)
-
-    def apply(self, data):
-        data1 = TimeCorrelation(self.max_hz, self.scale_option).apply(data)
-        data2 = FreqCorrelation(self.start, self.end, self.scale_option, self.sample_rate).apply(data)
-        assert data1.ndim == data2.ndim
-        return np.concatenate((data1, data2), axis=data1.ndim - 1)
-
-
 class FFTWithTimeFreqCorrelation(object):
     """
     Combines FFT with time and frequency correlation, taking both correlation coefficients and eigenvalues.
@@ -440,14 +281,3 @@ class FFTWithTimeFreqCorrelation(object):
         data2 = FreqCorrelation(self.start, self.end, self.scale_option, self.sample_rate, with_fft=True).apply(data)
         assert data1.ndim == data2.ndim
         return np.concatenate((data1, data2), axis=data1.ndim - 1)
-
-
-class FilteredFFTWithTFCorrelation(FFTWithTimeFreqCorrelation):
-    """Applies the filters in Filter before FFTWithTimeFreqCorrelation."""
-
-    def __init__(self, start, end, max_hz, scale_option, sample_rate):
-        super(FilteredFFTWithTFCorrelation, self).__init__(start, end, max_hz, scale_option, sample_rate)
-
-    def apply(self, data):
-        data = Filter(self.sample_rate).apply(data)
-        return super(FilteredFFTWithTFCorrelation, self).apply(data)

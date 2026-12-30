@@ -3,7 +3,6 @@ Module for loading and manipulating EEG segments.
 """
 
 # Built-in/Generic Imports
-import copy
 import glob
 import os.path
 
@@ -164,9 +163,6 @@ class Segment:
 
     def get_filename(self):
         return self.filename
-
-    def get_dir_name(self):
-        return self.dir_name
 
     def get_channels(self):
         """
@@ -330,56 +326,6 @@ class Segment:
         mad = np.median(np.abs(median_residuals), axis=1)[:, np.newaxis]
         return mad / c
 
-    def raw_plot(self):
-        """Saves a plot of channels 1 to 3 at 20 Hz as a PNG in the current directory. The segment isn't changed."""
-        import matplotlib.pyplot as plt
-        import seaborn as sns
-
-        plt.rc('xtick', labelsize=10)
-        plt.rc('ytick', labelsize=10)
-        plt.rc('axes', labelsize=10)
-
-        # Resampling is done in place, so plot a copy
-        segment = copy.deepcopy(self)
-        segment.resample_frequency(20.0)
-
-        x_limits = [0, segment.get_duration()]
-
-        # Creating the time axis for the plot
-        t_index = np.arange(0, segment.get_duration(), 1 / segment.get_sampling_frequency())
-
-        width = 20
-        height = width / 1.618
-        sns.set_style('white')
-
-        fig = plt.figure()
-        fig.subplots_adjust(left=.05, bottom=.05, right=.99, top=.97)
-        fig.set_size_inches(width, height)
-
-        ax1 = plt.subplot(311)
-        plt.plot(t_index, segment.get_channel_data(1))
-        plt.setp(ax1.get_xticklabels(), visible=False)
-        plt.title('Segmento: {}\nCanal: {}'.format(self.get_filename(), 1), size=10)
-
-        ax2 = plt.subplot(312, sharex=ax1, sharey=ax1)
-        plt.plot(t_index, segment.get_channel_data(2))
-        plt.setp(ax2.get_xticklabels(), visible=False)
-        plt.title('Canal: {}'.format(2), size=10)
-        plt.ylabel(u'Voltage (µV)', size=10)
-
-        ax3 = plt.subplot(313, sharex=ax1, sharey=ax1)
-        plt.plot(t_index, segment.get_channel_data(3))
-        plt.setp(ax3.get_xticklabels(), fontsize=10)
-        plt.title('Canal: {}'.format(3), size=10)
-        plt.xlabel(u'Tiempo (seg)', size=10)
-
-        sns.despine()
-
-        plt.xlim(x_limits)
-        plt.savefig('{}_segment.png'.format(self.get_name()))
-        plt.close(fig)
-
-
 class DFSegment(object):
     """
     A representation of the segment using a pandas DataFrame.
@@ -466,9 +412,6 @@ class DFSegment(object):
         """Subtracts the average of all channels from each channel, which removes what they have in common."""
         self.dataframe = self.dataframe.sub(self.dataframe.mean(axis=1), axis=0)
 
-    def get_dataframe(self):
-        return self.dataframe
-
     def resample_frequency(self, new_frequency, method='resample', inplace=False, **method_kwargs):
         # TODO Code duplication with the other resample_frequency function here
         """
@@ -516,33 +459,6 @@ class DFSegment(object):
         else:
             return DFSegment(new_frequency, resampled_dataframe)
 
-    def get_windowed(self, window_length, start_time=None, end_time=None):
-        """
-        Returns an iterator with windows of this segment. If *segment_start* or *segment_end* is supplied,
-        only windows within this interval will be returned.
-
-        :param window_length: The length in seconds for the windows.
-        :param start_time: The start time in seconds of the segment from when windows are generated.
-        :param end_time: The end time in seconds of the segment for when windows should not be generated. The window
-                         overlapping the end time _will_ be included.
-        :return: An iterator which yields windows of the signal.
-        """
-
-        if start_time is None:
-            start_index = 0
-        else:
-            start_index = int(np.floor(start_time * self.get_sampling_frequency()))
-
-        if end_time is None:
-            end_index = self.get_n_samples()
-        else:
-            end_index = int(np.ceil(end_time * self.get_sampling_frequency()))
-
-        window_sample_length = int(np.floor(window_length * self.get_sampling_frequency()))
-
-        for window_start in np.arange(start_index, end_index - window_sample_length, window_sample_length):
-            yield self.dataframe.iloc[window_start: window_start + window_sample_length]
-
     @classmethod
     def from_mat_file(cls, mat_filename):
         """
@@ -578,24 +494,3 @@ class DFSegment(object):
         except ValueError as exception:
             segment_logger.error("Error when loading {}".format(mat_filename))
             raise exception
-
-    @classmethod
-    def from_mat_files(cls, file_names):
-        """
-        Loads the given segment files into a single DFSegment.
-        :param file_names: The matlab segment files to read.
-        :return: A DFSegment with the segment data from the file names.
-        """
-        return concat([cls.from_mat_file(file_name) for file_name in file_names])
-
-
-def concat(segments):
-    """
-    Concatenates DFSegments.
-    :param segments: The DFSegments to concatenate.
-    :return: A large DFSegment with all the segments concatenated.
-    """
-
-    new_df = pd.concat([s.dataframe for s in segments]).sort_index()
-    sampling_frequency = segments[0].get_sampling_frequency()
-    return DFSegment(sampling_frequency, new_df)

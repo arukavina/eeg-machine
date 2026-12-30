@@ -28,19 +28,6 @@ mne.set_log_level(verbose='WARNING')
 eeg_logger = logging.getLogger(__name__)
 
 
-class EpochShim(object):
-    """A wrapper for our segments which mimics the interface of mne.Epochs, for the band_wavelet_synchrony function."""
-    def __init__(self, segment, window_size):
-        self.segment = segment
-        self.window_size = window_size
-        # The epoch needs a dictionary attribute with the key 'sfreq'
-        self.info = dict(sfreq=segment.get_sampling_frequency())
-
-    def __iter__(self):
-        for window in self.segment.get_windowed(self.window_size):
-            yield window.transpose()
-
-
 def epochs_from_segment(segment, window_size=5.0):
     """
     Creates an MNE Epochs object from a Segment object
@@ -105,7 +92,7 @@ def make_fixed_length_events(raw, event_id, window_duration=5.):
     return events
 
 
-def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, window_size=5, no_epochs=False):
+def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, window_size=5):
     """
     Creates an SPLV [1] feature dictionary from a Segment object
 
@@ -116,7 +103,6 @@ def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, wind
     :param feature_length_seconds: The number of seconds each frame should consist of, should be exactly divisible by
     window_size.
     :param window_size: The length of a window in seconds.
-    :param no_epochs: If True, the EpochShim will be used instead of an mne.Epochs
     :return: A dict of features, where each keys are the frames indexes in the segment and the values are a
     List of doubles containing all the feature values for that frame.
     Ex. For a 10 min segment with feature_length_seconds=60 (sec) we should get 10 frames. The length of the lists then
@@ -133,7 +119,7 @@ def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, wind
     n_frames = int(segment.get_duration() / feature_length_seconds)
 
     # Extract the features for individual frequency bands and windows
-    decomposition_dict = segment_wavelet_synchrony(segment, window_size=window_size, no_epochs=no_epochs)
+    decomposition_dict = segment_wavelet_synchrony(segment, window_size=window_size)
 
     feature_dict = {}
     # Combine the individual frequency bands and windows into features. Each frame has all the windows of the first
@@ -174,14 +160,13 @@ def eeg_rhythms():
             "low-gamma": (30, 45), "high-gamma": (65, 101)}
 
 
-def segment_wavelet_synchrony(segment, bands=None, window_size=5.0, no_epochs=False):
+def segment_wavelet_synchrony(segment, bands=None, window_size=5.0):
     """
     Calculates the wavelet synchrony of a Segment object
 
     :param segment: A Segment object containing the EEG segment of which we want create the wavelet transform of.
     :param bands: A dict containing {band : (start_freq, stop_freq)} String to Tuple2 pairs.
     :param window_size: The length of the windows, in seconds.
-    :param no_epochs: If True, the EpochShim will be used instead of an mne.Epochs
     :return:  A dict containing {band: List[av_sync_array]} String to List of  (n_channels x n_channels) ndarrays.
     Each band corresponds to a List of ndarrays where each array corresponds to the channel-to-channel synchrony
     within an epoch/window.
@@ -190,10 +175,7 @@ def segment_wavelet_synchrony(segment, bands=None, window_size=5.0, no_epochs=Fa
     if bands is None:
         bands = eeg_rhythms()
 
-    if no_epochs:
-        epochs = EpochShim(segment, window_size)
-    else:
-        epochs = epochs_from_segment(segment, window_size=window_size)
+    epochs = epochs_from_segment(segment, window_size=window_size)
 
     decomposition_dict = {}
 
@@ -273,7 +255,6 @@ def extract_features(segment_paths,
                      subtract_channel_average=False,
                      feature_length_seconds=60,
                      window_size=5,
-                     no_epochs=False,
                      only_missing_files=True,
                      queue=None):
     """
@@ -283,7 +264,6 @@ def extract_features(segment_paths,
     :param output_dir: The directory the features will be written to, in one folder per subject.
     :param feature_length_seconds: The length of each frame (feature vector) in seconds.
     :param window_size: The length of the windows in seconds.
-    :param no_epochs: If True, the EpochShim will be used instead of an mne.Epochs
     """
 
     eeg_logger.info("Starting Wavelets extractor")
@@ -303,8 +283,7 @@ def extract_features(segment_paths,
                               queue=queue,
                               # Worker function kwargs:
                               feature_length_seconds=feature_length_seconds,
-                              window_size=window_size,
-                              no_epochs=no_epochs)
+                              window_size=window_size)
 
 
 def main():
@@ -342,12 +321,6 @@ def main():
                         help="The number of worker processes used for calculating the features.",
                         type=int,
                         default=1)
-    parser.add_argument("--no-epochs",
-                        help=("Don't use mne Epochs when generating the windows, just use the raw windows from "
-                              "the segment."),
-                        action='store_true',
-                        dest='no_epochs',
-                        default=False)
     parser.add_argument("--resample-frequency",
                         help="The frequency to resample to,",
                         type=float,
@@ -399,7 +372,6 @@ def main():
                      normalize_signal=args.normalize_signal,
                      feature_length_seconds=args.feature_length,
                      window_size=args.window_size,
-                     no_epochs=args.no_epochs,
                      only_missing_files=args.only_missing_files,
                      queue=q)
 

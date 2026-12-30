@@ -9,7 +9,7 @@ import pytest
 import eeg_machine
 
 MODULES = sorted(m.name for m in pkgutil.walk_packages(eeg_machine.__path__, prefix="eeg_machine."))
-SCRIPTS = ["eeg-experiment", "eeg-features", "eeg-model", "eeg-stats", "eeg-submissions"]
+SCRIPTS = ["eeg-experiment", "eeg-features", "eeg-stats", "eeg-submissions"]
 
 
 def test_version_comes_from_metadata():

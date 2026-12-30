@@ -1,8 +1,7 @@
-"""Module for getting and plotting some basic statistics of segments"""
+"""Module for getting some basic statistics of segments"""
 
 # Built-in/Generic Imports
 import glob
-import math
 import os
 import os.path
 import random
@@ -10,18 +9,12 @@ import logging
 from collections import defaultdict
 
 # Libs
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import scipy.stats
 
 # Own modules
 from eeg_machine.datasets import segment as sg
-
-try:
-    plt.style.use('ggplot')
-except AttributeError:
-    pass
 
 eeg_logger = logging.getLogger(__name__)
 
@@ -38,19 +31,6 @@ def get_filenames(feature_folder, glob_pattern, sample_size=None):
     if sample_size is not None and sample_size < len(files):
         files = random.sample(files, sample_size)
     return files
-
-
-def load_segments(feature_folder, glob_pattern='*.mat', sample_size=None):
-    """
-    Loads segments from the given folder.
-
-    :param feature_folder: The folder to search in.
-    :param glob_pattern: The glob pattern to match files by.
-    :param sample_size: If given, a sample of all possible files will be taken.
-    :return: A DataFrame where all the given segments have been concatenated.
-    """
-    files = get_filenames(feature_folder, glob_pattern, sample_size)
-    return sg.DFSegment.from_mat_files(files)
 
 
 def median_absolute_deviation(data, subject_median=None, axis=0):
@@ -231,23 +211,6 @@ def read_stats(stat_file, metrics=None, use_cache=True):
 read_stats.cache = defaultdict(dict)
 
 
-def read_folder(stats_folder, metrics=None):
-    """
-    Reads all segment statistics files from the given folder and returns the statistics as a single DataFrame.
-    :param stats_folder: The folder to read statistics files from.
-    :param metrics: A subset of the metrics to load.
-    :return: A DataFrame with all the statistics available in stats_folder.
-    """
-    if metrics is None:
-        metrics = ['absolute mean', 'absolute median', 'kurtosis', 'skew', 'std']
-    glob_pattern = os.path.join(stats_folder, '*segments_statistics.csv')
-    files = glob.glob(glob_pattern)
-    if files:
-        return pd.concat([read_stats(stat_file, metrics) for stat_file in files])
-    else:
-        raise IOError("No segment statistics file in folder {}".format(stats_folder))
-
-
 AGGREGATORS = frozenset({'median', 'mean', 'min', 'max', 'std', 'sum'})
 
 
@@ -289,50 +252,6 @@ def get_subject_metric(stats_df, metric_name, aggregator='median', channel_order
 get_subject_metric.cache = defaultdict(dict)
 
 
-def plot_stats(stats_df, title=None, metrics=None):
-    """
-    Plot the statistics into nice plots.
-    :param stats_df: The DataFrame with the statistics to plot.
-    :param title: The title of the plot.
-    :param metrics: A list of the metrics to include in the plot.
-    :return: The matplotlib Figure object for this plot.
-    """
-    if metrics is None:
-        metrics = ['absolute mean',
-                   'absolute median',
-                   'kurtosis',
-                   'mad',
-                   'max',
-                   'mean',
-                   'mean absolute deviation',
-                   'median',
-                   'min',
-                   'sem',
-                   'skew',
-                   'std']
-    rows = int(math.floor(math.sqrt(len(metrics))))
-    cols = int(math.ceil(len(metrics) / rows))
-
-    f, a = plt.subplots(rows, cols)
-    for metric, ax in zip(metrics, a.flatten()):
-        stats_df.xs(metric).plot(kind='bar', colormap='gist_rainbow', ax=ax)
-        ax.get_legend().set_visible(False)
-        ax.set_title(metric)
-    if title is not None:
-        f.suptitle(title)
-    return f
-
-
-def boxplot_metric(stats_df, metric):
-    """
-    Boxplot the given metric by class.
-    :param stats_df: The statistics DataFrame to use for plotting.
-    :param metric: The metric to plot.
-    :return: None. The plot will automatically 'show', since this is a call to the DataFrame.boxplot function.
-    """
-    stats_df.xs(metric).reset_index('class').boxplot(by='class')
-
-
 def read_stats_csv(stat_path):
     """
     Reads a statistics CSV file as a data frame.
@@ -341,13 +260,3 @@ def read_stats_csv(stat_path):
     """
     stats_df = pd.read_csv(stat_path, sep='\t', index_col=['metric', 'class', 'segment'])
     return stats_df.sort_values('metric')
-
-
-def read_subject_stats(stat_path):
-    """
-    Returns the mean of all statistics grouped by class for the given statistics file.
-    :param stat_path: The file to read statistics from.
-    :return: A DataFrame with the mean of all the metrics, grouped by class.
-    """
-    stats_df = read_stats_csv(stat_path)
-    return stats_df.groupby(level=('metric', 'class')).mean()
