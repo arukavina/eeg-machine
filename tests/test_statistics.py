@@ -27,10 +27,10 @@ def stats_frame():
 
 @pytest.mark.parametrize("aggregator", sorted(bss.AGGREGATORS))
 def test_subject_metric_shape(stats_frame, aggregator):
-    assert bss.get_subject_metric(stats_frame, "median", aggregator=aggregator, use_cache=False).shape == (4, 1)
+    assert bss.get_subject_metric(stats_frame, "median", aggregator=aggregator).shape == (4, 1)
 
 
 @pytest.mark.parametrize("aggregator", ["__import__('os')", "to_pickle", ""])
 def test_subject_metric_rejects_unknown_aggregator(stats_frame, aggregator):
     with pytest.raises(ValueError):
-        bss.get_subject_metric(stats_frame, "median", aggregator=aggregator, use_cache=False)
+        bss.get_subject_metric(stats_frame, "median", aggregator=aggregator)

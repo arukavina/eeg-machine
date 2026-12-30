@@ -1,168 +1,60 @@
+"""
+The calculations behind the fft features. All of them take an array with one row per channel.
+"""
 import numpy as np
-import logging
-
 from sklearn import preprocessing
 
-transforms_logger = logging.getLogger(__name__)
 
-
-# NOTE(ar): All transforms take in data of the shape (NUM_CHANNELS, NUM_FEATURES)
-# Although some have been written work on the last axis and may work on any-dimension data.
-
-class FFT:
+def fft_and_correlations(data, sampling_frequency, start, end):
     """
-    Apply Fast Fourier Transform to the last axis.
+    The correlations between the channels, the same between their spectra, and the spectra. The correlations come with the
+    eigenvalues of their matrix.
+    :param data: The samples of a window. A channel with only zeros is changed in place.
+    :param start: The start in Hz of the first band of the spectra.
+    :param end: The end in Hz of the last band.
+    :return: A 1d array.
     """
+    for channel in data:
+        if np.all(channel == 0.0):
+            channel[-1] += 0.00001  # The correlation of a constant is undefined
 
-    def get_name(self):
-        return "fft"
-
-    def apply(self, data):
-        axis = data.ndim - 1
-        return np.fft.rfft(data, axis=axis)
-
-
-class Magnitude:
-    """
-    Take magnitudes of Complex data
-    """
-
-    def get_name(self):
-        return "mag"
-
-    def apply(self, data):
-        return np.absolute(data)
+    frequencies = np.fft.rfftfreq(data.shape[-1], 1 / sampling_frequency)
+    magnitudes = np.absolute(np.fft.rfft(data, axis=-1))
+    bands = log10(average_per_hz(magnitudes, frequencies, start, end))
+    return np.concatenate((correlation_features(data), correlation_features(bands), bands.ravel()))
 
 
-class Log10:
-    """
-    Apply Log10
-    """
-
-    def get_name(self):
-        return "log10"
-
-    def apply(self, data):
-        # 10.0 * log10(re * re + im * im)
-        indices = np.where(data <= 0)
-        data[indices] = np.max(data)
-        data[indices] = (np.min(data) * 0.1)
-        return np.log10(data)
+def log10(values):
+    """The logarithm, where a value of 0 counts as a tenth of the smallest other value."""
+    zeros = values <= 0
+    values[zeros] = np.max(values)
+    values[zeros] = np.min(values) * 0.1
+    return np.log10(values)
 
 
-class UnitScale:
-    """
-    Scale across the last axis.
-    """
-
-    def __init__(self):
-        pass
-
-    @staticmethod
-    def get_name():
-        return 'unit-scale'
-
-    @staticmethod
-    def apply(data):
-        return preprocessing.scale(data, axis=data.ndim - 1)
+def correlation_features(data):
+    """The correlation of each pair of rows, followed by the eigenvalues of the correlation matrix."""
+    correlations = np.corrcoef(preprocessing.scale(data, axis=1))
+    return np.concatenate((correlations[np.triu_indices(len(data), 1)], sorted_eigenvalues(correlations)))
 
 
-class UnitScaleFeat:
-    """
-    Scale across the second axis. For data of the shape (channels, features) this is the same as UnitScale.
-    """
-
-    def __init__(self):
-        pass
-
-    @staticmethod
-    def get_name():
-        return 'unit-scale-feat'
-
-    @staticmethod
-    def apply(data):
-        return preprocessing.scale(data, axis=1)
-
-
-class CorrelationMatrix:
-    """
-    Calculate correlation coefficients matrix across all EEG channels.
-    """
-
-    def __init__(self):
-        pass
-
-    @staticmethod
-    def get_name():
-        return 'corr-mat'
-
-    @staticmethod
-    def apply(data):
-        return np.corrcoef(data)
-
-
-class Eigenvalues:
-    """
-    Take eigenvalues of a matrix, and sort them by magnitude in order to
-    make them useful as features (as they have no inherent order).
-    """
-
-    def __init__(self):
-        pass
-
-    @staticmethod
-    def get_name():
-        return 'eigenvalues'
-
-    @staticmethod
-    def apply(data):
-        if np.isnan(data).any():
-            return np.full(len(data), np.nan)  # A channel without variation has no correlation, and eig needs numbers
-        w, v = np.linalg.eig(data)
-        w = np.absolute(w)
-        w.sort()
-        return w
-
-
-def upper_right_triangle(matrix):
-    """Returns the values above the diagonal of a matrix, row by row."""
-    return matrix[np.triu_indices(matrix.shape[0], 1)]
-
-
-def correlation_features(data, scale_option, with_corr, with_eigen):
-    """
-    Calculates the correlation coefficients between the channels and the eigenvalues of the correlation matrix.
-    :param data: An array of the shape (channels, values).
-    :param scale_option: 'usf' or 'us' to scale each channel first, or 'none'.
-    :param with_corr: If True, the correlation coefficients are included.
-    :param with_eigen: If True, the eigenvalues are included.
-    :return: A 1d array with the selected features.
-    """
-    if scale_option == 'usf':
-        data = UnitScaleFeat().apply(data)
-    elif scale_option == 'us':
-        data = UnitScale().apply(data)
-
-    correlations = CorrelationMatrix().apply(data)
-
-    features = []
-    if with_corr:
-        features.append(upper_right_triangle(correlations))
-    if with_eigen:
-        features.append(Eigenvalues().apply(correlations))
-    return np.concatenate(features)
+def sorted_eigenvalues(matrix):
+    """The absolute eigenvalues from the smallest to the largest, because they have no order of their own."""
+    if np.isnan(matrix).any():
+        return np.full(len(matrix), np.nan)  # A constant channel has no correlation, and eig only takes numbers
+    return np.sort(np.absolute(np.linalg.eig(matrix)[0]))
 
 
 def average_per_hz(magnitudes, frequencies, start, end):
     """
-    Averages FFT magnitudes into bands of 1 Hz, so that the bands don't depend on the length of the window.
+    Averages FFT magnitudes into bands of 1 Hz, so that the number of bands doesn't depend on the length of the window.
     :param magnitudes: An array with the FFT bins on the last axis.
-    :param frequencies: The frequency in Hz of each FFT bin.
+    :param frequencies: The frequency in Hz of each bin.
     :param start: The start in Hz of the first band.
     :param end: The end in Hz of the last band.
     :return: An array with *end* - *start* bands on the last axis.
     """
-    band_of_bin = np.floor(np.round(frequencies, 6))  # Rounding keeps e.g. 2.9999999 Hz out of the 2 Hz band
+    band_of_bin = np.floor(np.round(frequencies, 6))  # Without rounding, 2.9999999 Hz would be in the band of 2 Hz
     bands = []
     for hz in range(start, end):
         in_band = band_of_bin == hz
@@ -170,114 +62,3 @@ def average_per_hz(magnitudes, frequencies, start, end):
             raise ValueError("No FFT bins at {} Hz: the window or the sampling frequency is too small".format(hz))
         bands.append(magnitudes[..., in_band].mean(axis=-1))
     return np.stack(bands, axis=-1)
-
-
-class FreqCorrelation:
-    """
-    Correlation in the frequency domain. First take the FFT magnitudes from start to end Hz in bands of 1 Hz,
-    then calculate correlation co-efficients on the FFT output, followed by calculating
-    eigenvalues on the correlation co-efficients matrix.
-
-    The output features are (upper_right_diagonal(correlation_coefficients), eigenvalues, fft)
-
-    Features can be selected/omitted using the constructor arguments.
-    """
-
-    def __init__(self, start, end, scale_option, sample_rate, with_fft=False, with_corr=True, with_eigen=True):
-        self.start = start
-        self.end = end
-        self.scale_option = scale_option
-        self.sample_rate = sample_rate
-        self.with_fft = with_fft
-        self.with_corr = with_corr
-        self.with_eigen = with_eigen
-        assert scale_option in ('us', 'usf', 'none')
-        assert with_corr or with_eigen
-
-        transforms_logger.debug(self.get_name())
-
-    def get_name(self):
-        selections = []
-        if not self.with_corr:
-            selections.append('nocorr')
-        if not self.with_eigen:
-            selections.append('noeig')
-        if len(selections) > 0:
-            selection_str = '-' + '-'.join(selections)
-        else:
-            selection_str = ''
-        return 'freq-correlation-%d-%d-%s-%s%s' % (self.start, self.end, 'withfft' if self.with_fft else 'nofft',
-                                                   self.scale_option, selection_str)
-
-    def apply(self, data):
-        frequencies = np.fft.rfftfreq(data.shape[-1], 1 / self.sample_rate)
-        magnitudes = Magnitude().apply(FFT().apply(data))
-        bands = Log10().apply(average_per_hz(magnitudes, frequencies, self.start, self.end))
-
-        features = correlation_features(bands, self.scale_option, self.with_corr, self.with_eigen)
-        if self.with_fft:
-            features = np.concatenate((features, bands.ravel()))
-        return features
-
-
-class TimeCorrelation:
-    """
-    Correlation in the time domain. Calculate correlation co-efficients followed by calculating eigenvalues on the
-    correlation co-efficients matrix. The data isn't downsampled: max_hz is only used in the name.
-
-    The output features are (upper_right_diagonal(correlation_coefficients), eigenvalues)
-
-    Features can be selected/omitted using the constructor arguments.
-    """
-
-    def __init__(self, max_hz, scale_option, with_corr=True, with_eigen=True):
-        self.max_hz = max_hz
-        self.scale_option = scale_option
-        self.with_corr = with_corr
-        self.with_eigen = with_eigen
-        assert scale_option in ('us', 'usf', 'none')
-        assert with_corr or with_eigen
-
-        transforms_logger.debug(self.get_name())
-
-    def get_name(self):
-        selections = []
-        if not self.with_corr:
-            selections.append('nocorr')
-        if not self.with_eigen:
-            selections.append('noeig')
-        if len(selections) > 0:
-            selection_str = '-' + '-'.join(selections)
-        else:
-            selection_str = ''
-        return 'time-correlation-r%d-%s%s' % (self.max_hz, self.scale_option, selection_str)
-
-    def apply(self, data):
-        # So that correlation matrix calculation doesn't crash
-        for ch in data:
-            if np.all(ch == 0.0):
-                ch[-1] += 0.00001
-
-        return correlation_features(data, self.scale_option, self.with_corr, self.with_eigen)
-
-
-class FFTWithTimeFreqCorrelation(object):
-    """
-    Combines FFT with time and frequency correlation, taking both correlation coefficients and eigenvalues.
-    """
-
-    def __init__(self, start, end, max_hz, scale_option, sample_rate):
-        self.start = start
-        self.end = end
-        self.max_hz = max_hz
-        self.scale_option = scale_option
-        self.sample_rate = sample_rate
-
-    def get_name(self):
-        return 'fft-with-time-freq-corr-%d-%d-r%d-%s' % (self.start, self.end, self.max_hz, self.scale_option)
-
-    def apply(self, data):
-        data1 = TimeCorrelation(self.max_hz, self.scale_option).apply(data)
-        data2 = FreqCorrelation(self.start, self.end, self.scale_option, self.sample_rate, with_fft=True).apply(data)
-        assert data1.ndim == data2.ndim
-        return np.concatenate((data1, data2), axis=data1.ndim - 1)

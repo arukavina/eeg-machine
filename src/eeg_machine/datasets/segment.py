@@ -61,7 +61,7 @@ def load_segment(segment_path,
     if subtract_channel_average and not normalize_signal:
         segment.subtract_channel_average()
     if resample_frequency:
-        segment.resample_frequency(resample_frequency, inplace=True)
+        segment.resample_frequency(resample_frequency)
     return segment
 
 
@@ -125,6 +125,11 @@ def load_subject_center_and_scale(mat_filename, stats_glob, center_name, scale_n
     center = basic_segment_statistics.get_subject_metric(stats, center_name)
     scale = basic_segment_statistics.get_subject_metric(stats, scale_name)
     return center, scale
+
+
+def resample(data, frequency, new_frequency, axis):
+    n_samples = int(data.shape[axis] * new_frequency / frequency)
+    return scipy.signal.resample(data, n_samples, axis=axis)
 
 
 class Segment:
@@ -221,46 +226,9 @@ class Segment:
     def get_sequence(self):
         return self.mat_struct.sequence
 
-    def resample_frequency(self, new_frequency, method='resample', inplace=True, **method_kwargs):
-        """
-        Resample the signal to a new frequency.
-
-        :param new_frequency: The frequency to downsample to. For *method* = 'decimate', it should be lower than
-        the current frequency.
-        :param method: The method to use for resampling, should be either of 'resample' or 'decimate', corresponding to
-        *scipy.signal.resample* and *scipy.signal.decimate* respectively.
-        :param inplace: Whether the resampled segment values should replace the current one. If False, a new DFSegment
-        object will be returned.
-        :param method_kwargs: Key-word arguments to pass to the resampling method, see *scipy.signal.resample* and
-        *scipy.signal.decimate* for details.
-        :return: A DFSegment with the new frequency. If inplace=True, the calling object will be returned, otherwise a
-        newly constructed segment is returned.
-        """
-
-        if not inplace:
-            raise ValueError("Resample on Segment only supports inplace")
-        data = self.mat_struct.data
-        if method == 'resample':
-            segment_logger.info("Using scipy.signal.resample with new frequency of: {}".format(new_frequency))
-            # Use scipy.signal.resample
-            n_samples = int(self.get_n_samples() * new_frequency / self.mat_struct.sampling_frequency)
-            resampled_signal = scipy.signal.resample(data, n_samples, axis=1, **method_kwargs)
-        elif method == 'decimate':
-            segment_logger.info("Using scipy.signal.decimate")
-            # Use scipy.signal.decimate
-            decimation_factor = int(round(self.mat_struct.sampling_frequency / new_frequency))
-            # Since the decimate factor has to be an int, the actual new frequency isn't necessarily the in-argument
-            adjusted_new_frequency = self.mat_struct.sampling_frequency / decimation_factor
-            if adjusted_new_frequency != new_frequency:
-                segment_logger.info("Because of rounding, the actual new frequency is {}".format(adjusted_new_frequency))
-            new_frequency = adjusted_new_frequency
-            resampled_signal = scipy.signal.decimate(data,
-                                                     decimation_factor,
-                                                     axis=1,
-                                                     **method_kwargs)
-        else:
-            raise ValueError("Resampling method {} is unknown.".format(method))
-        self.mat_struct.data = resampled_signal
+    def resample_frequency(self, new_frequency):
+        """Resamples the signal in place."""
+        self.mat_struct.data = resample(self.mat_struct.data, self.get_sampling_frequency(), new_frequency, axis=1)
         self.mat_struct.sampling_frequency = new_frequency
 
     def winsorize(self, scale, k=5):
@@ -330,19 +298,15 @@ class DFSegment(object):
     """
     A representation of the segment using a pandas DataFrame.
     """
-    def __init__(self, sampling_frequency, dataframe, do_downsample=False, downsample_frequency=200):
+    def __init__(self, sampling_frequency, dataframe):
         """
         Construct a new signal DataFrame wrapper.
         :param sampling_frequency: The frequency of the signal.
         :param dataframe: The signal data as a pandas DataFrame
-        :param do_downsample: if True, the signal will be resampled to the downsample_frequency.
-        :param downsample_frequency: The frequency to which the signal should be downsampled.
         :return: A DFSegment.
         """
         self.sampling_frequency = sampling_frequency
         self.dataframe = dataframe
-        if do_downsample:
-            self.resample_frequency(downsample_frequency, inplace=True)
 
     def get_channels(self):
         return self.dataframe.columns
@@ -412,52 +376,11 @@ class DFSegment(object):
         """Subtracts the average of all channels from each channel, which removes what they have in common."""
         self.dataframe = self.dataframe.sub(self.dataframe.mean(axis=1), axis=0)
 
-    def resample_frequency(self, new_frequency, method='resample', inplace=False, **method_kwargs):
-        # TODO Code duplication with the other resample_frequency function here
-        """
-        Resample the signal to a new frequency.
-
-        :param new_frequency: The frequency to downsample to. For *method* = 'decimate', it should be lower than
-        the current frequency.
-        :param method: The method to use for resampling, should be either of 'resample' or 'decimate', corresponding to
-        *scipy.signal.resample* and *scipy.signal.decimate* respectively.
-        :param inplace: Whether the resampled segment values should replace the current one. If False, a new DFSegment
-        object will be returned.
-        :param method_kwargs: Key-word arguments to pass to the resampling method, see *scipy.signal.resample* and
-        *scipy.signal.decimate* for details.
-        :return: A DFSegment with the new frequency. If inplace=True, the calling object will be returned, otherwise a
-        newly constructed segment is returned.
-        """
-
-        if method == 'resample':
-            segment_logger.info("Using scipy.signal.resample")
-            # Use scipy.signal.resample
-            n_samples = int(len(self.dataframe) * new_frequency / self.sampling_frequency)
-            resampled_signal = scipy.signal.resample(self.dataframe, n_samples, **method_kwargs)
-        elif method == 'decimate':
-            segment_logger.info("Using scipy.signal.decimate")
-            # Use scipy.signal.decimate
-            decimation_factor = int(self.sampling_frequency / new_frequency)
-            # Since the decimate factor has to be an int, the actual new frequency isn't necessarily the in-argument
-            adjusted_new_frequency = self.sampling_frequency / decimation_factor
-            if adjusted_new_frequency != new_frequency:
-                segment_logger.info("Because of rounding, the actual new frequency is {}".format(adjusted_new_frequency))
-            new_frequency = adjusted_new_frequency
-            resampled_signal = scipy.signal.decimate(self.dataframe,
-                                                     decimation_factor,
-                                                     axis=0,
-                                                     **method_kwargs)
-        else:
-            raise ValueError("Resampling method {} is unknown.".format(method))
-
-        # The index with the filename and sequence isn't kept
-        resampled_dataframe = pd.DataFrame(data=resampled_signal, columns=self.dataframe.columns)
-        if inplace:
-            self.sampling_frequency = new_frequency
-            self.dataframe = resampled_dataframe
-            return self
-        else:
-            return DFSegment(new_frequency, resampled_dataframe)
+    def resample_frequency(self, new_frequency):
+        """Resamples the signal in place. The index with the file name and the sequence isn't kept."""
+        resampled = resample(self.dataframe, self.sampling_frequency, new_frequency, axis=0)
+        self.dataframe = pd.DataFrame(resampled, columns=self.dataframe.columns)
+        self.sampling_frequency = new_frequency
 
     @classmethod
     def from_mat_file(cls, mat_filename):

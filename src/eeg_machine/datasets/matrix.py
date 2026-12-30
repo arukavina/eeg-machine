@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 # Own modules
-from eeg_machine.datasets import correlation_convertion, dataset, wavelet_classification
+from eeg_machine.datasets import dataset, feature_files
 from eeg_machine.features import bands, fft
 from eeg_machine.util import file_utils as fu
 
@@ -103,8 +103,8 @@ def load_band_powers(filename):
 
 # How to read the files of each feature type, the last part of the folder name. Other types are read with load_frames
 LOADERS = {
-    'wavelets': functools.partial(wavelet_classification.load_csv, average_windows=True),
-    'xcorr': functools.partial(correlation_convertion.load_and_pivot, frame_length=12, average_windows=True),
+    'wavelets': functools.partial(feature_files.load_windows, average_windows=True),
+    'xcorr': functools.partial(feature_files.load_correlations, frame_length=12, average_windows=True),
     'whole_clip': load_clip,
     'bands_power': load_band_powers,
     'bands_sd': functools.partial(load_windows, feature_type='bands', combine='sd', precision='float32'),
@@ -124,10 +124,10 @@ LOADERS['bands'] = functools.partial(load_windows, feature_type='bands', precisi
 
 # The same for the windows of each frame side by side, like the first pipeline
 SIDE_BY_SIDE_LOADERS = {
-    'fft': wavelet_classification.load_csv,
-    'bands': wavelet_classification.load_csv,
-    'wavelets': wavelet_classification.load_csv,
-    'xcorr': functools.partial(correlation_convertion.load_and_pivot, frame_length=12),
+    'fft': feature_files.load_windows,
+    'bands': feature_files.load_windows,
+    'wavelets': feature_files.load_windows,
+    'xcorr': functools.partial(feature_files.load_correlations, frame_length=12),
 }
 
 

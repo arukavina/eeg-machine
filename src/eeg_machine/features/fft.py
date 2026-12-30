@@ -13,15 +13,13 @@ import os.path
 import mne
 import numpy as np
 import pandas as pd
-from itertools import chain
 
 # Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
 from eeg_machine.util.file_utils import LOG_DIR, OUTPUT_DIR
-from eeg_machine.features import wavelets
-from eeg_machine.features.transforms import FFTWithTimeFreqCorrelation
+from eeg_machine.features import transforms, wavelets
 
 mne.set_log_level(verbose='WARNING')
 eeg_logger = logging.getLogger(__name__)
@@ -30,48 +28,21 @@ eeg_logger = logging.getLogger(__name__)
 FIRST_HZ, LAST_HZ = 1, 48
 
 
-def extract_fft_features_for_segment(segment, transformation=None, feature_length_seconds=60, window_size=5):
+def extract_fft_features_for_segment(segment, feature_length_seconds=60, window_size=5):
     """
-    Creates a feature dictionary from a Segment object, according to the provided
-    transformation function.
-    :param segment: A Segment object containing the EEG segment from which we want
-        to extract the features
-    :param transformation: A class that should implement apply(data), which takes
-        an ndarray (n_channels x n_samples) and returns a 1d ndarray of features.
-    :param feature_length_seconds: The number of seconds each frame should consist
-        of, should be exactly divisible by window_size.
+    Calculates the features of each window, see transforms.fft_and_correlations.
+    :param segment: A Segment or DFSegment.
+    :param feature_length_seconds: The length of a frame, a multiple of *window_size*.
     :param window_size: The length of a window in seconds.
-    :return: A dict of features, where each keys are the frames indexes in the segment
-        and the values are a List of doubles containing all the feature values
-        for that frame.
-        Ex. For a 10 min segment with feature_length_seconds=60 (sec) we should
-        get 10 frames. The length of the lists then depends on the window_size,
-        number of channels and number of frequency bands we are examining.
+    :return: A dictionary from the number of each frame to the features of its windows, one window after the other. A clip
+             of 10 minutes has 10 frames of 60 seconds.
     """
-    if transformation is None:
-        transformation = FFTWithTimeFreqCorrelation(FIRST_HZ, LAST_HZ, 400, 'usf', segment.get_sampling_frequency())
-
-    eeg_logger.info("Extracting the fft features with the transformation {}".format(transformation))
-
-    # Here we define how many windows we will have to concatenate
-    # in order to create the features we want
-    windows_in_frame = int(feature_length_seconds / window_size)
+    eeg_logger.info("Extracting the fft features")
+    windows = [transforms.fft_and_correlations(window, segment.get_sampling_frequency(), FIRST_HZ, LAST_HZ)
+               for window in wavelets.epochs_from_segment(segment, window_size)]
+    in_frame = int(feature_length_seconds / window_size)
     n_frames = int(segment.get_duration() / feature_length_seconds)
-
-    # Split the segment into windows and calculate the features of each one
-    epochs = wavelets.epochs_from_segment(segment, window_size)
-    window_features = [transformation.apply(epoch).tolist() for epoch in epochs]
-
-    # Concatenate the features of the windows in each frame
-    feature_dict = {}
-    for i in range(n_frames):
-        frame_windows = window_features[i*windows_in_frame:(i+1)*windows_in_frame]
-        feature_dict[i] = list(chain.from_iterable(frame_windows))
-
-    if feature_dict:
-        eeg_logger.info("Features per frame: {}".format(len(feature_dict[0])))
-
-    return feature_dict
+    return {i: np.concatenate(windows[i * in_frame:(i + 1) * in_frame]).tolist() for i in range(n_frames)}
 
 
 def count_channels(n_features):

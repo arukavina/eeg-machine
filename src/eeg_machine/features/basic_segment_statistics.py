@@ -1,10 +1,10 @@
 """Module for getting some basic statistics of segments"""
 
 # Built-in/Generic Imports
+import functools
 import glob
 import os
 import os.path
-import random
 import logging
 from collections import defaultdict
 
@@ -19,42 +19,22 @@ from eeg_machine.datasets import segment as sg
 eeg_logger = logging.getLogger(__name__)
 
 
-def get_filenames(feature_folder, glob_pattern, sample_size=None):
+def get_filenames(feature_folder, glob_pattern):
     """
     Finds all the files in the given feature folder which matches the glob pattern.
     :param feature_folder: The folder to search for files.
     :param glob_pattern: The glob pattern to use for finding files.
-    :param sample_size: If given, restrict the number of files loaded to a sample of this size.
     :return: A list of files matching the glob pattern in the feature folder.
     """
-    files = glob.glob(os.path.join(feature_folder, glob_pattern))
-    if sample_size is not None and sample_size < len(files):
-        files = random.sample(files, sample_size)
-    return files
+    return glob.glob(os.path.join(feature_folder, glob_pattern))
 
 
-def median_absolute_deviation(data, subject_median=None, axis=0):
+def median_absolute_deviation(data):
     """
-    Returns the median absolute deviation (MAD) for the given data. It's a robust estimate of the standard deviation.
-    :param data: A DataFrame holding the data to calculate the MAD from.
-    :param subject_median: If given, these will be used as the medians which the deviation is calculated from. If None
-                           The median of the given data is used.
-    :param axis: The axis to calculate over.
-    :return: A Series object with the median absolute deviations over the given *axis* for the *data*.
+    The median absolute deviation of each column of a DataFrame, scaled so that it's close to the SD for a normal
+    distribution. Unlike the SD, a few extreme samples hardly change it.
     """
-    # The scaling factor for estimating the standard deviation from the MAD
-    c = scipy.stats.norm.ppf(3 / 4)
-    if isinstance(data, pd.DataFrame):
-        if subject_median is None:
-            subject_median = data.median(axis=axis)
-        median_residuals = data - subject_median
-        mad = median_residuals.abs().median(axis=axis)
-    else:
-        if subject_median is None:
-            subject_median = np.median(data, axis=axis)
-        median_residuals = data - subject_median[:, np.newaxis]  # deviation between median and data
-        mad = np.median(np.abs(median_residuals), axis=axis)
-    return mad / c
+    return (data - data.median()).abs().median() / scipy.stats.norm.ppf(3 / 4)
 
 
 def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None, subtract_channel_average=False):
@@ -185,71 +165,29 @@ def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=
         class_results.to_csv(csv_path, sep='\t', float_format='%11.8f')
 
 
-def read_stats(stat_file, metrics=None, use_cache=True):
+@functools.lru_cache(maxsize=None)
+def read_stats(stat_file):
     """
-    Reads a previously created statistics CSV file into a DataFrame.
-    :param stat_file: The statistics file to load.
-    :param metrics: The metrics to read.
-    :param use_cache: If True, the metrics will be cached by the function, which speeds up the reading of the same
-                      statistics file serially.
-    :return: A DataFrame with the statistics from stat_file.
+    Reads a statistics file of eeg-stats. It's kept in memory, because every segment of a subject needs it.
+    :return: A DataFrame with one row per segment. The columns are pairs (channel, metric).
     """
-    if metrics is not None:
-        # We convert the metrics to a sorted tuple, so that it's hashable
-        metrics = tuple(sorted(metrics))
-    cache = read_stats.cache
-    if use_cache and stat_file in cache and metrics in cache[stat_file]:
-        return cache[stat_file][metrics]
-    stats_df = read_stats_csv(stat_file)
-    if metrics is not None:
-        stats_df = stats_df.loc[list(metrics)]
-    reshaped = stats_df.reset_index().drop('class', axis=1).pivot(index='segment', columns='metric')
-    read_stats.cache[stat_file][metrics] = reshaped
-    return reshaped
-
-
-read_stats.cache = defaultdict(dict)
+    return read_stats_csv(stat_file).reset_index().drop('class', axis=1).pivot(index='segment', columns='metric')
 
 
 AGGREGATORS = frozenset({'median', 'mean', 'min', 'max', 'std', 'sum'})
 
 
-def get_subject_metric(stats_df, metric_name, aggregator='median', channel_ordering=None, use_cache=True):
+def get_subject_metric(stats_df, metric_name, aggregator='median'):
     """
-    Returns the metric given by stats df as a NDArray-like of shape (n_channels, 1), obtained by aggregating the
-    given metric from the dataframe.
-    :param stats_df: The statistics dataframe acquired from read_stats.
-    :param metric_name: The metric to collect.
-    :param aggregator: The name of the DataFrame reduction (one of AGGREGATORS, e.g. 'median') used to aggregate the
-                       per segment statistic to a single statistic for the whole subject.
-    :param channel_ordering: An optional ordered sequence of channel names, which will ensure that the outputted
-    statistics vector has the same order as the segment which the statistic should be applied on.
-    :param use_cache: If True, the metrics will be cached by the function so that calling it multiple times for the
-                      same subject is fast.
-    :return: A NDArray of shape (n_channels, 1) where each element along axis 0 correspond to the aggregated statistic
-             that channel.
+    Combines a metric of all segments into one value per channel.
+    :param stats_df: See read_stats.
+    :param aggregator: One of AGGREGATORS.
+    :return: An array of the shape (n_channels, 1).
     """
-    cache = get_subject_metric.cache
-    assert isinstance(stats_df, pd.DataFrame)
-    if use_cache and id(stats_df) in cache and (metric_name, aggregator) in cache[id(stats_df)]:
-        return cache[id(stats_df)][(metric_name, aggregator)]
-
-    # The stats dataframes have a 2-level column index, where the first level are the channel names and second
-    # the metric name. To get the metric but keep the channels we slice the first level with all the entries using
-    # slice(None), this is equivalent to [:] for regular slices.
-    if channel_ordering is None:
-        segment_metrics = stats_df.loc[:, (slice(None), metric_name)]
-    else:
-        segment_metrics = stats_df.loc[:, (channel_ordering, metric_name)]
     if aggregator not in AGGREGATORS:
         raise ValueError(f"Unknown aggregator {aggregator!r}, expected one of {sorted(AGGREGATORS)}")
-    aggregated_metric = getattr(segment_metrics, aggregator)()
-    added_axis = aggregated_metric.to_numpy()[:, np.newaxis]
-    cache[id(stats_df)][(metric_name, aggregator)] = added_axis
-    return added_axis
-
-
-get_subject_metric.cache = defaultdict(dict)
+    segment_metrics = stats_df.loc[:, (slice(None), metric_name)]  # slice(None) stands for every channel
+    return getattr(segment_metrics, aggregator)().to_numpy()[:, np.newaxis]
 
 
 def read_stats_csv(stat_path):

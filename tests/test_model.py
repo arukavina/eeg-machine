@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from eeg_machine.classification import submissions
-from eeg_machine.datasets import dataset, wavelet_classification
+from eeg_machine.datasets import dataset, feature_files
 from eeg_machine.features import fft
 
 
@@ -28,7 +28,7 @@ def test_average_windows_keeps_wavelet_bands_apart(tmp_path):
     path = tmp_path / "Dog_1_test_segment_0001_wavelet.csv"
     np.savetxt(path, [values], delimiter=",")
 
-    features = wavelet_classification.load_csv(str(path), average_windows=True)
+    features = feature_files.load_windows(str(path), average_windows=True)
     assert features.values.tolist() == [np.repeat(np.arange(7), 3).tolist()]
 
 

@@ -6,10 +6,10 @@ import pytest
 import scipy.io
 
 from eeg_machine.cli import features as features_cli
-from eeg_machine.datasets import correlation_convertion
+from eeg_machine.datasets import feature_files
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import (bands, basic_segment_statistics, cross_correlate, feature_extractor, fft,
-                                  minute, transforms, wavelets)
+                                  minute, wavelets)
 
 
 def test_segment_loading(segment_paths):
@@ -17,13 +17,6 @@ def test_segment_loading(segment_paths):
     assert segment.get_sampling_frequency() == 400.0
     assert len(segment.get_channels()) == 16
     assert segment.get_n_samples() == 400 * 120
-
-
-def test_transforms(segment_paths):
-    data = sg.Segment(segment_paths[0]).get_data()[:, :2000]
-    for scale_option in ("usf", "us"):
-        transform = transforms.FFTWithTimeFreqCorrelation(1, 48, 400, scale_option, 400)
-        assert np.all(np.isfinite(transform.apply(data.copy())))
 
 
 def test_fft_features(segment_paths):
@@ -90,7 +83,7 @@ def test_cross_correlations(segment_paths):
     features = cross_correlate.calculate_cross_correlations(segment, config, window_length=60)
     feature_extractor.write_features(features, segment_paths[0], None, "features", {},
                                      cross_correlate.csv_naming_function)
-    loaded = correlation_convertion.load_and_pivot(
+    loaded = feature_files.load_correlations(
         "features/Dog_1/Dog_1_interictal_segment_0001_cross_correlation.csv")
     n_pairs = 16 * 15 // 2
     assert loaded.shape == (2, n_pairs)

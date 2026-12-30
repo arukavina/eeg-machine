@@ -2,6 +2,7 @@
 
 # Built-in/Generic Imports
 import csv
+import functools
 import itertools
 import multiprocessing
 import os.path
@@ -19,7 +20,7 @@ from eeg_machine.util import file_utils as fu
 eeg_logger = logging.getLogger(__name__)
 
 
-def extract(feature_folder,
+def extract(segment_paths,
             extractor_function,
             output_dir,
             matlab_segment_format=True,
@@ -35,10 +36,10 @@ def extract(feature_folder,
             queue=None,
             **extractor_kwargs):
     """
-    Performs feature extraction of the segment files found in *feature_folder*. The features are written to csv
+    Performs feature extraction of the segment files found in *segment_paths*. The features are written to csv
     files in *output_dir*.
 
-    :param feature_folder: A list of .mat files, or folders holding such files.
+    :param segment_paths: A list of .mat files, or folders holding such files.
     :param extractor_function: A function to extract the segment data. Should accept a segment object as its first
                                argument.
     :param output_dir: The directory the features will be written to. Will be created if it doesn't exist.
@@ -66,64 +67,41 @@ def extract(feature_folder,
 
     segments = [segment_path
                 for segment_path
-                in sorted(fu.FileHelper.expand_paths(feature_folder))
+                in sorted(fu.FileHelper.expand_paths(segment_paths))
                 if segment_path.endswith('.mat')]
 
     all_segments = segments
 
     if sample_size is not None:
-        if sample_size <= len(segments):
-            # Always pick the same segments, so that every feature type covers the same ones
-            segments = random.Random(0).sample(segments, sample_size)
-        else:
-            eeg_logger.error(f'Sample size: {sample_size} is greater than total number of segments {len(segments)}')
-            exit(-2)
+        if sample_size > len(segments):
+            raise ValueError("The sample size {} is larger than the number of segments, {}".format(sample_size, len(segments)))
+        # Always pick the same segments, so that every feature type covers the same ones
+        segments = random.Random(0).sample(segments, sample_size)
 
     if only_missing_files:
         segments = [segment for segment in segments
                     if not os.path.exists(get_feature_path(segment, output_dir, extractor_function,
                                                            extractor_kwargs, naming_function))]
 
+    work = functools.partial(worker_function,
+                             extractor_function=extractor_function,
+                             output_dir=output_dir,
+                             matlab_segment_format=matlab_segment_format,
+                             normalize_signal=normalize_signal,
+                             stats_directory=stats_directory,
+                             extractor_kwargs=extractor_kwargs,
+                             naming_function=naming_function,
+                             resample_frequency=resample_frequency,
+                             subtract_channel_average=subtract_channel_average,
+                             single_precision=single_precision)
     if workers > 1:
-
-        eeg_logger.info('Starting process pool')
-        pool = multiprocessing.Pool(processes=workers, initializer=worker_init, initargs=[queue])
-
-        try:
-            pending = [pool.apply_async(worker_function,
-                                        args=(segment, extractor_function, output_dir),
-                                        kwds=dict(matlab_segment_format=matlab_segment_format,
-                                                  normalize_signal=normalize_signal,
-                                                  stats_directory=stats_directory,
-                                                  extractor_kwargs=extractor_kwargs,
-                                                  naming_function=naming_function,
-                                                  resample_frequency=resample_frequency,
-                                                  subtract_channel_average=subtract_channel_average,
-                                                  single_precision=single_precision))
-                       for segment in segments]
-
-            # get() re-raises any exception from the worker instead of waiting forever for it.
-            for done, result in enumerate(pending, start=1):
-                result.get()
-                eeg_logger.info(f'[Status: {round(100 * done / len(segments), 2)}%] '
-                                f'({done} segments out of {len(segments)})')
-        finally:
-            pool.close()
-            pool.join()
-
+        with multiprocessing.Pool(workers, initializer=worker_init, initargs=[queue]) as pool:
+            # If a worker fails, its error is raised here
+            for done, _ in enumerate(pool.imap_unordered(work, segments), start=1):
+                eeg_logger.info("{} of {} segments done".format(done, len(segments)))
     else:
         for segment in segments:
-            worker_function(segment_path=segment,
-                            extractor_function=extractor_function,
-                            output_dir=output_dir,
-                            matlab_segment_format=matlab_segment_format,
-                            normalize_signal=normalize_signal,
-                            stats_directory=stats_directory,
-                            extractor_kwargs=extractor_kwargs,
-                            naming_function=naming_function,
-                            resample_frequency=resample_frequency,
-                            subtract_channel_average=subtract_channel_average,
-                            single_precision=single_precision)
+            work(segment)
 
     training_segments = [segment for segment in all_segments if '_test_' not in os.path.basename(segment)]
     for folder, folder_segments in itertools.groupby(

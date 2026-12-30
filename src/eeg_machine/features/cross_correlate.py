@@ -15,7 +15,7 @@ import numpy as np
 # Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
-from eeg_machine.datasets.correlation_convertion import convert_channel_name
+from eeg_machine.datasets.feature_files import shorten_channel_name
 from eeg_machine.util import file_utils as fu
 from eeg_machine.features import feature_extractor
 
@@ -115,7 +115,7 @@ def rows_per_time_lag(results):
     pair_names = []
     correlations = defaultdict(dict)  # Maps each (window_start, window_end, t_offset) to {pair_name: correlation}
     for (channel_i, channel_j), result_tuples in results.items():
-        pair_name = convert_channel_name(channel_i) + ':' + convert_channel_name(channel_j)
+        pair_name = shorten_channel_name(channel_i) + ':' + shorten_channel_name(channel_j)
         pair_names.append(pair_name)
         for window_start, window_end, t_offset, correlation in result_tuples:
             correlations[window_start, window_end, t_offset][pair_name] = correlation
@@ -288,7 +288,7 @@ def extract_features(segment_paths,
 
     time_delta_config = setup_time_delta(time_delta_begin, time_delta_end, time_delta_step, time_delta_config)
 
-    feature_extractor.extract(feature_folder=segment_paths,
+    feature_extractor.extract(segment_paths,
                               extractor_function=calculate_cross_correlations,
                               # Arguments for feature_extractor.extract
                               output_dir=output_dir,
