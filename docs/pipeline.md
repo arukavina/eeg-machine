@@ -13,9 +13,9 @@ flowchart TD
     mat[("Kaggle segments<br>data/Dog_1/*.mat, ...")]
     settings[("Settings<br>configs/feature_settings.json")]
     stats[("Channel statistics<br>output/statistics/*.csv")]
-    features[("Features, one CSV per segment<br>output/features/hills, bands, minute, xcorr, wavelets")]
-    models[("Per subject: cache, model and scores<br>output/cache, models, scores")]
-    submission[("Submission<br>output/submissions/*.csv")]
+    features[("Features, one CSV per segment<br>output/features/fft, bands, xcorr, ...")]
+    config[("Experiment<br>configs/experiments/E47.json, ...")]
+    results[("Results, with a submission<br>output/replication/E47/")]
     merged[("Merged submission")]
 
     eegstats["1. eeg-stats"]
@@ -28,9 +28,9 @@ flowchart TD
     stats --> eegfeatures
     settings --> eegfeatures
     eegfeatures --> features --> eegmodel
-    eegmodel --> models
-    eegmodel --> submission
-    submission --> eegsubmissions --> merged
+    config --> eegmodel
+    eegmodel --> results
+    results --> eegsubmissions --> merged
 ```
 
 ## Where the code starts
@@ -53,100 +53,102 @@ flowchart LR
     end
     subgraph Work["Where the work happens"]
         bss["features/<br>basic_segment_statistics.py"]
-        extractors["features/<br>hills.py, bands.py, minute.py, cross_correlate.py, wavelets.py"]
+        extractors["features/<br>fft.py, bands.py, cross_correlate.py, wavelets.py, ..."]
         engine["features/feature_extractor.py<br>runs the extractor on each segment"]
         segment["datasets/segment.py<br>loads and normalizes .mat files"]
-        pipeline["classification/<br>classification_pipeline.py"]
-        dataset["datasets/dataset.py<br>loads features, splits by recording"]
-        modeling["classification/seizure_modeling.py<br>grid search, training, scoring"]
-        submissions["classification/submissions.py<br>merges scores"]
+        experiment["classification/experiment.py<br>reads the config, runs the parts, writes the results"]
+        scoring["classification/scoring.py<br>trains on one split and scores the held-out clips"]
+        validation["classification/validation.py<br>chooses the held-out clips, compares the variants"]
+        matrix["datasets/matrix.py<br>loads the features of a subject"]
+        models["classification/models.py<br>the models"]
+        submissions["classification/submissions.py<br>scales and merges scores"]
     end
 
     eegstats --> clistats --> bss --> segment
     eegfeatures --> clifeatures --> extractors --> engine --> segment
-    eegmodel --> climodel --> pipeline
-    pipeline --> dataset
-    pipeline --> modeling
-    pipeline --> submissions
+    eegmodel --> climodel --> experiment
+    experiment --> scoring
+    experiment --> validation
+    experiment --> submissions
+    scoring --> matrix
+    scoring --> models
     eegsubmissions --> submissions
 ```
 
-Each extractor can also be run directly, without a settings file. Add `--help` to see the options:
+The extractors of `fft`, `xcorr` and `wavelets` can also be run directly, without a settings file. Add `--help` to see the options:
 
 ```bash
-uv run python -m eeg_machine.features.hills
+uv run python -m eeg_machine.features.fft
 uv run python -m eeg_machine.features.cross_correlate
 uv run python -m eeg_machine.features.wavelets
 ```
 
-## What eeg-model does for each subject
+## What eeg-model does
 
-Every subject gets its own model.
+Every subject gets its own model. A part is one subject, one split and one set of settings.
 
 ```mermaid
 flowchart TD
-    load["Load the feature CSVs<br>(cached after the first run)"]
-    prepare["Downsample the interictal class<br>optional: average the windows, relative spectrum, standardize, PCA"]
-    split["Hold out about 20% of the training recordings"]
-    search["Grid search with cross-validation<br>a recording is never split between folds"]
-    report["Write a report on the held-out segments to the log"]
-    refit["Train the best model again on all training segments"]
-    score["Score the test segments<br>average of the scores of their frames"]
-    write["Write one submission for all subjects"]
+    read["Read the config and list the parts of all variants"]
+    skip["Skip the parts that were trained before"]
+    load["Load the features of the subject<br>(cached after the first run)"]
+    split["Hold out whole recordings, for example the last ones"]
+    train["Train the model on the other recordings"]
+    score["Score the held-out clips<br>average of the scores of their frames"]
+    scale["Put the scores of all subjects on one scale"]
+    compare["Compare the variants by their AUC"]
+    test["For a submission: train on all recordings and score the test clips"]
 
-    load --> prepare --> split --> search --> report --> refit --> score --> write
+    read --> skip --> load --> split --> train --> score --> scale --> compare
+    load --> test --> scale
 ```
 
 ## Full run: from the Kaggle data to a submission
 
 Run everything from the root of the repository.
 
-**0. Prepare.** Put the seven subject folders in `data/` (`data/Dog_1` … `data/Dog_5`, `data/Patient_1`,
-`data/Patient_2`), then create your settings:
+**0. Prepare.** Put the seven subject folders in `data/` (`data/Dog_1` … `data/Dog_5`, `data/Patient_1`, `data/Patient_2`) and
+install the environment with `uv sync`.
 
-```bash
-uv sync
-cp configs/feature_settings.example.json configs/feature_settings.json
-```
+The files in `configs/features/` have the settings of the experiments. For your own, copy
+`configs/feature_settings.example.json`. Set `WORKERS` to the number of segments to process at once. To try the pipeline
+first, set `SAMPLE_SIZE` to a number of segments, or list only one subject in `TRAIN_DATA_PATH`.
 
-In the settings, set `WORKERS` to the number of segments to process at once. To try the pipeline first, set
-`SAMPLE_SIZE` to a number of segments, or list only one subject in `TRAIN_DATA_PATH`. Keep `FRAME_LENGTH` at 12:
-`eeg-model` expects 12 windows per feature vector.
-
-**1. Calculate the statistics** used to normalize the signals:
+**1. Calculate the statistics** used to normalize the signals. The experiments use the patients with the channel average
+subtracted, too:
 
 ```bash
 for subject in data/Dog_* data/Patient_*; do uv run eeg-stats "$subject"; done
+for subject in data/Patient_*; do
+    uv run eeg-stats "$subject" --subtract-channel-average --csv-directory output/statistics/channel_average
+done
 ```
 
-**2. Extract the features.** This is the slow step. If it's interrupted, run it again and it continues where it stopped:
+**2. Extract the features.** This is the slow step. If it's interrupted, run it again and it continues where it stopped. These
+four files are enough for E47:
 
 ```bash
-uv run eeg-features configs/feature_settings.json
+for settings in dogs patients_channel_average patients_subject_norm patients_subject_norm_wavelets; do
+    uv run eeg-features configs/features/$settings.json
+done
 ```
 
 **3. Train and score:**
 
 ```bash
-uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --submission-file output/submissions/all.csv
+uv run eeg-model configs/experiments/E47.json
 ```
 
-The log in `output/logs/` has a report for each subject, with the results on held-out segments.
-`output/submissions/all.csv` is the file to upload to Kaggle. It has one row per test segment, with the columns `clip` and
-`preictal`.
+`output/replication/E47/report.txt` compares the variants. `submission.csv` in the same folder is the file to upload to Kaggle. It
+has one row per test segment, with the columns `clip` and `preictal`.
 
-**4. Merge submissions (optional).** This is only needed if you trained subjects in separate runs:
+**4. Merge submissions (optional).** This is only needed if you scored subjects in separate runs:
 
 ```bash
-uv run eeg-submissions output/submissions/{dogs,patients}.csv -o output/submissions/merged.csv
+uv run eeg-submissions dogs.csv patients.csv -o merged.csv
 ```
 
 ### Running it again
 
-Finished work is reused, so tell the commands when something changed:
-
-| What changed | What to do |
-| --- | --- |
-| The method, for example `--method svm` | Nothing, each method has its own model |
-| Other `eeg-model` options | Add `--rebuild-model` |
-| The features or the extraction settings | Set `ONLY_MISSING_FILES` to `false`, run `eeg-features`, then run `eeg-model` with `--rebuild-data --rebuild-model` |
+Trained parts are reused only if the settings, the feature files and the code are the same, so there is nothing to clear after a
+change. If you change the extraction settings, set `ONLY_MISSING_FILES` to `false`, or `eeg-features` keeps the old files.

@@ -28,9 +28,9 @@ The code builds on:
 ## Status
 
 - The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
-- Segment loading, segment statistics, the hills, wavelet and cross-correlation feature extractors and
-  `eeg-features` are covered by the test suite, which runs on synthetic data.
-- The classification stage (`eeg-model`) runs end to end on current pandas and scikit-learn, also on the Kaggle recordings.
+- Every step from the recordings to a submission is covered by the test suite, which runs on synthetic data.
+- Every experiment that trains models can be run from a config file, and compared with the results recorded at the time. See
+  [docs/replication.md](docs/replication.md).
 
 ## Setup
 
@@ -47,15 +47,14 @@ with `uv run <command>`.
 ## Project layout
 
 ```
-configs/                  example settings (copy and edit)
-docs/                     pipeline diagrams and full-run guide
+configs/                  example settings, and a config file for each experiment
+docs/                     how the pipeline works, and how to check the experiments
 src/eeg_machine/
   cli/                    command-line entry points
-  datasets/               .mat segment loading, feature-file loading, CV splits
-  features/               hills (FFT + correlation), bands, minute, wavelets, cross-correlation, statistics
-  classification/         model selection, training, scoring, submissions
-  util/                   file/settings helpers
-  visualization/          PCA plots
+  datasets/               loads the .mat segments and the feature files
+  features/               one module per kind of feature, and the channel statistics
+  classification/         models, validation, scoring, experiments, submissions
+  util/                   file and settings helpers
 tests/                    pytest suite (runs on synthetic segments)
 pyproject.toml / uv.lock  dependencies and package metadata
 ```
@@ -92,9 +91,9 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | --- | --- |
 | `TRAIN_DATA_PATH`, `TEST_DATA_PATH` | Subject folders holding the `.mat` segments |
 | `FEATURE_PATH` | Where the feature CSV files are written, in one folder per feature type |
-| `FEATURE_TYPE` | `hills`, `wavelets`, `xcorr`, `combined` (these three) or `bands` (relative power of the EEG bands up to 180 Hz and the shape of the spectrum, without normalization) or `minute` (band features and how the channels relate over a whole minute, for `bagged-ridge`) |
+| `FEATURE_TYPE` | One of the feature types below, a list of them, or `combined` for `fft`, `xcorr` and `wavelets` |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
-| `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per feature vector. Keep it at 12, which `eeg-model` expects |
+| `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per row of the feature files. `eeg-model` expects 12 windows of 5 s, 3 of 20 s or 1 of 60 s |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | `true` standardizes each segment with the subject statistics from `eeg-stats`. `"segment"` uses the segment's own median and deviation, which suits subjects with some very loud recordings (`Patient_1` and `Patient_2`). `false` leaves the signal as it is |
 | `FEATURE_SETTINGS.SUBTRACT_CHANNEL_AVERAGE` | `true` subtracts the average of all channels from each channel. In the Kaggle data the dogs' recordings already have it, the patients' don't. Default `false`. When normalizing, `STATS_FILES` must come from `eeg-stats --subtract-channel-average` |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
@@ -102,6 +101,16 @@ cp configs/feature_settings.example.json configs/feature_settings.json
 | `WORKERS` | Number of parallel extraction processes |
 | `ONLY_MISSING_FILES` | Skip segments whose feature file already exists, which lets an interrupted run resume |
 | `LOG_PATH`, `LOG_LEVEL` | Logging output |
+
+The feature types:
+
+| Feature type | What it describes |
+| --- | --- |
+| `fft` | The spectrum of each channel from 1 to 48 Hz, and how the channels and their spectra correlate |
+| `bands` | The relative power of the EEG bands up to 180 Hz, and the shape of the spectrum and the signal. Never normalized |
+| `xcorr` | The largest correlation of each pair of channels, when one is shifted in time |
+| `wavelets` | How steady the phase difference between two channels is, in each EEG band |
+| `minute`, `whole_clip`, `signal_descriptors`, `slow_loud_fast`, `log_power`, `memory`, `spikes`, `lags`, `coupling` | Features of whole minutes or clips that some experiments use. The modules in `features/` describe them |
 
 Keys whose name contains `PATH` are resolved relative to the settings file's own directory. In the example the data
 is expected in `data/` at the repository root. `STATS_FILES` is resolved from the current directory.
@@ -113,15 +122,12 @@ is expected in `data/` at the repository root. `STATS_FILES` is resolved from th
 ```
 output/
   statistics/                     channel statistics from eeg-stats
-  features/hills/Dog_1/ ...       feature CSVs, one per segment
-  cache/hills/Dog_1/ ...          loaded features, to start faster the next time
-  models/hills/Dog_1/ ...         trained models
-  scores/hills/Dog_1/ ...         scores of the test segments of each subject
-  submissions/                    scores of all subjects, in the Kaggle format
+  features/fft/Dog_1/ ...         feature CSVs, one per segment
+  replication/E47/ ...            results of each experiment
+  replication/parts/, cache/      trained parts and loaded features, to continue or repeat a run faster
+  submissions/                    submissions that were uploaded to Kaggle
   logs/
 ```
-
-To keep experiments apart, give each one its own folder with `eeg-model --output-dir`.
 
 ## Pipeline
 
@@ -145,7 +151,7 @@ uv run eeg-features configs/feature_settings.json
 You can also run one extractor directly. Run each with `--help` to see its options:
 
 ```bash
-uv run python -m eeg_machine.features.hills --help
+uv run python -m eeg_machine.features.fft --help
 uv run python -m eeg_machine.features.wavelets --help
 uv run python -m eeg_machine.features.cross_correlate --help
 ```
@@ -155,42 +161,37 @@ Feature extraction takes a long time, so raise `WORKERS` to run more segments in
 ### 3. Training and scoring
 
 ```bash
-uv run eeg-model output/features/{hills,xcorr,wavelets} -t combined --method logistic
+uv run eeg-model configs/experiments/E47.json
 ```
 
-With `-t combined` you can use any of the feature folders together. The setup chosen in the experiments is:
+The config file says which features and models to use, how to validate them, and which variants to compare. The results go to
+`output/replication/E47/`. The files in `configs/experiments/` are the best examples to start a new one from.
 
-```bash
-uv run eeg-model output/features/{hills,bands} -t combined --average-windows --relative-spectrum --no-downsample \
-    --method ensemble --match-scores
-```
+| Key | Meaning |
+| --- | --- |
+| `features` | The folders below `output/features`, in the order the columns should have |
+| `model` | The `type` of the model and its settings. `classification/models.py` has all types |
+| `relative_spectrum`, `fill_missing`, `standardize_by`, ... | How the data is prepared. `classification/scoring.py` lists all of these settings and their defaults |
+| `validation` | The kinds of splits, the share of the preictal recordings used for training, and the number of seeds. `classification/validation.py` describes the splits |
+| `variants` | Changes of the settings to compare with the base, by name |
+| `grid` | Lists of values for the settings of the model. Each combination becomes a variant |
+| `members` | Other configs whose scores are averaged, instead of a model |
+| `submission` | How the scores of the test clips are put on one scale, and the uploaded file to compare with |
+| `expected` | The recorded results, for `--check` |
 
-For the patients, use features with the channel average subtracted: run `eeg-stats` with `--subtract-channel-average` and
-another `--csv-directory`, then `eeg-features` with `SUBTRACT_CHANNEL_AVERAGE`, `STATS_FILES` and `FEATURE_PATH` set to match.
-Train them in a separate run and merge the two submissions with `eeg-submissions`.
-
-The cache doesn't know which folders were combined, so use `--rebuild-data` or another `--output-dir` when you change them.
+`features`, `model` and the settings of the data can be different for each subject, or for the dogs and the patients:
+`{"Dog": ..., "Patient_1": ...}`.
 
 | Option | What it does |
 | --- | --- |
-| `--method` | Classifier: `logistic`, `svm`, `sgd`, `random-forest`, `nearest-centroid`, `knn`, `bagging`, `xgboost`, `ensemble` (the average of logistic regression and XGBoost, with fixed settings) or `bagged-ridge` (the average of many strongly regularized linear models, for the `minute` features) |
-| `--model-params` | Parameters to search instead of the default grid, as a dictionary literal such as `"{'alpha': [0.1, 1.0]}"`. With `--no-cv`, give single values |
-| `--random-state` | Integer seed, or `None` to turn seeding off |
-| `--rebuild-data` | Ignore the cached `cache-*.pickle` DataFrames, which you need to do after re-extracting features |
-| `--average-windows` | Use the mean of the 12 windows in each frame instead of all of them. Fewer features, and it scored better on the dogs |
-| `--no-downsample` | Train on all interictal data. By default there are 2 interictal segments per preictal one |
-| `--relative-spectrum` | Make the FFT magnitudes of each channel relative to their sum, so that they don't depend on the amplitude. For `hills`, also as part of `combined`. It scored better on later recordings |
-| `--match-scores` | Shift the scores of each subject in the submission so that their mean equals the share of preictal segments in its training data |
-| `--normalize-scores` | Scale the scores per subject in the submission. By default it has the scores of the models |
-| `--standardize`, `--pca` | Optional preprocessing |
-| `--no-cv` | Skip cross-validation |
+| `--check` | Compares the results with the recorded ones |
+| `--processes` | The number of worker processes, 4 by default |
+| `--subjects` | Only uses these subjects, for example `Dog_1,Dog_2` |
+| `--fresh` | Reads all features and trains everything again |
 
-This stage trains one model per subject and pickles it into `output/models/`. It then writes a submission CSV to
-`output/submissions/`, or to the path given with `--submission-file`. Later runs reuse the pickled model unless you pass
-`--rebuild-model`.
-
-Segments cut from the same recording are much alike, so all of them go to the same side of every validation split.
-`eeg-features` writes the recording of each training segment to `recordings.csv`, next to the features.
+Segments cut from the same recording are much alike, so validation keeps them on the same side of every split. `eeg-features`
+writes the recording of each training segment to `recordings.csv`, next to the features. Only the kind of split `segment`
+ignores this, to show how much too good the results look then.
 
 ### 4. Merging score files
 
@@ -198,8 +199,7 @@ Segments cut from the same recording are much alike, so all of them go to the sa
 uv run eeg-submissions output/submissions/*.csv -o output/submissions/merged.csv
 ```
 
-With `--average`, segments which are in several files get the average of their scores. Use it to combine two methods, for
-example `ensemble` and `bagged-ridge`, after scoring both with `--match-scores`.
+With `--average`, segments which are in several files get the average of their scores.
 
 ## Development
 
@@ -212,10 +212,8 @@ GitHub Actions runs both on every push to `master` and on pull requests.
 
 ## Security notes
 
-- Model and cache files are Python pickles. Loading a pickle can run arbitrary code, so only load files you produced
-  yourself.
-- `--model-params` accepts only Python literals, such as dictionaries, lists, numbers and strings. Code is never
-  evaluated.
+- Settings and configs are JSON, and are never evaluated as code.
+- The engine doesn't load any pickles. Files in `output/replication/cache` are numpy arrays.
 
 ## License
 
