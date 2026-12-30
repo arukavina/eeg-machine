@@ -41,7 +41,7 @@ def main():
         name = '_'.join([name, *args.subjects])
 
     timestamp = datetime.datetime.now().replace(microsecond=0).isoformat()
-    _, listener = setup_logging('eeg-experiment', timestamp)
+    _, listener = setup_logging('eeg-model', timestamp)
     try:
         results = experiment.run(config, name, args.subjects, args.processes, args.fresh)
     finally:

@@ -7,7 +7,7 @@ import pytest
 from sklearn.metrics import roc_auc_score
 
 from eeg_machine.classification import experiment, models, network, validation
-from eeg_machine.cli import experiment as experiment_cli
+from eeg_machine.cli import model as model_cli
 from eeg_machine.datasets import matrix
 
 
@@ -58,8 +58,8 @@ def test_experiment_from_config(tmp_path, monkeypatch):
               "variants": {"only spectra": {"model": {"group_weights": {"signal": 0, "spectracorr": 0}}}},
               "submission": {"scale": "match", "file": "uploaded.csv"}}
     Path("test.json").write_text(json.dumps(config))
-    monkeypatch.setattr("sys.argv", ["eeg-experiment", "test.json", "--subjects", "Dog_1,Dog_2", "--processes", "2"])
-    experiment_cli.main()
+    monkeypatch.setattr("sys.argv", ["eeg-model", "test.json", "--subjects", "Dog_1,Dog_2", "--processes", "2"])
+    model_cli.main()
 
     results = Path("output/replication/test_Dog_1_Dog_2")
     submission = pd.read_csv(results / "submission.csv")
