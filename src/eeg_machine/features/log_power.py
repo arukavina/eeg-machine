@@ -1,12 +1,10 @@
 """
-Module for extracting the log power of six bands and the eigenvalues of the correlations between the channels, in windows
+The log_power features: the power of six bands and the eigenvalues of the correlations between the channels, in windows
 of 60 s that overlap by half.
 """
 
-# Libs
 import numpy as np
 
-# Own modules
 from eeg_machine.features.signal_descriptors import correlations
 
 BANDS_HZ = ((0.1, 4), (4, 8), (8, 12), (12, 30), (30, 70), (70, 180))

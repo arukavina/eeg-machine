@@ -1,13 +1,10 @@
 """
-Module for extracting features of whole frames, usually one minute: the band features of bands.py for each channel, and how
-the channels relate to each other. They suit linear models, see classification/bagged_ridge.py. It also has features of the
-whole clip, which describe how the bands change over the 10 minutes.
+Features of whole minutes: the bands features of each channel, and how the channels relate to each other. The whole_clip
+features describe how the bands change over the 10 minutes.
 """
 
-# Libs
 import numpy as np
 
-# Own modules
 from eeg_machine.features import bands
 
 # The limits in Hz of 9 bands, each twice as wide as the one before

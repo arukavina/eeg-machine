@@ -1,20 +1,13 @@
-"""
-Module for extracting the fft features: FFT magnitudes and the correlations between channels.
-Creates a feature dictionary from a Segment object, according to the provided transformation function.
-GPL
-"""
+"""The fft features: the spectrum of each channel, and how the channels correlate."""
 
-# Built-in/Generic Imports
 import logging
 import datetime
 import os.path
 
-# Libs
 import mne
 import numpy as np
 import pandas as pd
 
-# Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
@@ -92,19 +85,11 @@ def extract_features(segment_paths,
                      only_missing_files=True,
                      feature_length_seconds=60,
                      window_size=5):
-    """
-    Performs feature extraction of the segment files found in *segment_paths*. The features are written to csv
-    files in *output_dir*. See feature_extractor.extract for the arguments that aren't listed here.
-    :param segment_paths: A list of .mat files, or folders holding such files.
-    :param output_dir: The directory the features will be written to, in one folder per subject.
-    :param feature_length_seconds: The length of each frame (feature vector) in seconds.
-    :param window_size: The length of the windows in seconds.
-    """
+    """Extracts the fft features of many segments, see feature_extractor.extract."""
     eeg_logger.info("Starting the fft extractor")
 
     feature_extractor.extract(segment_paths,
-                              extractor_function=extract_fft_features_for_segment,  # This is defined above
-                              # Arguments for feature_extractor.extract
+                              extractor_function=extract_fft_features_for_segment,
                               output_dir=output_dir,
                               workers=workers,
                               sample_size=sample_size,
@@ -115,7 +100,6 @@ def extract_features(segment_paths,
                               single_precision=single_precision,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
-                              # Worker function kwargs:
                               feature_length_seconds=feature_length_seconds,
                               window_size=window_size)
 

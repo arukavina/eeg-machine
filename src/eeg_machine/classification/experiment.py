@@ -1,13 +1,11 @@
 """
-Module for running an experiment described by a config file, see configs/experiments/. It trains the models on the
-features in output/features and writes the scores of the held-out clips, a report and a submission to
-output/replication/<name>.
+Runs an experiment described by a config file, see configs/experiments/. It trains the models on the features in
+output/features and writes the scores of the held-out clips, a report and a submission to output/replication/<name>.
 
 Every trained part (one subject, one split, one set of settings) is kept, see scoring.py. So a run can be stopped and
 started again, and experiments share the parts they have in common.
 """
 
-# Built-in/Generic Imports
 import functools
 import gc
 import itertools
@@ -17,11 +15,9 @@ import os
 import shutil
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
-# Libs
 import numpy as np
 import pandas as pd
 
-# Own modules
 from eeg_machine.classification import scoring, spread, validation
 from eeg_machine.classification.submissions import SCALES
 from eeg_machine.datasets import matrix as mx

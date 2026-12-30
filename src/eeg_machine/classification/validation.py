@@ -1,5 +1,5 @@
 """
-Module for validating experiments: which clips are held out, and how to compare the scores of the held-out clips.
+Which clips are held out, and how to compare the scores of the held-out clips.
 
 The preictal recordings are numbered in time order, the interictal ones aren't. These kinds of splits hold out whole
 recordings, with the same proportion of both classes:
@@ -14,17 +14,14 @@ These two make folds, so that every clip is held out once:
     random_blocks   the same, with the recordings shuffled
 """
 
-# Built-in/Generic Imports
 import os
 
-# Libs
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 from xgboost import XGBClassifier
 
-# Own modules
 from eeg_machine.datasets import matrix as mx
 from eeg_machine.datasets.dataset import RecordingCrossValidator, recording_number
 

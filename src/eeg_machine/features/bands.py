@@ -1,13 +1,11 @@
 """
-Module for extracting features of the EEG bands: the relative power of each band and the shape of the spectrum and signal.
-None of them depend on the amplitude of the signal, so it doesn't have to be normalized.
+The bands features: the relative power of each EEG band and the shape of the spectrum and the signal. They don't depend
+on the amplitude, so the signal doesn't have to be normalized.
 """
 
-# Libs
 import numpy as np
 import scipy.stats
 
-# Own modules
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
 
@@ -81,8 +79,8 @@ def extract_band_features_for_segment(segment, feature_length_seconds=60, window
 
 def extract_features(segment_paths, output_dir, normalize_signal=False, stats_glob=sg.DEFAULT_STATS_GLOB, **kwargs):
     """
-    Extracts the band features of the segment files in *segment_paths* to csv files in *output_dir*. The signal is never
-    normalized, so *normalize_signal* and *stats_glob* aren't used. See feature_extractor.extract for the other arguments.
+    Extracts the bands features of many segments, see feature_extractor.extract. *normalize_signal* and *stats_glob* are
+    ignored, because the signal is never normalized.
     """
     feature_extractor.extract(segment_paths, extractor_function=extract_band_features_for_segment,
                               output_dir=output_dir, normalize_signal=False, **kwargs)

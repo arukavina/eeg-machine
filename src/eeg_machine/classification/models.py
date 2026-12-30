@@ -1,15 +1,12 @@
 """
-Module with the models of the experiments. MODELS has the function of each model 'type' in a config.
+The models. MODELS has the function for each 'type' of model in a config.
 
-Such a function gets the Training data and the other settings of the model as keyword arguments. It returns a function
-that takes a matrix of features and returns the probability that each row is preictal. A model never gets the held-out
-data while it's trained.
+Such a function gets the Training data and the other settings of the model. It returns a function that takes a matrix of
+features and returns the probability that each row is preictal. A model never gets the held-out data while it's trained.
 """
 
-# Built-in/Generic Imports
 import functools
 
-# Libs
 import numpy as np
 import pandas as pd
 from scipy.linalg import eigh
@@ -21,7 +18,6 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
 from xgboost import XGBClassifier
 
-# Own modules
 from eeg_machine.classification import network
 from eeg_machine.classification.bagged_ridge import BaggedRidge
 from eeg_machine.datasets.dataset import recording_number

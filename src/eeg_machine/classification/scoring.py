@@ -1,12 +1,11 @@
 """
-Module for training the models of an experiment on one subject and scoring the clips that were held out, or the test clips.
+Trains the models of an experiment on one subject and scores the held-out clips, or the test clips.
 
 The result is a part: a csv file in output/replication/parts with one row per clip. The name of the file depends on the
-settings, the feature files and the code that decides the scores, so a finished part is only used again if all of them are the
-same. Changes of comments and docstrings don't count.
+settings, the feature files and the code that decides the scores. So a finished part is only used again if none of them
+changed. Comments and docstrings don't count.
 """
 
-# Built-in/Generic Imports
 import ast
 import functools
 import hashlib
@@ -16,13 +15,11 @@ import os
 import random
 import sys
 
-# Libs
 import numpy as np
 import pandas as pd
 from scipy.special import expit, logit
 from scipy.stats import ks_2samp, rankdata
 
-# Own modules
 from eeg_machine.classification import bagged_ridge, models, network, validation
 from eeg_machine.datasets import dataset
 from eeg_machine.datasets import matrix as mx
@@ -46,7 +43,7 @@ DATA_SETTINGS = {'features': None,
                  'train_on': None}  # A list of pairs (subject, its features). By default only the subject itself
 MODEL_SETTINGS = {'model': None, 'clip_score': 'mean'}
 
-# The seed for the choice of interictal clips when training for the test clips, the same as in eeg-model
+# The seed for the choice of interictal clips when training for the test clips
 TEST_SEED = 2806
 
 

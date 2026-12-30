@@ -1,13 +1,9 @@
-"""
-Module for running the feature extraction.
-"""
+"""The command eeg-features."""
 
-# Built-in/Generic Imports
 import datetime
 import logging
 import os
 
-# Own
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import (bands, cross_correlate, feature_extractor, fft, log_power, minute, relations,
@@ -18,7 +14,7 @@ from eeg_machine.util import settings_util as su
 # These cut each frame into windows of WINDOW_SIZE seconds
 WINDOW_FEATURES = {'fft': fft, 'xcorr': cross_correlate, 'wavelets': wavelets, 'bands': bands}
 
-# These always use a whole minute or the whole clip of the signal, without normalization
+# These use a whole minute or the whole clip, and never normalize the signal
 FRAME_FEATURES = {'minute': minute.extract_minute_features_for_segment,
                   'whole_clip': minute.extract_clip_features_for_segment,
                   'signal_descriptors': signal_descriptors.extract_signal_descriptors_for_segment,
@@ -38,15 +34,11 @@ FEATURE_DEFAULTS = {'WINDOW_SIZE': 5.0, 'FRAME_LENGTH': 12, 'RESAMPLE_FREQUENCY'
 
 def extract_features(settings):
     """
-    Extract features based on the dictionary *settings*. The type of features extracted depends on the key
-    'FEATURE_TYPE'. It should be one of WINDOW_FEATURES and FRAME_FEATURES, a list of them, or 'combined' for fft, xcorr
-    and wavelets.
-
-    :param settings: A dictionary with settings. Usually created from a json file, see
-                     configs/feature_settings.example.json. DEFAULTS and FEATURE_DEFAULTS are used for missing ones.
-    :return: None. The features will be saved as csv files in the directory given by the key 'FEATURE_PATH' in the
-             settings dictionary, in one folder per feature type. If the windows of fft or bands aren't 5 s long,
-             their length is added to the name of the folder, like in 'fft_20s'.
+    Extracts the features described by the settings, each type into its own folder below FEATURE_PATH. If the windows of
+    fft or bands aren't 5 s long, their length is part of the name of the folder, like in 'fft_20s'.
+    :param settings: See configs/feature_settings.example.json. DEFAULTS and FEATURE_DEFAULTS are used for missing ones.
+                     FEATURE_TYPE is a key of WINDOW_FEATURES or FRAME_FEATURES, a list of them, or 'combined' for fft,
+                     xcorr and wavelets.
     """
     settings = DEFAULTS | settings
     feature_settings = FEATURE_DEFAULTS | settings['FEATURE_SETTINGS']

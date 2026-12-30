@@ -1,9 +1,8 @@
 """
-Module with a small neural network in numpy: hidden layers with ReLU and one output for the probability of preictal. While
-it's trained, half of the units are dropped and noise is added to the input, against overfitting. It's trained with Adam.
+A small neural network in numpy: hidden layers with ReLU and one output for the probability of preictal. Against
+overfitting, half of the units are dropped while it's trained, and the input gets some noise. It's trained with Adam.
 """
 
-# Libs
 import numpy as np
 from scipy.special import expit
 

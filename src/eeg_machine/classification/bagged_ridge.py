@@ -1,8 +1,5 @@
-"""
-A classifier which averages many strongly regularized linear models.
-"""
+"""A classifier that averages many strongly regularized linear models."""
 
-# Libs
 import numpy as np
 from scipy.special import expit, logit
 from sklearn.base import BaseEstimator, ClassifierMixin

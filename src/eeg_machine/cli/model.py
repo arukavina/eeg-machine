@@ -1,14 +1,10 @@
-"""
-Module for running an experiment from its config file.
-"""
+"""The command eeg-model, which runs an experiment from its config file."""
 
-# Built-in/Generic Imports
 import argparse
 import datetime
 import os
 import sys
 
-# Own modules
 from eeg_machine import setup_logging
 from eeg_machine.classification import experiment
 from eeg_machine.util import file_utils as fu

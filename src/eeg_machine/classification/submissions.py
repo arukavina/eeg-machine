@@ -1,33 +1,22 @@
-"""
-Module for dealing with scoring results
-GPL
-"""
+"""Puts the scores of the subjects on one scale, and merges score files (the command eeg-submissions)."""
 
-# Built-in/Generic Imports
 import csv
 import sys
 from collections import defaultdict
 
-# Libs
 import numpy as np
 from scipy.optimize import brentq
 from scipy.special import expit, logit
 from scipy.stats import rankdata
 
-# Own modules
 from eeg_machine.util import file_utils as fu
 
 
 def create_results_rows(score_dict, do_normalize=True):
     """
-    Produce a list of scores in a format suitable for writing to a submissions file.
-
-    :param score_dict: A dictionary with scores. The keys should be filenames with a prefix which identifies the
-    segment file it's based on. The values should be floating point scores for each of the files
-    :param do_normalize: If True, the scores of each subject will be normalized to be more evenly distributed over the
-    [0,1] range.
-    :return: A list of dictionaries, where each inner dictionary represents one of the scores. The inner dictionaries
-    has the keys 'clip' and 'preictal', where the 'clip' item gives the clip filename. The list is sorted by clip.
+    The rows of a submission file, sorted by clip.
+    :param score_dict: A dictionary from the name of each clip to its score.
+    :param do_normalize: See normalize_scores.
     """
 
     clip_scores = {fu.get_segment_name(name): score for name, score in score_dict.items()}
@@ -40,13 +29,7 @@ def create_results_rows(score_dict, do_normalize=True):
 
 
 def normalize_scores(clip_scores):
-    """
-    Normalizes the scores per subject. Centers the scores to 0.5, scales them by 2 standard deviations and
-    clips any values less than 0 or greater than 1.
-
-    :param clip_scores: A dictionary with segment name to score mappings.
-    :return: A dictionary with segment name to score mappings, where the scores for each subject has been normalized.
-    """
+    """Moves the mean of each subject to 0.5, divides the scores by two SDs and cuts them at 0 and 1."""
     subject_scores = collect_subject_scores(clip_scores)
 
     subject_means = {subject: np.mean(scores) for subject, scores in subject_scores.items()}
@@ -62,11 +45,10 @@ def normalize_scores(clip_scores):
 
 def match_share(scores, share):
     """
-    Shifts the log-odds of the scores of one subject by a constant, so that their mean equals *share*. The order of the
-    scores stays the same.
-    :param scores: A dictionary with segment name to probability mappings.
-    :param share: The expected share of preictal segments, between 0 and 1.
-    :return: A new dictionary with the shifted scores.
+    Shifts the log-odds of a subject's scores by a constant, so that their mean is the expected share of preictal clips.
+    The order of the scores stays the same.
+    :param scores: A dictionary from clip to probability.
+    :param share: Between 0 and 1.
     """
     log_odds = logit(np.clip(list(scores.values()), 1e-9, 1 - 1e-9))
     shift = brentq(lambda x: expit(log_odds + x).mean() - share, -60, 60)
@@ -74,7 +56,7 @@ def match_share(scores, share):
 
 
 def match_scale(scores, share):
-    """The same as match_share, for an array of scores. They are cut at 1e-6 first, like in all recorded validations."""
+    """match_share for an array. The scores are cut at 1e-6 first, like in all recorded validations."""
     return np.array(list(match_share(dict(enumerate(np.clip(scores, 1e-6, 1 - 1e-6))), share).values()))
 
 
@@ -108,9 +90,8 @@ SCALES = {'none': lambda scores, share: scores,
 
 def average_scores(score_dicts):
     """
-    Averages the log-odds of the scores of each segment. The mean score of each subject stays the same as in the files.
-    :param score_dicts: A list of dictionaries with segment name to probability mappings.
-    :return: A dictionary with segment name to score mappings.
+    Averages the log-odds of each clip over several score files. The mean score of each subject stays the same.
+    :param score_dicts: A list of dictionaries from clip to probability.
     """
     segment_scores = defaultdict(list)
     for score_dict in score_dicts:
@@ -130,12 +111,7 @@ def average_scores(score_dicts):
 
 
 def collect_subject_scores(clip_scores):
-    """
-    Groups the scores per subject.
-    :param clip_scores: A dictionary with segment name to score mappings.
-    :return: A dictionary with subject to score mappings. The keys are the subject names and the values are lists of
-             scores for the subject in question.
-    """
+    """A dictionary from subject to the list of its scores."""
     subject_scores = defaultdict(list)
     for segment, score in clip_scores.items():
         subject = fu.FileHelper.get_subject(segment)
@@ -144,17 +120,9 @@ def collect_subject_scores(clip_scores):
 
 
 def normalize_score(score, mean, std):
-    """
-    Normalizes the score by centering it at 0.5 and scale it by 2 standard deviations. Values below 0 or above 1
-    are clipped.
-    :param score: The score to standardize.
-    :param mean: The mean score for this subject.
-    :param std: The standard deviation of scores for the subject.
-    :return: The score centered at 0.5 and scaled by 2 standard deviations.
-    """
     score -= mean
     if std != 0:
-        score /= std*2  # We don't want to clip too much of the distribution
+        score /= std*2  # Two SDs, so that few scores are cut
     score += 0.5
     if score < 0:
         score = 0
@@ -164,36 +132,19 @@ def normalize_score(score, mean, std):
 
 
 def read_score_file(filename):
-    """
-    Reads the given score file.
-    :param filename: A CSV file with segment scores.
-    :return: A dictionary with segment name to score mappings.
-    """
+    """Reads a csv file with a header and the columns clip and score into a dictionary."""
     with open(filename, 'r') as fp:
         csv_file = csv.reader(fp)
-        next(csv_file)  # Skip the header
+        next(csv_file)  # The header
         return {segment_name: float(score) for segment_name, score in csv_file}
 
 
 def collect_file_scores(filenames):
-    """
-    Reads multiple score files.
-
-    :param filenames: The files to read scores from.
-    :return: A list of dictionaries with segment name to score mappings.
-    """
     return [read_score_file(filename) for filename in sorted(filenames)]
 
 
 def merge_scores(score_dicts):
-    """
-    Merges the collection of score dictionaries to a single one. The dictionaries will be merged in the order they're
-    supplied, so the last dictionary in the collection will be the one whose scores are kept if multiple dictionaries
-    have the same keys
-
-    :param score_dicts: A list of score dictionaries, containing segment name to score mappings.
-    :return: A dictionary containing segment name to score mappings.
-    """
+    """Joins several dictionaries of scores. If a clip is in more than one, the last one counts."""
     scores = dict()
     for score_dict in score_dicts:
         scores.update(score_dict)
@@ -202,12 +153,10 @@ def merge_scores(score_dicts):
 
 def write_scores(scores, output=sys.stdout, do_normalize=True):
     """
-    Writes the given segment scores to a submission file.
-
-    :param scores: A list of dictionaries with segment name to score mappings, for example one per subject.
-    :param output: The file-like object which the scores should be written to.
-    :param do_normalize: If True, scores will be normalized per subject.
-    :return: None. The scores are written to the output file-like object.
+    Writes a submission file.
+    :param scores: A list of dictionaries from clip to score, for example one per subject.
+    :param output: The open file.
+    :param do_normalize: See normalize_scores.
     """
     rows = create_results_rows(merge_scores(scores), do_normalize)
     csv_writer = csv.DictWriter(output, fieldnames=['clip', 'preictal'])
@@ -217,12 +166,10 @@ def write_scores(scores, output=sys.stdout, do_normalize=True):
 
 def submission_from_files(classification_files, average=False, **kwargs):
     """
-    Creates a submission file based on the given subject score files.
-    :param classification_files: Files containing segment scores.
-    :param average: If True, segments which are in several files get the average of their scores, see average_scores.
-                    Otherwise the last file is used.
-    :param kwargs: keyword arguments which will be sent to *write_scores*
-    :return: None.
+    Joins score files into a submission.
+    :param average: Average the scores of clips that are in several files, see average_scores. Otherwise the last file
+                    counts.
+    :param kwargs: See write_scores.
     """
     scores = collect_file_scores(classification_files)
     if average:

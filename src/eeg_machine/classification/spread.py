@@ -1,9 +1,8 @@
 """
-Module for the spread of the scores between subjects. The log-odds of a subject's scores are multiplied by a slope,
-which is learned from scores of training clips. A slope below 1 brings the scores closer together.
+The spread of the scores between subjects. The log-odds of a subject's scores are multiplied by a slope, which is
+learned from scores of training clips. A slope below 1 brings the scores closer together.
 """
 
-# Libs
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit, logit

@@ -1,33 +1,25 @@
-"""
-------------------------------------------------------------------------------------------------------
-Script:    Python module for manipulating datasets
-------------------------------------------------------------------------------------------------------
-"""
+"""The recordings that the clips belong to, and folds that keep each recording together."""
 
-# Built-in/Generic Imports
 import os
 
-# Libs
 import numpy as np
 import pandas as pd
 
 from sklearn.model_selection import StratifiedKFold
 
-# Own modules
 from eeg_machine.util import file_utils as fu
+
 
 class RecordingCrossValidator:
     """
-    Wrapper for the scikit-learn CV generators which keeps all the segments of a recording in the same fold. Segments of
-    the same recording are much alike, so a model is only tested fairly on recordings it hasn't seen.
+    A scikit-learn splitter that puts all clips of a recording in the same fold. Clips of one recording are much alike,
+    so only recordings that the model hasn't seen are a fair test.
     """
     def __init__(self, dataframe, n_splits, base_cv=StratifiedKFold, **cv_kwargs):
         """
-
-        :param dataframe: A dataframe with a 'recording' index level and a 'Preictal' column.
-        :param n_splits: The number of folds. There will be fewer if there aren't enough recordings of each class.
-        :param base_cv: The scikit-learn splitter class used to split the recordings.
-        :param cv_kwargs: More arguments for *base_cv*.
+        :param dataframe: Has the index level 'recording' and the column 'Preictal'.
+        :param n_splits: The number of folds. There are fewer if a class doesn't have enough recordings.
+        :param base_cv: The scikit-learn splitter for the recordings, which gets *cv_kwargs*.
         """
         self.row_recordings = dataframe.index.get_level_values('recording')
         self.labels = dataframe['Preictal'].groupby(level='recording').first().sort_values(kind='stable')
@@ -39,7 +31,7 @@ class RecordingCrossValidator:
         self.cv = base_cv(n_splits=min(n_splits, n_recordings), **cv_kwargs)
 
     def __iter__(self):
-        """Yields a pair of arrays with the row numbers of the training and test data for every fold."""
+        """Yields the row numbers of the training and the test data of each fold."""
         for folds in self.cv.split(self.labels, self.labels):
             yield tuple(np.flatnonzero(self.row_recordings.isin(self.labels.index[fold])) for fold in folds)
 
@@ -49,9 +41,9 @@ class RecordingCrossValidator:
 
 def load_recordings(feature_folder):
     """
-    Loads the recording of each training segment, written by the feature extraction.
-    :param feature_folder: A feature folder, or a list of feature folders of the same subject.
-    :return: A dictionary from segment name to recording. It's empty if there is no file with recordings.
+    Reads which recording each training segment is from.
+    :param feature_folder: A feature folder, or several of the same subject.
+    :return: A dictionary from segment to recording, empty if the folders don't have the file.
     """
     recordings = {}
     for folder in [feature_folder] if isinstance(feature_folder, str) else feature_folder:
@@ -64,7 +56,7 @@ def load_recordings(feature_folder):
 
 def recording_number(name):
     """
-    The number in the name of a recording. It tells the order in time of the preictal recordings of a subject, but not
-    of the interictal ones.
+    The number of a recording. The preictal recordings of a subject are numbered in time order, the interictal ones
+    aren't.
     """
     return int(name.split('_')[1])

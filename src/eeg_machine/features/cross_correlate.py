@@ -1,18 +1,13 @@
-"""
-Module for calculating the cross correlation between channels.
-"""
+"""The xcorr features: the largest correlation of each pair of channels when one of them is shifted in time."""
 
-# Built-in/Generic Imports
 import csv
 import os
 import datetime
 import logging
 from collections import defaultdict
 
-# Libs
 import numpy as np
 
-# Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.datasets.feature_files import shorten_channel_name
@@ -30,24 +25,16 @@ def calculate_cross_correlations(s,
                                  segment_end=None,
                                  all_time_deltas=False):
     """
-    Calculates the maximum cross-correlation of all pairs of channels in the segment *s*.
-
-    :param s: The segment object to calculate the correlations from.
-    :param time_delta_config: A dictionary with channel pairs as keys, and time delta range triplets as values.
-                              The triplets define the time lags to use for the given channel pairs and should be given
-                              in seconds. For example (-0.2, 0.2, 0.1) will calculate the correlation at the time lags
-                              [-0.2, -0.1, 0.0, 0.1, 0.2]. The dictionary can have a channel pair ('default', 'default')
-                              which will be used for any pair which isn't explicitly specified.
-    :param channels: A collection of channels to calculate the correlation over. Can be used to constrain the
-                     calculation to a subset of the channels.
-    :param window_length: The window length in seconds to calculate the correlation over.
-    :param segment_start: The time in seconds in the segment to start the calculations from. Used to constrain the
-                          calculations to a part of the whole segment.
-    :param segment_end: The time in seconds in the segment to end the calculations. Used to constrain the
-                        calculations to a part of the whole segment.
-    :param all_time_deltas: If True, all time lags correlation will be kept. If False, only the maximal correlation is
-                            kept.
-    :return: A list with one dictionary per window and time lag, see rows_per_time_lag.
+    Calculates the correlation of each pair of channels at several time lags.
+    :param s: The segment.
+    :param time_delta_config: A dictionary from a pair of channels to its lags in seconds, as (first, last, step). The
+                              pair ('default', 'default') is used for all others.
+    :param channels: Only use these channels.
+    :param window_length: The length of the windows in seconds, by default the whole segment.
+    :param segment_start: Leave out everything before this time in seconds.
+    :param segment_end: Leave out everything after this time in seconds.
+    :param all_time_deltas: Keep the correlation at every lag and not just the largest one.
+    :return: See rows_per_time_lag.
     """
 
     eeg_logger.info("Using extraction function: XCORR calculate_cross_correlations")
@@ -73,7 +60,7 @@ def calculate_cross_correlations(s,
             else:
                 time_delta_begin, time_delta_end, time_delta_step = time_delta_config['default', 'default']
 
-            # Convert the time shifts range from seconds to discrete sample steps, the step range must be at least 1
+            # In samples from here on. The step has to be at least 1
             time_delta_range = (int(time_delta_begin * frequency),
                                 int(time_delta_end * frequency),
                                 max(int(time_delta_step * frequency), 1))
@@ -89,11 +76,9 @@ def calculate_cross_correlations(s,
                 window_i = s.get_channel_data(channel_i, window_start, window_end)
                 window_j = s.get_channel_data(channel_j, window_start, window_end)
 
-                # We skip strange boundary cases where the slice is too small to be useful
+                # The rest at the end of a segment can be too short
                 if len(window_i) > 2:
                     time_deltas = maximum_crosscorrelation(window_i, window_j, time_delta_range, all_time_deltas)
-                    # Time_deltas is a list of (delta_t, correlation) values, if all_time_deltas is False,
-                    # it will be the maximum correlation
                     for delta_t, correlation in time_deltas:
                         t_offset = delta_t / float(frequency)
 
@@ -107,13 +92,12 @@ def calculate_cross_correlations(s,
 
 def rows_per_time_lag(results):
     """
-    Creates the rows of the csv file, with one window and time lag per row and one column per channel pair.
-    :param results: A dictionary with channel pairs as keys and lists of (window_start, window_end, t_offset,
-                    correlation) as values.
-    :return: A list of dictionaries with the column names as keys.
+    The rows of the csv file, with one column for each pair of channels.
+    :param results: A dictionary from a pair of channels to a list of (window_start, window_end, t_offset, correlation).
+    :return: A list with a dictionary for each window and time lag, from the names of the columns to the values.
     """
     pair_names = []
-    correlations = defaultdict(dict)  # Maps each (window_start, window_end, t_offset) to {pair_name: correlation}
+    correlations = defaultdict(dict)  # From (window_start, window_end, t_offset) to the correlation of each pair
     for (channel_i, channel_j), result_tuples in results.items():
         pair_name = shorten_channel_name(channel_i) + ':' + shorten_channel_name(channel_j)
         pair_names.append(pair_name)
@@ -122,9 +106,9 @@ def rows_per_time_lag(results):
 
     rows = []
     for (window_start, window_end, t_offset), pair_correlations in sorted(correlations.items()):
-        # In spite of the column names, start_sample and end_sample are in seconds
+        # The names of the columns are wrong, both are in seconds
         row = dict(start_sample=window_start, end_sample=window_end, t_offset=t_offset)
-        # The pairs can have their maximum at different time lags, so a row doesn't always have a value for every pair
+        # The pairs have their maximum at different lags, so most rows don't have a value for every pair
         row.update({name: pair_correlations.get(name, np.nan) for name in pair_names})
         rows.append(row)
     return rows
@@ -132,24 +116,15 @@ def rows_per_time_lag(results):
 
 def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
     """
-    Returns the normalized cross-correlation for the two sequences x and y at time lags specified by *time_delta_range*.
-
-    :param x: The first vector to use in the cross correlation.
-    :param y: The second vector to use in the cross correlation.
-    :param time_delta_range: A triple specifying the time lag range. The format is the same as for the range built-in
-                             function but the upper bound is included.
-                             For example (-20, 20, 5) will calculate the time lags at
-                             [-20, -15, -10, -5, 0, 5, 10, 15, 20].
-    :param all_time_deltas: If True, all correlation values will be kept and returned during calculations. If False
-                            only the time lag with the maximal correlation is kept.
-    :return: A list of (time_lag, correlation) pairs. If all_time_deltas is False, only the maximal correlation pair is
-             kept. The correlation is NaN if one of the vectors only has zeros.
+    The absolute correlation of two signals at several lags. Their means aren't subtracted.
+    :param time_delta_range: The lags in samples, as (first, last, step). The last one is included.
+    :param all_time_deltas: Return every lag and not just the one with the largest correlation.
+    :return: A list of pairs (lag, correlation). The correlation is NaN if a signal only has zeros.
     """
 
     current_max = -1
     best_t = None
 
-    # Normalization of the values are done with sqrt(corr(x,x) dot corr(y,y))
     c_xx = np.dot(x, x) / x.size
     c_yy = np.dot(y, y) / y.size
 
@@ -158,7 +133,7 @@ def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
     time_deltas = []
     time_delta_begin, time_delta_end, time_delta_step = time_delta_range
     for t in range(time_delta_begin, 0, time_delta_step):
-        # For the negative values of t, we flip the arguments to corr, that is, y is shifted 'to the right' of x
+        # corr only takes positive lags, so swap the signals
         c_yx = corr(y, x, -t)
         c = abs(c_yx / norm_const)
         if all_time_deltas:
@@ -179,24 +154,14 @@ def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
 
     if all_time_deltas:
         return time_deltas
-    elif best_t is None:  # The correlation is NaN at every time lag
+    elif best_t is None:  # NaN at every lag
         return [(0, np.nan)]
     else:
         return [(best_t, current_max)]
 
 
 def corr(x, y, t):
-    """
-    Calculate the correlation between the equal length arrays x and y at time lag t. t should be greater or equal
-    to zero. The formula used is:
-    C(x,y)(t) = 1/(n-t) * sum_{i = 0}^{n-t}(x[i+t]y[i])
-    """
-    # We slice y to only include the elements which will overlap with x.
-    # if x = [1,2,3,4,5] and y = [6,7,8,9,10], with
-    # a t=3 we want them to line up so that x[3] is multiplied with y[0]:
-    # x = [1,2,3,4,5]
-    # y =       [6, 7, 8, 9, 10]
-    # We do this by slicing x so [4,5] are left and y so that [6,7] are left and then multiply the two arrays
+    """The mean of x[i + t] * y[i], over the samples where both signals overlap."""
     n = x.size
     if t > 0:
         x_sliced = x[t:]
@@ -210,7 +175,7 @@ def corr(x, y, t):
 
 
 def csv_naming_function(segment_path, output_dir, window_length=None, **kwargs):
-    """Returns the path of the feature file for a segment. Used as the naming function of feature_extractor."""
+    """The path of the feature file, see naming_function in feature_extractor.extract."""
     if fu.FileHelper.get_subject(output_dir) is None:
         subject = fu.FileHelper.get_subject(segment_path)
         output_dir = os.path.join(output_dir, subject)
@@ -224,9 +189,9 @@ def csv_naming_function(segment_path, output_dir, window_length=None, **kwargs):
 
 def setup_time_delta(time_delta_begin, time_delta_end, time_delta_step, time_delta_config_file):
     """
-    Returns the time lags to use for each channel pair, see the argument time_delta_config of
-    calculate_cross_correlations. The arguments are in seconds, and time_delta_config_file is an optional tab separated
-    file with the columns channel_i, channel_j, begin, end and step.
+    The lags for each pair of channels, see calculate_cross_correlations. All times are in seconds.
+    :param time_delta_config_file: An optional file with other lags for some pairs. It's separated by tabs and has the
+                                   columns channel_i, channel_j, begin, end and step.
     """
     time_delta_config = {
         ('default', 'default'): (
@@ -260,7 +225,6 @@ def extract_features(segment_paths,
                      sample_size=None,
                      window_size=5,
                      only_missing_files=True,
-                     # Arguments for calculate_cross_correlations
                      time_delta_config=None,
                      time_delta_begin=0,
                      time_delta_end=0,
@@ -270,18 +234,9 @@ def extract_features(segment_paths,
                      segment_end=None,
                      all_time_deltas=False):
     """
-    Calculates the cross-correlation between the channels in the given segments.
-    Saves the results to a csv file per segment file.
-
-    See feature_extractor.extract and calculate_cross_correlations for the arguments that aren't listed here.
-
-    :param segment_paths: A list of .mat files, or folders holding such files.
-    :param output_dir: The directory the features will be written to, in one folder per subject.
-    :param window_size: The length of the windows in seconds. If None, the whole segment is used as one window.
-    :param time_delta_config: An optional file with time lags for the different channel pairs, see setup_time_delta.
-    :param time_delta_begin: The first time lag in seconds, for the pairs which aren't in the file.
-    :param time_delta_end: The last time lag in seconds.
-    :param time_delta_step: The step between the time lags in seconds.
+    Extracts the xcorr features of many segments. See feature_extractor.extract and calculate_cross_correlations.
+    :param window_size: The length of the windows in seconds, or None for the whole segment.
+    :param time_delta_config: See time_delta_config_file in setup_time_delta.
     """
 
     eeg_logger.info("Starting XCorrelations (XCrorr) extractor")
@@ -290,7 +245,6 @@ def extract_features(segment_paths,
 
     feature_extractor.extract(segment_paths,
                               extractor_function=calculate_cross_correlations,
-                              # Arguments for feature_extractor.extract
                               output_dir=output_dir,
                               workers=workers,
                               naming_function=csv_naming_function,
@@ -300,7 +254,6 @@ def extract_features(segment_paths,
                               sample_size=sample_size,
                               only_missing_files=only_missing_files,
                               resample_frequency=resample_frequency,
-                              # Arguments for calculate_cross_correlations
                               time_delta_config=time_delta_config,
                               window_length=window_size,
                               channels=channels,
@@ -401,7 +354,6 @@ def main():
                      normalize_signal=args.normalize_signal,
                      window_size=args.window_length,
                      only_missing_files=args.only_missing_files,
-                     # Arguments for calculate_cross_correlations
                      time_delta_config=args.time_delta_config,
                      time_delta_begin=args.time_delta_begin,
                      time_delta_end=args.time_delta_end,

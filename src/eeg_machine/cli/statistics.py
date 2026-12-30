@@ -1,13 +1,9 @@
-"""
-Module for running basic segment statistics.
-"""
+"""The command eeg-stats."""
 
-# Built-in/Generic Imports
 import datetime
 import logging
 import os.path
 
-# Own
 from eeg_machine import setup_logging
 from eeg_machine.features import basic_segment_statistics as bss
 from eeg_machine.util.file_utils import OUTPUT_DIR

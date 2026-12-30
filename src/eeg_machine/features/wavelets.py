@@ -1,24 +1,19 @@
 """
-Module for Extracting Wavelet features.
-Creates an SPLV [1] feature dictionary from a Segment object
+The wavelets features: how steady the phase difference between two channels is, in each EEG band. This is the SPLV of
+[1].
 
-    [1] Le Van Quyen, Michel, et al. "Comparison of Hilbert transform and wavelet methods for the analysis of neuronal
-    synchrony." Journal of neuroscience methods 111.2 (2001): 83-98.
-
-GPL
+[1] Le Van Quyen, Michel, et al. "Comparison of Hilbert transform and wavelet methods for the analysis of neuronal
+synchrony." Journal of neuroscience methods 111.2 (2001): 83-98.
 """
-# Built-in/Generic Imports
 import logging
 import datetime
 import os.path
 import random
 
-# Libs
 import mne
 import numpy as np
 from itertools import chain
 
-# Own modules
 from eeg_machine import setup_logging
 from eeg_machine.datasets import segment as sg
 from eeg_machine.features import feature_extractor
@@ -30,11 +25,8 @@ eeg_logger = logging.getLogger(__name__)
 
 def epochs_from_segment(segment, window_size=5.0):
     """
-    Creates an MNE Epochs object from a Segment object
-
-    :param segment: The segment object we want to convert
-    :param window_size: The size of the window in seconds
-    :return: An mne.Epochs object, where each epoch corresponds to a **window_size** part of the segment.
+    Cuts a segment into windows, as an mne.Epochs object.
+    :param window_size: The length of a window in seconds.
     """
 
     assert isinstance(segment, sg.Segment) or isinstance(segment, sg.DFSegment)
@@ -47,11 +39,10 @@ def epochs_from_segment(segment, window_size=5.0):
 
     raw = mne.io.RawArray(np.asarray(segment.get_data()), info)
 
-    # MNE needs an integer event id. The value doesn't matter, but it has to fit in 32 bits
+    # Any number works as the event id, if it fits in 32 bits
     random_id = random.randrange(2147483647)
     events = make_fixed_length_events(raw, random_id, window_duration=window_size)
-    # tmax is included in the epoch, so stop one sample early. Otherwise the last window runs past the end of the
-    # segment and is dropped.
+    # mne includes the sample at tmax, so stop one earlier. Otherwise the last window doesn't fit and is dropped
     samples_per_window = int(np.floor(sample_rate * window_size))
     epochs = mne.Epochs(raw, events, event_id=random_id, tmin=0, tmax=(samples_per_window - 1) / sample_rate,
                         baseline=(0, 0))  # Subtracts the first sample of each window
@@ -61,12 +52,9 @@ def epochs_from_segment(segment, window_size=5.0):
 
 def make_fixed_length_events(raw, event_id, window_duration=5.):
     """
-    Make a set of events separated by a fixed duration. Adapted from the make_fixed_length_events function in mne
-    to accommodate the need for all segments to have the same number of samples.
-    :param raw: A raw object to use the data from.
-    :param event_id: The id to use.
-    :param window_duration: The duration to separate events by.
-    :return: The new events as a numpy array.
+    Marks the start of each window. Unlike the function of mne with the same name, all windows have the same number of
+    samples.
+    :return: An array of events for mne.Epochs.
     """
 
     start = raw.time_as_index(0)
@@ -94,36 +82,23 @@ def make_fixed_length_events(raw, event_id, window_duration=5.):
 
 def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, window_size=5):
     """
-    Creates an SPLV [1] feature dictionary from a Segment object
-
-    [1] Le Van Quyen, Michel, et al. "Comparison of Hilbert transform and wavelet methods for the analysis of neuronal
-    synchrony." Journal of neuroscience methods 111.2 (2001): 83-98.
-
-    :param segment: A Segment object containing the EEG segment from which we want  to extract the features
-    :param feature_length_seconds: The number of seconds each frame should consist of, should be exactly divisible by
-    window_size.
+    Calculates the features of a segment.
+    :param feature_length_seconds: The length of a frame, a multiple of *window_size*.
     :param window_size: The length of a window in seconds.
-    :return: A dict of features, where each keys are the frames indexes in the segment and the values are a
-    List of doubles containing all the feature values for that frame.
-    Ex. For a 10 min segment with feature_length_seconds=60 (sec) we should get 10 frames. The length of the lists then
-    depends on the window_size, number of channels and number of frequency bands we are examining.
+    :return: A dictionary from the number of each frame to its features: all windows of the first band, then all windows
+             of the next one and so on.
     """
 
     eeg_logger.info("Using extraction function: WAVELETS calculate_segment_wavelet_synchrony")
 
-    # Here we define how many windows we will have to concatenate
-    # in order to create the features we want
     windows_in_frame = int(feature_length_seconds / window_size)
     total_windows = int(segment.get_duration() / window_size)
     n_channels = len(segment.get_channels())
     n_frames = int(segment.get_duration() / feature_length_seconds)
 
-    # Extract the features for individual frequency bands and windows
     decomposition_dict = segment_wavelet_synchrony(segment, window_size=window_size)
 
     feature_dict = {}
-    # Combine the individual frequency bands and windows into features. Each frame has all the windows of the first
-    # band, then all the windows of the next band and so on
     index_upper_1 = np.triu_indices(n_channels, 1)
     for index, offset in enumerate(range(0, total_windows, windows_in_frame)):
         feature_list = []
@@ -133,12 +108,9 @@ def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, wind
                     sync_array = array_list[i + offset]
                     sync_values = sync_array[index_upper_1].tolist()
                     feature_list.append(sync_values)
-                # Because of the way the files are we will usually end up with
-                # fewer frames than the theoretical value in the final segment,
-                # so we need to guard against IndexError
+                # The last frame can have fewer windows
                 except IndexError:
                     eeg_logger.warning("Out of index at index:{} offset:{} i:{}".format(index, offset, i))
-        # Flatten the list of lists
         feature_dict[index] = list(chain.from_iterable(feature_list))
 
     if len(feature_dict) != n_frames:
@@ -150,10 +122,9 @@ def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, wind
 
 def eeg_rhythms():
     """
-    Returns a dict of the EEG rhythm bands as described in
-    Mirowski, Piotr W., et al. "Comparing SVM and convolutional networks for epileptic seizure
-    prediction from intracranial EEG." Machine Learning for Signal Processing, 2008. MLSP 2008. IEEE Workshop on.
-    IEEE, 2008.
+    The limits of the EEG bands in Hz, without the upper one. They are from Mirowski, Piotr W., et al. "Comparing SVM
+    and convolutional networks for epileptic seizure prediction from intracranial EEG." Machine Learning for Signal
+    Processing, 2008. MLSP 2008. IEEE Workshop on. IEEE, 2008.
     """
     return {"delta": (1, 4), "theta": (4, 7), "alpha": (7, 13),
             "low-beta": (13, 15), "high-beta": (15, 30),
@@ -162,14 +133,9 @@ def eeg_rhythms():
 
 def segment_wavelet_synchrony(segment, bands=None, window_size=5.0):
     """
-    Calculates the wavelet synchrony of a Segment object
-
-    :param segment: A Segment object containing the EEG segment of which we want create the wavelet transform of.
-    :param bands: A dict containing {band : (start_freq, stop_freq)} String to Tuple2 pairs.
-    :param window_size: The length of the windows, in seconds.
-    :return:  A dict containing {band: List[av_sync_array]} String to List of  (n_channels x n_channels) ndarrays.
-    Each band corresponds to a List of ndarrays where each array corresponds to the channel-to-channel synchrony
-    within an epoch/window.
+    Calculates the synchrony in each band.
+    :param bands: A dictionary from the name of a band to its limits in Hz, by default eeg_rhythms.
+    :return: A dictionary from the name of each band to the result of band_wavelet_synchrony.
     """
 
     if bands is None:
@@ -189,20 +155,15 @@ def segment_wavelet_synchrony(segment, bands=None, window_size=5.0):
 
 def band_wavelet_synchrony(epochs, start_freq, stop_freq):
     """
-    Computes the phase-locking synchrony SPLV for a specific frequency band, by computing the synchrony over all
-    frequencies in the [start_freq, stop_freq) band and taking the average.
-
-    :param epochs: The Epochs object for which we compute the wavelet synchrony.
-    :param start_freq: The start of the frequency band
-    :param stop_freq: The end of the frequency band, excluded from the calculation
-    :return: A List of (n_channels x n_channels) upper-triangular ndarrays. Each item in the list corresponds to the
-    phase synchrony between the channels for an epoch/window.
+    The mean synchrony over the frequencies of a band, in steps of 1 Hz.
+    :param stop_freq: The upper limit, which isn't included.
+    :return: A list with a matrix (channels x channels) for each window. Only the part above the diagonal is filled.
     """
 
     freqs = list(range(start_freq, stop_freq))
     tf_decompositions = []
     for n, _ in enumerate(epochs):
-        # Calculate the Wavelet transform for all freqs in the range. The complex output keeps the phase
+        # The complex output keeps the phase
         tfd = mne.time_frequency.tfr_morlet(epochs[n],
                                             freqs=freqs,
                                             n_cycles=2,
@@ -214,29 +175,25 @@ def band_wavelet_synchrony(epochs, start_freq, stop_freq):
         coefficients = tfd.data[0]  # There is only one epoch in tfd
         n_channels, n_frequencies, n_samples = coefficients.shape
 
-        # Calculate the phase synchrony for all frequencies in the range
         av_phase_sync = np.zeros((n_channels, n_channels), dtype=np.double)
         for frequency_idx in range(n_frequencies):
             freq_coefficients = coefficients[:, frequency_idx, :]
             freq_phase_sync = np.zeros((n_channels, n_channels), dtype=np.double)
             for ch_i in range(n_channels):
                 for ch_j in range(ch_i + 1, n_channels):
-                    # Get the wavelet coefficients for each channel
                     ch_i_vals = freq_coefficients[ch_i, :]
                     ch_j_vals = freq_coefficients[ch_j, :]
-                    # The phase difference between the channels at each sample, as a complex number of length 1
+                    # The phase difference at each sample, as a complex number of length 1
                     angles = ((ch_i_vals * ch_j_vals.conjugate()) /
                               (np.absolute(ch_i_vals) * np.absolute(ch_j_vals)))
                     # The length of their mean is 1 if the phase difference is constant, and close to 0 if it's random
                     phase_sync = np.absolute(angles.sum() / n_samples)
                     if (phase_sync > 1.0) or (phase_sync < 0.0):
                         eeg_logger.warning("Invalid phase synchrony: {}".format(phase_sync))
-                    # Gather the values in an upper triangular matrix
                     freq_phase_sync[ch_i, ch_j] = phase_sync
 
             av_phase_sync += freq_phase_sync
 
-        # The synchrony is averaged over the synchronies in all frequencies in the band
         av_phase_sync /= n_frequencies
 
         tf_decompositions.append(av_phase_sync)
@@ -257,20 +214,12 @@ def extract_features(segment_paths,
                      window_size=5,
                      only_missing_files=True,
                      queue=None):
-    """
-    Performs feature extraction of the segment files found in *segment_paths*. The features are written to csv
-    files in *output_dir*. See feature_extractor.extract for the arguments that aren't listed here.
-    :param segment_paths: A list of .mat files, or folders holding such files.
-    :param output_dir: The directory the features will be written to, in one folder per subject.
-    :param feature_length_seconds: The length of each frame (feature vector) in seconds.
-    :param window_size: The length of the windows in seconds.
-    """
+    """Extracts the wavelets features of many segments, see feature_extractor.extract."""
 
     eeg_logger.info("Starting Wavelets extractor")
 
     feature_extractor.extract(segment_paths,
                               calculate_segment_wavelet_synchrony,
-                              # Arguments for feature_extractor.extract
                               output_dir=output_dir,
                               workers=workers,
                               sample_size=sample_size,
@@ -281,7 +230,6 @@ def extract_features(segment_paths,
                               normalize_signal=normalize_signal,
                               only_missing_files=only_missing_files,
                               queue=queue,
-                              # Worker function kwargs:
                               feature_length_seconds=feature_length_seconds,
                               window_size=window_size)
 

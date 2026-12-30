@@ -1,6 +1,5 @@
-"""Module for getting some basic statistics of segments"""
+"""Statistics of each channel of the segments, for eeg-stats and for normalizing the signal."""
 
-# Built-in/Generic Imports
 import functools
 import glob
 import os
@@ -8,24 +7,16 @@ import os.path
 import logging
 from collections import defaultdict
 
-# Libs
 import numpy as np
 import pandas as pd
 import scipy.stats
 
-# Own modules
 from eeg_machine.datasets import segment as sg
 
 eeg_logger = logging.getLogger(__name__)
 
 
 def get_filenames(feature_folder, glob_pattern):
-    """
-    Finds all the files in the given feature folder which matches the glob pattern.
-    :param feature_folder: The folder to search for files.
-    :param glob_pattern: The glob pattern to use for finding files.
-    :return: A list of files matching the glob pattern in the feature folder.
-    """
     return glob.glob(os.path.join(feature_folder, glob_pattern))
 
 
@@ -39,18 +30,12 @@ def median_absolute_deviation(data):
 
 def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None, subtract_channel_average=False):
     """
-    Applies each of the functions in *metrics* to each segment in *feature_folder*.
-
-    :param feature_folder: The folder containing the mat signal files to load.
-    :param glob_suffix: A glob pattern which is appended to the class name to select files.
-    :param metrics: A dictionary mapping a metric name to a function. Each function takes the segment DataFrame and
-                    returns the per-channel statistic, for example
-                    metrics={'median absolute deviation': median_absolute_deviation}.
-    :param subtract_channel_average: If True, the average of all channels is subtracted from each channel first.
-    :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
-             given by the metric name (for example 'mad'). The second level is the
-             class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
-             columns of the DataFrame correspond to the metric for the channels of the signal.
+    Calculates statistics of each segment in a folder.
+    :param glob_suffix: Only use the files that have this pattern after the name of the class.
+    :param metrics: A dictionary from the name of a metric to a function. It gets the DataFrame of a segment and returns
+                    one value per channel.
+    :param subtract_channel_average: Subtract the average of all channels from each channel first.
+    :return: A DataFrame with one column per channel and the index levels metric, class and segment.
     """
 
     class_results = defaultdict(list)
@@ -85,10 +70,8 @@ def load_and_transform_segments(feature_folder, glob_suffix='*', metrics=None, s
 
 def get_default_metrics(subset=None):
     """
-    Returns a metrics dictionary with the default metrics.
-    :param subset: If given as a list of strings, only those metrics whose key matches elements in this list will be
-                   returned.
-    :return: A dictionary of identifier to metric functions as used by load_and_transform_segments.
+    :param subset: The names of the metrics to use, by default all of them.
+    :return: The metrics for load_and_transform_segments.
     """
     metrics = {'max': lambda df: df.max(),
                'min': lambda df: df.min(),
@@ -115,17 +98,8 @@ def process_subject(feature_folder,
                     glob_suffix='*',
                     subtract_channel_average=False):
     """
-    Calculates summary statistics for the segments in the given feature folder.
-    :param feature_folder: The folder holding the matlab segments.
-    :param metrics: An optional dictionary of identifier to function mappings which are used to calculate the
-                    statistics.
-    :param subset: A subset of the default metrics to use.
-    :param glob_suffix: The suffix to use for matching segment files.
-    :param subtract_channel_average: See load_and_transform_segments.
-    :return: A DataFrame with the segment statistics. The DataFrame has a multi-level index, where the top level is
-             given by the metric name (for example 'mad'). The second level is the
-             class of the segment ('interictal', 'preictal' or 'test') and the final level is the segment name. The
-             columns of the DataFrame correspond to the metric for the channels of the signal.
+    The same as load_and_transform_segments, with the default metrics.
+    :param subset: The names of the default metrics to use.
     """
 
     if metrics is None:
@@ -138,15 +112,9 @@ def process_subject(feature_folder,
 
 def calculate_statistics(feature_folder, csv_directory, glob_suffix='*', subset=None, subtract_channel_average=False):
     """
-    Calculates statistics for segments in the given feature folder and saves them to a CSV file in the given csv
-    directory.
-    :param feature_folder: The folder to load segment files from.
-    :param csv_directory: The directory to save the statistics csv file to.
-    :param glob_suffix: A suffix to use for globbing files.
-    :param subset: A subset of the default metrics to use.
+    Writes the statistics of a folder to a csv file, named after the subject.
+    :param subset: See get_default_metrics.
     :param subtract_channel_average: See load_and_transform_segments.
-    :return: None. The statistics are saved to a CSV file in *csv_directory* with the same name as the subject name
-             derived from feature_folder.
     """
     # This makes sure the path has a trailing '/', so that os.path.dirname will give the whole path
     slashed_path = os.path.join(feature_folder, '')
@@ -191,10 +159,5 @@ def get_subject_metric(stats_df, metric_name, aggregator='median'):
 
 
 def read_stats_csv(stat_path):
-    """
-    Reads a statistics CSV file as a data frame.
-    :param stat_path: The file to read.
-    :return: A DataFrame with the given metric.
-    """
     stats_df = pd.read_csv(stat_path, sep='\t', index_col=['metric', 'class', 'segment'])
     return stats_df.sort_values('metric')

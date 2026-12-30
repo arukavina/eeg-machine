@@ -1,12 +1,12 @@
 """
-Module for extracting four families of features that look at relations within the signal, one row per minute:
-memory:   how long each channel remembers its past
-spikes:   how many spikes each channel has, and how many channels have them at the same time
-lags:     which channels run ahead of the others
+Four kinds of features about relations within the signal, with one row per minute:
+
+memory: how long each channel remembers its past
+spikes: how many spikes each channel has, and how many channels have them at the same time
+lags: which channels run ahead of the others
 coupling: which bands of a channel become stronger and weaker together
 """
 
-# Libs
 import numpy as np
 import scipy.signal
 

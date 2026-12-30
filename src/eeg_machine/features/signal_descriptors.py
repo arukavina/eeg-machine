@@ -1,12 +1,10 @@
 """
-Module for extracting descriptors of whole frames: the shape of the signal and its spectrum, and how the channels relate
-to each other. It also extracts slow waves, the loudness and fast waves, which the other modules leave out.
+Features of whole minutes: the shape of the signal and its spectrum, and how the channels relate to each other. The
+slow_loud_fast features are slow waves, the loudness and fast waves, which all other features leave out.
 """
 
-# Libs
 import numpy as np
 
-# Own modules
 from eeg_machine.features import bands
 
 BAND_EDGES_HZ = (0.1, 4, 8, 12, 30, 70, 180)

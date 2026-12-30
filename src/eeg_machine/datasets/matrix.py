@@ -1,9 +1,5 @@
-"""
-Module for loading the features of one subject into a single matrix, with the feature folders side by side in the given
-order. Experiments use it, see classification/experiment.py.
-"""
+"""Loads the features of a subject into one matrix, with the feature sets side by side in the given order."""
 
-# Built-in/Generic Imports
 import functools
 import hashlib
 import logging
@@ -13,11 +9,9 @@ import warnings
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 
-# Libs
 import numpy as np
 import pandas as pd
 
-# Own modules
 from eeg_machine.datasets import dataset, feature_files
 from eeg_machine.features import bands, fft
 from eeg_machine.util import file_utils as fu
@@ -290,8 +284,9 @@ def load_matrix(subject, feature_sets, relative_spectrum=False, fill_missing='me
                          windows of the frames, before they are averaged.
     :param processes: The number of processes for reading files which aren't in the cache.
     :param average_windows: If False, the windows of a frame are side by side instead of combined.
-    :param double_precision: Round to single precision at the end, like eeg-model does, and not before the spectra are
-                             made relative. Only the last digit changes, but some models are sensitive to it.
+    :param double_precision: Round to single precision at the end, and not before the spectra are made relative. Three of
+                             the first submissions were made like that. Only the last digit changes, but some models
+                             are sensitive to it.
     :return: A Matrix.
     """
     average_later = average_windows and fill_missing == 'interpolate windows'
@@ -332,7 +327,7 @@ def fill_missing_values(X, training_rows, frames, method):
     """
     Fills in the values of frames without a usable window, for example because a channel was flat.
     :param method: 'median' uses the median of all training rows, or 0 if there is none. 'interpolate' first uses the
-                   other frames of the same clip, like eeg-model does, and the median if the whole clip is missing.
+                   other frames of the same clip, and the median if the whole clip is missing.
     :return: A new array.
     """
     if method not in ('median', 'interpolate'):
