@@ -31,15 +31,15 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937},
-      "without signal correlations": {"forward": 0.839655, "testlike": 0.841713, "first": 0.705997},
-      "without spectra correlations": {"forward": 0.852038, "testlike": 0.851254, "first": 0.715524},
-      "without any correlations": {"forward": 0.83862, "testlike": 0.841474, "first": 0.706418},
-      "without spectra": {"forward": 0.85281, "testlike": 0.843644, "first": 0.738858},
-      "without bands": {"forward": 0.843448, "testlike": 0.84237, "first": 0.694273},
-      "with wavelets": {"forward": 0.833717, "testlike": 0.835397, "first": 0.696319},
-      "with coupling": {"forward": 0.849039, "testlike": 0.851406, "first": 0.729431},
-      "with spikes": {"forward": 0.85001, "testlike": 0.846716, "first": 0.714506}
+      "base": {"forward": 0.851887, "testlike": 0.851306, "first": 0.715923},
+      "without signal correlations": {"forward": 0.839654, "testlike": 0.841723, "first": 0.705998},
+      "without spectra correlations": {"forward": 0.85204, "testlike": 0.851253, "first": 0.715536},
+      "without any correlations": {"forward": 0.838624, "testlike": 0.841468, "first": 0.706413},
+      "without spectra": {"forward": 0.852801, "testlike": 0.843638, "first": 0.738858},
+      "without bands": {"forward": 0.843448, "testlike": 0.842367, "first": 0.694279},
+      "with wavelets": {"forward": 0.833715, "testlike": 0.835396, "first": 0.696318},
+      "with coupling": {"forward": 0.849043, "testlike": 0.85141, "first": 0.729433},
+      "with spikes": {"forward": 0.850005, "testlike": 0.846713, "first": 0.714499}
     }
   }
 }

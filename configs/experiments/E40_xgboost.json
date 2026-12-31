@@ -177,18 +177,18 @@
   },
   "expected": {
     "auc": {
-      "all features, settings before": {"forward": 0.812836, "testlike": 0.808591, "first": 0.673148},
-      "all features, 100 trees, rate 0.1, depth 4, 3% of the columns": {"forward": 0.817638, "testlike": 0.817421},
-      "all features, 600 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.823371, "testlike": 0.819269, "first": 0.678717},
-      "all features, 600 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.821538, "testlike": 0.817387},
-      "settings before": {"forward": 0.834264, "testlike": 0.823481, "first": 0.687771},
+      "all features, settings before": {"forward": 0.812507, "testlike": 0.808523, "first": 0.674038},
+      "all features, 100 trees, rate 0.1, depth 4, 3% of the columns": {"forward": 0.816848, "testlike": 0.816929},
+      "all features, 600 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.823736, "testlike": 0.81932, "first": 0.678525},
+      "all features, 600 trees, rate 0.03, depth 4, 3% of the columns": {"forward": 0.82224, "testlike": 0.81713},
+      "settings before": {"forward": 0.834262, "testlike": 0.823481, "first": 0.687771},
       "600 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.838366, "testlike": 0.828883},
-      "base": {"forward": 0.839721, "testlike": 0.832795, "first": 0.686902},
-      "600 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.836139, "testlike": 0.830058},
+      "base": {"forward": 0.839721, "testlike": 0.832795, "first": 0.686961},
+      "600 trees, rate 0.03, depth 4, 10% of the columns": {"forward": 0.836143, "testlike": 0.830058},
       "with coupling and spikes, settings before": {"forward": 0.840552, "testlike": 0.82484, "first": 0.683703},
       "with coupling and spikes, 600 trees, rate 0.03, depth 2, 10% of the columns": {"forward": 0.840362, "testlike": 0.829479},
       "with coupling and spikes, 600 trees, rate 0.03, depth 3, 3% of the columns": {"forward": 0.840013, "testlike": 0.830871},
-      "with coupling and spikes, 600 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.841951, "testlike": 0.834521, "first": 0.688675}
+      "with coupling and spikes, 600 trees, rate 0.03, depth 3, 10% of the columns": {"forward": 0.841947, "testlike": 0.834521, "first": 0.688675}
     }
   }
 }

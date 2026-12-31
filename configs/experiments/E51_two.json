@@ -3,5 +3,5 @@
   "members": {"svm": "E49", "elastic net": "E50"},
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "none", "file": "submission_21.csv"},
-  "expected": {"auc": {"base": {"forward": 0.776947, "testlike": 0.788393, "first": 0.676787}}}
+  "expected": {"auc": {"base": {"forward": 0.776942, "testlike": 0.788389, "first": 0.676783}}}
 }

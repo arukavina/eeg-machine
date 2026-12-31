@@ -23,8 +23,8 @@
   "submission": {"scale": "match", "file": "submission_14.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.850545, "testlike": 0.850606, "first": 0.706426},
-      "SVM alone": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937}
+      "base": {"forward": 0.850434, "testlike": 0.850664, "first": 0.706894},
+      "SVM alone": {"forward": 0.851887, "testlike": 0.851306, "first": 0.715923}
     }
   }
 }

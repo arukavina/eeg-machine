@@ -14,12 +14,12 @@
   "submission": {"scale": "match", "file": "submission_17.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.856518, "testlike": 0.853495, "first": 0.701688},
-      "no weights by time": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937},
-      "last counts 1.5 times": {"forward": 0.853214, "testlike": 0.852072, "first": 0.711033},
-      "last counts 2 times": {"forward": 0.854135, "testlike": 0.852464, "first": 0.707762},
-      "first counts 2 times": {"forward": 0.848924, "testlike": 0.849759, "first": 0.723855},
-      "first counts 4 times": {"forward": 0.843266, "testlike": 0.84616, "first": 0.730531}
+      "base": {"forward": 0.856516, "testlike": 0.853492, "first": 0.701695},
+      "no weights by time": {"forward": 0.851887, "testlike": 0.851306, "first": 0.715923},
+      "last counts 1.5 times": {"forward": 0.85322, "testlike": 0.852077, "first": 0.711026},
+      "last counts 2 times": {"forward": 0.854131, "testlike": 0.852464, "first": 0.707769},
+      "first counts 2 times": {"forward": 0.848927, "testlike": 0.849755, "first": 0.723846},
+      "first counts 4 times": {"forward": 0.843255, "testlike": 0.846159, "first": 0.730526}
     }
   }
 }

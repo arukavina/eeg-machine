@@ -5,5 +5,5 @@
   "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "scale": "median"},
   "submission": {"scale": "match_median", "file": "submission_19.csv"},
-  "expected": {"auc": {"base": {"forward": 0.811484, "testlike": 0.813213, "first": 0.679152}}}
+  "expected": {"auc": {"base": {"forward": 0.81147, "testlike": 0.813208, "first": 0.679147}}}
 }

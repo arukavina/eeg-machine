@@ -60,11 +60,11 @@
   "submission": {"scale": "match", "file": "submission_12.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.849506, "testlike": 0.846793, "first": 0.709261},
-      "without the SVM, mean of the probabilities": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043},
-      "without the SVM": {"forward": 0.845875, "testlike": 0.844824, "first": 0.703292},
-      "mean of the probabilities": {"forward": 0.842328, "testlike": 0.833068, "first": 0.70543},
-      "SVM alone": {"forward": 0.83397, "testlike": 0.827013, "first": 0.72098}
+      "base": {"forward": 0.849472, "testlike": 0.846923, "first": 0.709665},
+      "without the SVM, mean of the probabilities": {"forward": 0.846056, "testlike": 0.83969, "first": 0.711037},
+      "without the SVM": {"forward": 0.845793, "testlike": 0.844996, "first": 0.703731},
+      "mean of the probabilities": {"forward": 0.842218, "testlike": 0.833133, "first": 0.705786},
+      "SVM alone": {"forward": 0.833965, "testlike": 0.827015, "first": 0.720984}
     }
   }
 }

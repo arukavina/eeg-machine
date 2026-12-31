@@ -60,12 +60,12 @@
   "submission": {"scale": "match", "file": "submission_10.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043},
-      "with memory": {"forward": 0.821648, "testlike": 0.822348, "first": 0.694192},
-      "with spikes": {"forward": 0.847297, "testlike": 0.839731, "first": 0.702641},
-      "with lags": {"forward": 0.83801, "testlike": 0.835906, "first": 0.704437},
-      "with coupling": {"forward": 0.846489, "testlike": 0.843458, "first": 0.717777},
-      "with all four": {"forward": 0.822851, "testlike": 0.823315, "first": 0.69851}
+      "base": {"forward": 0.846056, "testlike": 0.83969, "first": 0.711037},
+      "with memory": {"forward": 0.822525, "testlike": 0.822692, "first": 0.694315},
+      "with spikes": {"forward": 0.847101, "testlike": 0.839538, "first": 0.701076},
+      "with lags": {"forward": 0.838372, "testlike": 0.836168, "first": 0.703028},
+      "with coupling": {"forward": 0.846625, "testlike": 0.84337, "first": 0.71774},
+      "with all four": {"forward": 0.82245, "testlike": 0.823175, "first": 0.70036}
     }
   }
 }

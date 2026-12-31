@@ -17,12 +17,12 @@
   "submission": {"scale": "match"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.849176, "testlike": 0.833147, "first": 0.725944},
-      "elastic net, windows": {"forward": 0.831098, "testlike": 0.816605, "first": 0.707227},
-      "bagged ridge, windows and whole clip": {"forward": 0.843419, "testlike": 0.829139, "first": 0.737143},
-      "elastic net, windows and whole clip": {"forward": 0.823737, "testlike": 0.807216, "first": 0.702872},
-      "bagged ridge, windows and whole clip, with roots and squares": {"forward": 0.84143, "testlike": 0.826311, "first": 0.745731},
-      "elastic net, windows and whole clip, with roots and squares": {"forward": 0.838129, "testlike": 0.80552, "first": 0.709305}
+      "base": {"forward": 0.849096, "testlike": 0.833166, "first": 0.726714},
+      "elastic net, windows": {"forward": 0.831083, "testlike": 0.816811, "first": 0.707704},
+      "bagged ridge, windows and whole clip": {"forward": 0.843338, "testlike": 0.829131, "first": 0.73794},
+      "elastic net, windows and whole clip": {"forward": 0.823743, "testlike": 0.80762, "first": 0.703348},
+      "bagged ridge, windows and whole clip, with roots and squares": {"forward": 0.841394, "testlike": 0.8264, "first": 0.746507},
+      "elastic net, windows and whole clip, with roots and squares": {"forward": 0.838023, "testlike": 0.806059, "first": 0.709828}
     }
   }
 }

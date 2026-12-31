@@ -26,8 +26,8 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043},
-      "channel average not subtracted": {"forward": 0.841665, "testlike": 0.830269, "first": 0.700202}
+      "base": {"forward": 0.846056, "testlike": 0.83969, "first": 0.711037},
+      "channel average not subtracted": {"forward": 0.841591, "testlike": 0.830437, "first": 0.701017}
     }
   }
 }

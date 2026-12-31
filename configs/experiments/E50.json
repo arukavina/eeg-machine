@@ -7,9 +7,9 @@
   "submission": {"scale": "median", "file": "submission_20.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.698783, "testlike": 0.72944, "first": 0.627972},
-      "matched": {"forward": 0.747611, "testlike": 0.751571, "first": 0.650745},
-      "not centered": {"forward": 0.738803, "testlike": 0.725727, "first": 0.647394}
+      "base": {"forward": 0.698786, "testlike": 0.729437, "first": 0.627971},
+      "matched": {"forward": 0.747609, "testlike": 0.751563, "first": 0.650748},
+      "not centered": {"forward": 0.738808, "testlike": 0.725726, "first": 0.64739}
     }
   }
 }

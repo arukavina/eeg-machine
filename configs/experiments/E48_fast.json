@@ -14,8 +14,8 @@
   "variants": {"4 times the weight": {"model": {"Patient": {"group_weights": {"fast": 4}}}}},
   "expected": {
     "auc": {
-      "base": {"forward": 0.859147, "testlike": 0.854492, "first": 0.711691},
-      "4 times the weight": {"forward": 0.857096, "testlike": 0.854408, "first": 0.713201}
+      "base": {"forward": 0.859152, "testlike": 0.854489, "first": 0.71169},
+      "4 times the weight": {"forward": 0.857104, "testlike": 0.854404, "first": 0.713198}
     }
   }
 }

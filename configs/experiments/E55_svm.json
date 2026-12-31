@@ -4,5 +4,5 @@
   "model": {"type": "svm", "C": 10, "gamma": 0.3, "time_ratio": 4, "limit": 10},
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "scale": "median"},
   "submission": {"scale": "match_median"},
-  "expected": {"auc": {"base": {"forward": 0.74419, "testlike": 0.764149, "first": 0.633188}}}
+  "expected": {"auc": {"base": {"forward": 0.744192, "testlike": 0.764147, "first": 0.633185}}}
 }

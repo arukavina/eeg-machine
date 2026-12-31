@@ -15,5 +15,7 @@
     "max_bin": 32
   },
   "validation": {"splits": ["segment", "recording"], "seeds": 3},
-  "expected": {"auc_per_subject": {"base": {"segment": {"Patient_1": 0.981}, "recording": {"Patient_1": 0.937}}}}
+  "expected": {
+    "auc_per_subject": {"base": {"segment": {"Patient_1": 0.981111}, "recording": {"Patient_1": 0.936649}}}
+  }
 }

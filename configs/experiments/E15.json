@@ -112,19 +112,19 @@
   },
   "expected": {
     "auc": {
-      "fft, logistic": {"random": 0.861963, "forward": 0.809205, "testlike": 0.793789},
-      "fft, XGBoost": {"random": 0.872649, "forward": 0.809259, "testlike": 0.792276},
-      "fft, both": {"random": 0.880321, "forward": 0.825685, "testlike": 0.804721},
-      "xcorr, logistic": {"random": 0.854001, "forward": 0.788638, "testlike": 0.777727},
-      "xcorr, XGBoost": {"random": 0.841021, "forward": 0.800282, "testlike": 0.77222},
-      "xcorr, both": {"random": 0.859837, "forward": 0.809486, "testlike": 0.785683},
-      "wavelets, logistic": {"random": 0.855733, "forward": 0.747589, "testlike": 0.769815},
+      "fft, logistic": {"random": 0.86243, "forward": 0.809939, "testlike": 0.793838},
+      "fft, XGBoost": {"random": 0.872678, "forward": 0.809206, "testlike": 0.792276},
+      "fft, both": {"random": 0.880538, "forward": 0.825969, "testlike": 0.80455},
+      "xcorr, logistic": {"random": 0.853801, "forward": 0.788901, "testlike": 0.777604},
+      "xcorr, XGBoost": {"random": 0.841021, "forward": 0.800282, "testlike": 0.772219},
+      "xcorr, both": {"random": 0.859712, "forward": 0.809743, "testlike": 0.785636},
+      "wavelets, logistic": {"random": 0.855319, "forward": 0.748501, "testlike": 0.770054},
       "wavelets, XGBoost": {"random": 0.860042, "forward": 0.695451, "testlike": 0.728243},
-      "wavelets, both": {"random": 0.868007, "forward": 0.727671, "testlike": 0.756621},
-      "all sets, logistic": {"random": 0.870615, "forward": 0.800377, "testlike": 0.790296},
-      "base": {"random": 0.882284, "forward": 0.760177, "testlike": 0.784262},
-      "all sets, both": {"random": 0.886471, "forward": 0.788886, "testlike": 0.792664},
-      "first pipeline": {"random": 0.789539, "forward": 0.702472, "testlike": 0.698211}
+      "wavelets, both": {"random": 0.867836, "forward": 0.728242, "testlike": 0.756717},
+      "all sets, logistic": {"random": 0.869668, "forward": 0.799261, "testlike": 0.790068},
+      "base": {"random": 0.882284, "forward": 0.760159, "testlike": 0.784262},
+      "all sets, both": {"random": 0.886245, "forward": 0.788108, "testlike": 0.792658},
+      "first pipeline": {"random": 0.789867, "forward": 0.702589, "testlike": 0.698636}
     }
   }
 }

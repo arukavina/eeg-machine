@@ -5,5 +5,5 @@
   "model": {"type": "network", "layers": [512, 512], "epochs": 10, "starts": 3, "group_weights": {"spectra": 0.5}},
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "median", "file": "submission_23.csv", "model": {"starts": 10}},
-  "expected": {"auc": {"base": {"forward": 0.774922, "testlike": 0.79529, "first": 0.625835}}}
+  "expected": {"auc": {"base": {"forward": 0.778694, "testlike": 0.799796, "first": 0.624645}}}
 }

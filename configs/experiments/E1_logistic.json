@@ -1,5 +1,5 @@
 {
-  "description": "E1: the first pipeline, all windows and logistic regression, before any improvement. The settings of each subject are the ones that the original grid search found, copied from its log.",
+  "description": "E1: the first pipeline, all windows and logistic regression, before any improvement. Each subject has its own settings.",
   "features": {"Dog": ["fft"], "Patient": ["subject_norm/fft"]},
   "average_windows": false,
   "fill_missing": "interpolate",

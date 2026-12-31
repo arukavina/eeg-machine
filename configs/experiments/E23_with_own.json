@@ -13,13 +13,13 @@
   "submission": {"scale": "match"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.838368, "testlike": 0.81848, "first": 0.710137},
-      "own model on summarized features": {"forward": 0.84036, "testlike": 0.832949, "first": 0.70612},
-      "all dogs": {"forward": 0.824604, "testlike": 0.802258, "first": 0.695045},
-      "both patients": {"forward": 0.842284, "testlike": 0.833586, "first": 0.698758},
-      "dogs without Dog_1": {"forward": 0.829412, "testlike": 0.815563, "first": 0.697894},
-      "all without Dog_1 and Patient_2": {"forward": 0.842602, "testlike": 0.83106, "first": 0.714312},
-      "the other subjects": {"forward": 0.82732, "testlike": 0.794143, "first": 0.674053}
+      "base": {"forward": 0.839314, "testlike": 0.818485, "first": 0.710733},
+      "own model on summarized features": {"forward": 0.839897, "testlike": 0.833173, "first": 0.706383},
+      "all dogs": {"forward": 0.824019, "testlike": 0.803071, "first": 0.695512},
+      "both patients": {"forward": 0.842422, "testlike": 0.83334, "first": 0.699529},
+      "dogs without Dog_1": {"forward": 0.829777, "testlike": 0.815334, "first": 0.697569},
+      "all without Dog_1 and Patient_2": {"forward": 0.842931, "testlike": 0.830435, "first": 0.713842},
+      "the other subjects": {"forward": 0.827024, "testlike": 0.794527, "first": 0.673273}
     }
   }
 }

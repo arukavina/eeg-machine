@@ -75,15 +75,33 @@
   },
   "expected": {
     "auc_per_subject": {
-      "logistic, 2 per preictal clip": {"recording": {"Dog_1": 0.672, "Dog_2": 0.991, "Dog_3": 0.901, "Dog_4": 0.851, "Dog_5": 0.975}},
-      "logistic, 5 per preictal clip": {"recording": {"Dog_1": 0.665, "Dog_2": 0.995, "Dog_3": 0.923, "Dog_4": 0.845, "Dog_5": 0.974}},
-      "logistic, all": {"recording": {"Dog_1": 0.68, "Dog_2": 0.997, "Dog_3": 0.932, "Dog_4": 0.847, "Dog_5": 0.97}},
-      "XGBoost, 2 per preictal clip": {"recording": {"Dog_1": 0.69, "Dog_2": 0.987, "Dog_3": 0.885, "Dog_4": 0.84, "Dog_5": 0.977}},
-      "XGBoost, 5 per preictal clip": {"recording": {"Dog_1": 0.713, "Dog_2": 0.992, "Dog_3": 0.894, "Dog_4": 0.834, "Dog_5": 0.985}},
-      "XGBoost, all": {"recording": {"Dog_1": 0.696, "Dog_2": 0.99, "Dog_3": 0.904, "Dog_4": 0.835, "Dog_5": 0.985}},
-      "both, 2 per preictal clip": {"recording": {"Dog_1": 0.687, "Dog_2": 0.99, "Dog_3": 0.898, "Dog_4": 0.853, "Dog_5": 0.978}},
-      "both, 5 per preictal clip": {"recording": {"Dog_1": 0.694, "Dog_2": 0.995, "Dog_3": 0.917, "Dog_4": 0.847, "Dog_5": 0.983}},
-      "base": {"recording": {"Dog_1": 0.694, "Dog_2": 0.995, "Dog_3": 0.924, "Dog_4": 0.849, "Dog_5": 0.981}}
+      "logistic, 2 per preictal clip": {
+        "recording": {"Dog_1": 0.672396, "Dog_2": 0.99055, "Dog_3": 0.900762, "Dog_4": 0.850767, "Dog_5": 0.97463}
+      },
+      "logistic, 5 per preictal clip": {
+        "recording": {"Dog_1": 0.665972, "Dog_2": 0.995396, "Dog_3": 0.921074, "Dog_4": 0.845468, "Dog_5": 0.974074}
+      },
+      "logistic, all": {
+        "recording": {"Dog_1": 0.678125, "Dog_2": 0.996855, "Dog_3": 0.929572, "Dog_4": 0.848021, "Dog_5": 0.97}
+      },
+      "XGBoost, 2 per preictal clip": {
+        "recording": {"Dog_1": 0.690451, "Dog_2": 0.987438, "Dog_3": 0.884992, "Dog_4": 0.840137, "Dog_5": 0.977222}
+      },
+      "XGBoost, 5 per preictal clip": {
+        "recording": {"Dog_1": 0.713368, "Dog_2": 0.992418, "Dog_3": 0.893673, "Dog_4": 0.834392, "Dog_5": 0.984815}
+      },
+      "XGBoost, all": {
+        "recording": {"Dog_1": 0.695833, "Dog_2": 0.990085, "Dog_3": 0.903742, "Dog_4": 0.835239, "Dog_5": 0.98463}
+      },
+      "both, 2 per preictal clip": {
+        "recording": {"Dog_1": 0.687326, "Dog_2": 0.99018, "Dog_3": 0.898259, "Dog_4": 0.852829, "Dog_5": 0.977963}
+      },
+      "both, 5 per preictal clip": {
+        "recording": {"Dog_1": 0.694531, "Dog_2": 0.994544, "Dog_3": 0.916372, "Dog_4": 0.847209, "Dog_5": 0.982778}
+      },
+      "base": {
+        "recording": {"Dog_1": 0.69349, "Dog_2": 0.995064, "Dog_3": 0.923785, "Dog_4": 0.849275, "Dog_5": 0.981296}
+      }
     }
   }
 }

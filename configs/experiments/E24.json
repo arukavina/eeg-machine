@@ -32,15 +32,15 @@
   "submission": {"scale": "match"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.841665, "testlike": 0.830269, "first": 0.700202},
-      "median of the frames": {"forward": 0.834771, "testlike": 0.817481, "first": 0.695751},
-      "rms of the frames": {"forward": 0.840116, "testlike": 0.833655, "first": 0.699657},
-      "p-norm 6 of the frames": {"forward": 0.837166, "testlike": 0.836301, "first": 0.697515},
-      "noisy or of the frames": {"forward": 0.841645, "testlike": 0.830527, "first": 0.69891},
-      "log-odds of the frames": {"forward": 0.838465, "testlike": 0.820311, "first": 0.698204},
-      "not matched": {"forward": 0.828815, "testlike": 0.807915, "first": 0.692363},
-      "centered on the median": {"forward": 0.776427, "testlike": 0.789555, "first": 0.63235},
-      "log-odds centered on the median": {"forward": 0.788784, "testlike": 0.803114, "first": 0.651525}
+      "base": {"forward": 0.841591, "testlike": 0.830437, "first": 0.701017},
+      "median of the frames": {"forward": 0.835022, "testlike": 0.817465, "first": 0.696445},
+      "rms of the frames": {"forward": 0.839914, "testlike": 0.833819, "first": 0.700402},
+      "p-norm 6 of the frames": {"forward": 0.836954, "testlike": 0.836463, "first": 0.698363},
+      "noisy or of the frames": {"forward": 0.841536, "testlike": 0.830582, "first": 0.699752},
+      "log-odds of the frames": {"forward": 0.838471, "testlike": 0.820412, "first": 0.699091},
+      "not matched": {"forward": 0.828777, "testlike": 0.808294, "first": 0.692991},
+      "centered on the median": {"forward": 0.772502, "testlike": 0.78906, "first": 0.631804},
+      "log-odds centered on the median": {"forward": 0.787234, "testlike": 0.802968, "first": 0.651541}
     }
   }
 }

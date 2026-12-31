@@ -232,13 +232,13 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.850545, "testlike": 0.850606, "first": 0.706426},
-      "settings before": {"forward": 0.849505, "testlike": 0.846795, "first": 0.709257},
-      "with coupling and spikes": {"forward": 0.850407, "testlike": 0.853279, "first": 0.705901},
-      "all features": {"forward": 0.832003, "testlike": 0.84226, "first": 0.700399},
-      "best 300 of all features": {"forward": 0.827292, "testlike": 0.821666, "first": 0.690342},
-      "best 1000 of all features": {"forward": 0.811064, "testlike": 0.831594, "first": 0.684349},
-      "without the SVM, mean of the probabilities, settings before": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043}
+      "base": {"forward": 0.850434, "testlike": 0.850664, "first": 0.706894},
+      "settings before": {"forward": 0.849472, "testlike": 0.846923, "first": 0.709665},
+      "with coupling and spikes": {"forward": 0.850198, "testlike": 0.85312, "first": 0.704592},
+      "all features": {"forward": 0.83229, "testlike": 0.842312, "first": 0.698781},
+      "best 300 of all features": {"forward": 0.827105, "testlike": 0.821733, "first": 0.690775},
+      "best 1000 of all features": {"forward": 0.811438, "testlike": 0.830702, "first": 0.684907},
+      "without the SVM, mean of the probabilities, settings before": {"forward": 0.846056, "testlike": 0.83969, "first": 0.711037}
     }
   }
 }

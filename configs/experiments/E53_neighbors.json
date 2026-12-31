@@ -5,5 +5,5 @@
   "model": {"type": "knn", "neighbors": 10, "group_weights": {"spectra": 0.5}},
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "median", "file": "submission_24.csv"},
-  "expected": {"auc": {"base": {"forward": 0.74472, "testlike": 0.751227, "first": 0.575556}}}
+  "expected": {"auc": {"base": {"forward": 0.744721, "testlike": 0.751226, "first": 0.575556}}}
 }

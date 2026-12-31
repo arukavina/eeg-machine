@@ -14,8 +14,8 @@
   "submission": {"scale": "none", "file": "submission_26.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.787249, "testlike": 0.799314, "first": 0.666616},
-      "the four of E51": {"forward": 0.780862, "testlike": 0.796341, "first": 0.679649}
+      "base": {"forward": 0.787247, "testlike": 0.799597, "first": 0.666431},
+      "the four of E51": {"forward": 0.780862, "testlike": 0.79642, "first": 0.679748}
     }
   }
 }

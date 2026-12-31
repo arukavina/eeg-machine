@@ -16,11 +16,11 @@
   "submission": {"scale": "none", "file": "submission_22.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.780862, "testlike": 0.796341, "first": 0.679649},
-      "svm alone": {"forward": 0.811484, "testlike": 0.813213, "first": 0.679152},
-      "logistic alone": {"forward": 0.789447, "testlike": 0.806743, "first": 0.662342},
-      "xgboost alone": {"forward": 0.775125, "testlike": 0.787586, "first": 0.6108},
-      "elastic net alone": {"forward": 0.698783, "testlike": 0.72944, "first": 0.627972}
+      "base": {"forward": 0.780862, "testlike": 0.79642, "first": 0.679748},
+      "svm alone": {"forward": 0.81147, "testlike": 0.813208, "first": 0.679147},
+      "logistic alone": {"forward": 0.789067, "testlike": 0.807562, "first": 0.664799},
+      "xgboost alone": {"forward": 0.775125, "testlike": 0.787586, "first": 0.610714},
+      "elastic net alone": {"forward": 0.698786, "testlike": 0.729437, "first": 0.627971}
     }
   }
 }

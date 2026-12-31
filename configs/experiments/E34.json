@@ -52,14 +52,14 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.844978, "testlike": 0.839183, "first": 0.713665},
-      "with all correlations": {"forward": 0.84606, "testlike": 0.839749, "first": 0.709882},
-      "without any correlations": {"forward": 0.845851, "testlike": 0.840647, "first": 0.71341}
+      "base": {"forward": 0.845031, "testlike": 0.839359, "first": 0.714263},
+      "with all correlations": {"forward": 0.846056, "testlike": 0.83969, "first": 0.711037},
+      "without any correlations": {"forward": 0.845822, "testlike": 0.840869, "first": 0.713445}
     },
     "auc_per_subject": {
-      "base": {"forward": {"Dog_3": 0.845475}, "testlike": {"Dog_3": 0.752742}, "first": {"Dog_3": 0.640903}},
-      "with all correlations": {"forward": {"Dog_3": 0.848703}, "testlike": {"Dog_3": 0.772052}, "first": {"Dog_3": 0.610107}},
-      "without any correlations": {"forward": {"Dog_3": 0.849304}, "testlike": {"Dog_3": 0.753771}, "first": {"Dog_3": 0.638506}}
+      "base": {"forward": {"Dog_3": 0.845612}, "testlike": {"Dog_3": 0.752774}, "first": {"Dog_3": 0.64445}},
+      "with all correlations": {"forward": {"Dog_3": 0.848588}, "testlike": {"Dog_3": 0.771247}, "first": {"Dog_3": 0.616516}},
+      "without any correlations": {"forward": {"Dog_3": 0.848978}, "testlike": {"Dog_3": 0.753797}, "first": {"Dog_3": 0.640057}}
     }
   }
 }

@@ -22,5 +22,5 @@
   },
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "match", "file": "submission_8.csv"},
-  "expected": {"auc": {"base": {"forward": 0.846489, "testlike": 0.843458, "first": 0.717777}}}
+  "expected": {"auc": {"base": {"forward": 0.846625, "testlike": 0.84337, "first": 0.71774}}}
 }

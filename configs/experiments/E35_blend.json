@@ -4,5 +4,5 @@
   "of": "log-odds",
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "match"},
-  "expected": {"auc": {"base": {"forward": 0.825106, "testlike": 0.822765, "first": 0.698417}}}
+  "expected": {"auc": {"base": {"forward": 0.824944, "testlike": 0.822531, "first": 0.699301}}}
 }

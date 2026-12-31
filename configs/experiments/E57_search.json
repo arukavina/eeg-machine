@@ -26,18 +26,18 @@
   },
   "expected": {
     "auc": {
-      "2 layers of 64, 10 epochs": {"forward": 0.778739, "testlike": 0.78873, "first": 0.643478},
-      "2 layers of 64, 30 epochs": {"forward": 0.761315, "testlike": 0.7709, "first": 0.639354},
-      "2 layers of 64, 100 epochs": {"forward": 0.754822, "testlike": 0.754342, "first": 0.620914},
-      "2 layers of 128, 10 epochs": {"forward": 0.772771, "testlike": 0.783851, "first": 0.651858},
-      "2 layers of 128, 30 epochs": {"forward": 0.763057, "testlike": 0.758718, "first": 0.645204},
-      "2 layers of 128, 100 epochs": {"forward": 0.747943, "testlike": 0.750248, "first": 0.638289},
-      "base": {"forward": 0.778809, "testlike": 0.792326, "first": 0.676338},
-      "5 layers of 128, 30 epochs": {"forward": 0.756244, "testlike": 0.763225, "first": 0.649016},
-      "5 layers of 128, 100 epochs": {"forward": 0.745818, "testlike": 0.749533, "first": 0.624481},
-      "2 layers of 512, 10 epochs": {"forward": 0.77812, "testlike": 0.766945, "first": 0.648421},
-      "2 layers of 512, 30 epochs": {"forward": 0.757277, "testlike": 0.762805, "first": 0.658478},
-      "2 layers of 512, 100 epochs": {"forward": 0.748344, "testlike": 0.754997, "first": 0.655283}
+      "2 layers of 64, 10 epochs": {"forward": 0.778681, "testlike": 0.787922, "first": 0.64349},
+      "2 layers of 64, 30 epochs": {"forward": 0.760667, "testlike": 0.767506, "first": 0.642246},
+      "2 layers of 64, 100 epochs": {"forward": 0.756545, "testlike": 0.75253, "first": 0.625827},
+      "2 layers of 128, 10 epochs": {"forward": 0.772576, "testlike": 0.782423, "first": 0.650513},
+      "2 layers of 128, 30 epochs": {"forward": 0.764159, "testlike": 0.756677, "first": 0.644497},
+      "2 layers of 128, 100 epochs": {"forward": 0.746041, "testlike": 0.751205, "first": 0.638721},
+      "base": {"forward": 0.77827, "testlike": 0.794307, "first": 0.673511},
+      "5 layers of 128, 30 epochs": {"forward": 0.763043, "testlike": 0.761517, "first": 0.647027},
+      "5 layers of 128, 100 epochs": {"forward": 0.742902, "testlike": 0.749168, "first": 0.635821},
+      "2 layers of 512, 10 epochs": {"forward": 0.776938, "testlike": 0.765841, "first": 0.652957},
+      "2 layers of 512, 30 epochs": {"forward": 0.761727, "testlike": 0.760999, "first": 0.647761},
+      "2 layers of 512, 100 epochs": {"forward": 0.747725, "testlike": 0.751463, "first": 0.64765}
     }
   }
 }

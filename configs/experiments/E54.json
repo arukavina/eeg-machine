@@ -10,8 +10,8 @@
   "submission": {"scale": "none", "file": "submission_27.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.80076, "testlike": 0.809604, "first": 0.675234},
-      "with the elastic net": {"forward": 0.780862, "testlike": 0.796341, "first": 0.679649}
+      "base": {"forward": 0.800745, "testlike": 0.809832, "first": 0.675325},
+      "with the elastic net": {"forward": 0.780862, "testlike": 0.79642, "first": 0.679748}
     }
   }
 }

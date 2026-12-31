@@ -56,7 +56,7 @@ def test_experiment_from_config(tmp_path, monkeypatch):
               "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
               "validation": {"splits": ["forward", "recording"], "cuts": ["half"], "seeds": 1},
               "variants": {"only spectra": {"model": {"group_weights": {"signal": 0, "spectracorr": 0}}}},
-              "submission": {"scale": "match", "file": "uploaded.csv"}}
+              "submission": {"scale": "match", "file": "test_submission.csv"}}
     Path("test.json").write_text(json.dumps(config))
     monkeypatch.setattr("sys.argv", ["eeg-model", "test.json", "--subjects", "Dog_1,Dog_2", "--processes", "2"])
     model_cli.main()
@@ -72,16 +72,19 @@ def test_experiment_from_config(tmp_path, monkeypatch):
     # Another run only trains what changed, and the check notices it
     parts = set(Path("output/replication/parts").rglob("*.csv"))
     assert len(parts) == 2 * (2 * 2 + 1)
-    Path("output/submissions").mkdir()
-    submission.to_csv("output/submissions/uploaded.csv", index=False)
-    config["expected"] = {"auc": {"base": {"forward": 1, "recording": 1}}}
-    assert experiment.check(config, *experiment.run(config, "again", ["Dog_1", "Dog_2"]))
+    again = experiment.run(config, "again", ["Dog_1", "Dog_2"])
+    assert not experiment.check(config, *again)  # There is no reference yet
+    experiment.record("test.json", *again)
+    config = json.loads(Path("test.json").read_text())
+    assert config["expected"]["auc"]["base"] == {"forward": 1, "recording": 1}
+    assert experiment.check(config, *again)
     assert set(Path("output/replication/parts").rglob("*.csv")) == parts
 
     # The average of a config with itself, with a learned slope, keeps the order of the scores
     Path("average.json").write_text(json.dumps({
         "members": {"one": "test", "two": {"config": "test", "scale": "median"}}, "validation": config["validation"],
-        "submission": {"scale": "none", "file": "uploaded.csv"}, "expected": config["expected"]}))
+        "submission": {"scale": "none", "file": "test_submission.csv"},
+        "expected": {"auc": {"base": {"forward": 1, "recording": 1}}}}))
     config["submission"]["slope"] = "between"
     Path("test.json").write_text(json.dumps(config))
     average = experiment.load_config("average.json")

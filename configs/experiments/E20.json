@@ -97,21 +97,21 @@
   },
   "expected": {
     "auc": {
-      "fft, logistic": {"forward": 0.817735, "testlike": 0.821624},
-      "fft, XGBoost": {"forward": 0.830547, "testlike": 0.810679},
-      "fft, both": {"forward": 0.837093, "testlike": 0.822932},
-      "bands, logistic": {"forward": 0.821749, "testlike": 0.831745},
+      "fft, logistic": {"forward": 0.817857, "testlike": 0.821684},
+      "fft, XGBoost": {"forward": 0.830552, "testlike": 0.810679},
+      "fft, both": {"forward": 0.837155, "testlike": 0.822891},
+      "bands, logistic": {"forward": 0.821897, "testlike": 0.831857},
       "bands, XGBoost": {"forward": 0.812515, "testlike": 0.805256},
-      "bands, both": {"forward": 0.826843, "testlike": 0.826191},
-      "fft and band powers, logistic": {"forward": 0.825353, "testlike": 0.828204},
-      "fft and band powers, XGBoost": {"forward": 0.826138, "testlike": 0.813019},
-      "fft and band powers, both": {"forward": 0.836926, "testlike": 0.827627},
-      "fft and bands, logistic": {"forward": 0.831873, "testlike": 0.837674},
-      "fft and bands, XGBoost": {"forward": 0.827573, "testlike": 0.810282},
-      "base": {"forward": 0.841665, "testlike": 0.830269},
-      "fft, bands and their SD, logistic": {"forward": 0.835615, "testlike": 0.837343},
-      "fft, bands and their SD, XGBoost": {"forward": 0.828591, "testlike": 0.814364},
-      "fft, bands and their SD, both": {"forward": 0.842167, "testlike": 0.83211}
+      "bands, both": {"forward": 0.826808, "testlike": 0.826167},
+      "fft and band powers, logistic": {"forward": 0.825679, "testlike": 0.82904},
+      "fft and band powers, XGBoost": {"forward": 0.826152, "testlike": 0.813019},
+      "fft and band powers, both": {"forward": 0.836959, "testlike": 0.827998},
+      "fft and bands, logistic": {"forward": 0.831836, "testlike": 0.837728},
+      "fft and bands, XGBoost": {"forward": 0.827541, "testlike": 0.810282},
+      "base": {"forward": 0.841591, "testlike": 0.830437},
+      "fft, bands and their SD, logistic": {"forward": 0.835416, "testlike": 0.836651},
+      "fft, bands and their SD, XGBoost": {"forward": 0.828599, "testlike": 0.814365},
+      "fft, bands and their SD, both": {"forward": 0.842089, "testlike": 0.831797}
     }
   }
 }

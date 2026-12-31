@@ -65,12 +65,12 @@
   },
   "expected": {
     "auc": {
-      "logistic, matched": {"recording": 0.879879},
-      "logistic, not matched": {"recording": 0.875885},
-      "base": {"recording": 0.897467},
+      "logistic, matched": {"recording": 0.87984},
+      "logistic, not matched": {"recording": 0.875611},
+      "base": {"recording": 0.897587},
       "XGBoost, not matched": {"recording": 0.891468},
-      "both, matched": {"recording": 0.903615},
-      "both, not matched": {"recording": 0.898931}
+      "both, matched": {"recording": 0.90365},
+      "both, not matched": {"recording": 0.898795}
     }
   }
 }

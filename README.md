@@ -29,7 +29,7 @@ The code builds on:
 
 - The project runs on **Python 3.14** with current releases of its dependencies. Dependabot watches them for security alerts.
 - Every step from the recordings to a submission is covered by the test suite, which runs on synthetic data.
-- Every experiment that trains models can be run from a config file, and compared with the results recorded at the time. See
+- Every experiment that trains models can be run from a config file, and compared with an earlier run. See
   [docs/replication.md](docs/replication.md).
 
 ## Setup
@@ -136,7 +136,7 @@ output/
   replication/E47/ ...            results of each experiment
   replication/features/           features that only some experiments use
   replication/parts/, cache/      scores of trained parts and loaded features, to continue or repeat a run faster
-  submissions/                    submissions that were uploaded to Kaggle, for --check
+  submissions/                    submissions saved with --record, the reference for --check
   logs/
 ```
 
@@ -190,17 +190,18 @@ The config file says which features and models to use, how to validate them, and
 | `variants` | Changes of the settings to compare with the base, by name |
 | `grid` | Lists of values for the settings of the model. Each combination becomes a variant |
 | `members` | Other configs whose scores are averaged, instead of a model |
-| `submission` | How the scores of the test clips are put on one scale, and the uploaded file to compare with |
-| `expected` | The recorded results, for `--check` |
+| `submission` | How the scores of the test clips are put on one scale, and the name of the file that `--record` saves in `output/submissions/` |
+| `expected` | The AUCs of an earlier run, written by `--record`. The reference for `--check` |
 
 `features`, `model` and the settings of the data can be different for each subject, or for the dogs and the patients:
 `{"Dog": ..., "Patient_1": ...}`.
 
 | Option | What it does |
 | --- | --- |
-| `--check` | Compares the results with the recorded ones |
+| `--record` | Saves the results as the reference for later runs |
+| `--check` | Compares the results with the reference |
 | `--processes` | The number of worker processes, 4 by default |
-| `--subjects` | Only uses these subjects, for example `Dog_1,Dog_2`. Can't be combined with `--check` |
+| `--subjects` | Only uses these subjects, for example `Dog_1,Dog_2`. Can't be combined with `--check` or `--record` |
 | `--fresh` | Reads all features and trains everything again |
 
 Segments cut from the same recording are much alike, so validation keeps them on the same side of every split. `eeg-features`

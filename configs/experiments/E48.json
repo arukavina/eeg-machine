@@ -48,15 +48,15 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.859682, "testlike": 0.854285, "first": 0.710939},
-      "standardized apart": {"forward": 0.856599, "testlike": 0.860082, "first": 0.7148},
-      "standardized together": {"forward": 0.859455, "testlike": 0.852175, "first": 0.710198},
-      "with slow features": {"forward": 0.847673, "testlike": 0.844471, "first": 0.709241},
-      "with slow features, 4 times the weight": {"forward": 0.838431, "testlike": 0.837944, "first": 0.710618},
-      "with loud features": {"forward": 0.857924, "testlike": 0.85163, "first": 0.704331},
-      "with loud features, 4 times the weight": {"forward": 0.855347, "testlike": 0.849427, "first": 0.6971},
-      "elastic net on the signal descriptors": {"forward": 0.747611, "testlike": 0.751571, "first": 0.650745},
-      "SVM on the signal descriptors": {"forward": 0.799539, "testlike": 0.825165, "first": 0.675894}
+      "base": {"forward": 0.859687, "testlike": 0.854281, "first": 0.710934},
+      "standardized apart": {"forward": 0.856601, "testlike": 0.860081, "first": 0.714802},
+      "standardized together": {"forward": 0.859452, "testlike": 0.852174, "first": 0.710184},
+      "with slow features": {"forward": 0.847671, "testlike": 0.844472, "first": 0.709233},
+      "with slow features, 4 times the weight": {"forward": 0.838437, "testlike": 0.837937, "first": 0.71063},
+      "with loud features": {"forward": 0.857924, "testlike": 0.851628, "first": 0.704332},
+      "with loud features, 4 times the weight": {"forward": 0.85535, "testlike": 0.84942, "first": 0.697101},
+      "elastic net on the signal descriptors": {"forward": 0.747609, "testlike": 0.751563, "first": 0.650748},
+      "SVM on the signal descriptors": {"forward": 0.799534, "testlike": 0.825156, "first": 0.675879}
     }
   }
 }

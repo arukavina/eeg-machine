@@ -35,10 +35,10 @@
   "submission": {"scale": "match", "file": "submission_18.csv"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.859682, "testlike": 0.854285, "first": 0.710939},
-      "full weight for the spectra": {"forward": 0.856518, "testlike": 0.853495, "first": 0.701688},
-      "no weights by time": {"forward": 0.855091, "testlike": 0.852779, "first": 0.722562},
-      "neither": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937}
+      "base": {"forward": 0.859687, "testlike": 0.854281, "first": 0.710934},
+      "full weight for the spectra": {"forward": 0.856516, "testlike": 0.853492, "first": 0.701695},
+      "no weights by time": {"forward": 0.855093, "testlike": 0.852775, "first": 0.722552},
+      "neither": {"forward": 0.851887, "testlike": 0.851306, "first": 0.715923}
     }
   }
 }

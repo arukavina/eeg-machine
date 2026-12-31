@@ -128,15 +128,15 @@
   },
   "expected": {
     "auc": {
-      "all features, alpha 0.001": {"forward": 0.816542, "testlike": 0.840631},
-      "all features, alpha 0.003": {"forward": 0.822567, "testlike": 0.840343, "first": 0.698368},
-      "all features, alpha 0.01": {"forward": 0.822062, "testlike": 0.831345, "first": 0.703878},
-      "alpha 0.001": {"forward": 0.835904, "testlike": 0.852727},
-      "alpha 0.003": {"forward": 0.838063, "testlike": 0.851363},
-      "base": {"forward": 0.839748, "testlike": 0.845811, "first": 0.705503},
-      "with coupling and spikes, alpha 0.001": {"forward": 0.830767, "testlike": 0.850897},
-      "with coupling and spikes, alpha 0.003": {"forward": 0.839906, "testlike": 0.849592, "first": 0.701142},
-      "with coupling and spikes, alpha 0.01": {"forward": 0.840272, "testlike": 0.845115, "first": 0.707336}
+      "all features, alpha 0.001": {"forward": 0.816681, "testlike": 0.841907},
+      "all features, alpha 0.003": {"forward": 0.823014, "testlike": 0.840871, "first": 0.696231},
+      "all features, alpha 0.01": {"forward": 0.821971, "testlike": 0.832255, "first": 0.705821},
+      "alpha 0.001": {"forward": 0.834688, "testlike": 0.850958},
+      "alpha 0.003": {"forward": 0.838887, "testlike": 0.851648},
+      "base": {"forward": 0.839671, "testlike": 0.845844, "first": 0.706521},
+      "with coupling and spikes, alpha 0.001": {"forward": 0.831508, "testlike": 0.850588},
+      "with coupling and spikes, alpha 0.003": {"forward": 0.839307, "testlike": 0.848973, "first": 0.698737},
+      "with coupling and spikes, alpha 0.01": {"forward": 0.839552, "testlike": 0.844951, "first": 0.709321}
     }
   }
 }

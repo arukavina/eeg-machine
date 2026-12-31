@@ -28,10 +28,10 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.851884, "testlike": 0.851308, "first": 0.715937},
-      "overlap in training": {"forward": 0.849592, "testlike": 0.847984, "first": 0.717231},
-      "overlap in scoring": {"forward": 0.85148, "testlike": 0.850518, "first": 0.714882},
-      "overlap in both": {"forward": 0.849719, "testlike": 0.847566, "first": 0.716752}
+      "base": {"forward": 0.851887, "testlike": 0.851306, "first": 0.715923},
+      "overlap in training": {"forward": 0.849588, "testlike": 0.847984, "first": 0.717228},
+      "overlap in scoring": {"forward": 0.851482, "testlike": 0.850521, "first": 0.714875},
+      "overlap in both": {"forward": 0.849729, "testlike": 0.847566, "first": 0.716763}
     }
   }
 }

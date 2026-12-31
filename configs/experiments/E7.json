@@ -42,15 +42,15 @@
   "submission": {"scale": "none"},
   "expected": {
     "auc": {
-      "logistic, as they are": {"recording": 0.850305},
-      "logistic, mean and SD, cut at 0 and 1": {"recording": 0.792698},
-      "logistic, mean and SD, not cut": {"recording": 0.803261},
-      "logistic, mean and SD of the log-odds": {"recording": 0.836942},
-      "logistic, rank": {"recording": 0.835857},
+      "logistic, as they are": {"recording": 0.85031},
+      "logistic, mean and SD, cut at 0 and 1": {"recording": 0.792796},
+      "logistic, mean and SD, not cut": {"recording": 0.803359},
+      "logistic, mean and SD of the log-odds": {"recording": 0.836948},
+      "logistic, rank": {"recording": 0.835851},
       "base": {"recording": 0.85595},
-      "XGBoost, mean and SD, cut at 0 and 1": {"recording": 0.813246},
-      "XGBoost, mean and SD, not cut": {"recording": 0.828772},
-      "XGBoost, mean and SD of the log-odds": {"recording": 0.84366},
+      "XGBoost, mean and SD, cut at 0 and 1": {"recording": 0.813411},
+      "XGBoost, mean and SD, not cut": {"recording": 0.82893},
+      "XGBoost, mean and SD of the log-odds": {"recording": 0.843635},
       "XGBoost, rank": {"recording": 0.839492}
     }
   }

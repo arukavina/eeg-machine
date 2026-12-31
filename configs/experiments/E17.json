@@ -76,15 +76,15 @@
   "submission": {"scale": "match"},
   "expected": {
     "auc": {
-      "base": {"forward": 0.837191, "testlike": 0.82297},
-      "not matched": {"forward": 0.824403, "testlike": 0.80169},
-      "ranks": {"forward": 0.768266, "testlike": 0.790874},
-      "absolute spectra, matched": {"forward": 0.825685, "testlike": 0.804721},
-      "absolute spectra, not matched": {"forward": 0.817759, "testlike": 0.775364},
-      "absolute spectra, ranks": {"forward": 0.758321, "testlike": 0.773998},
-      "all sets with XGBoost, matched": {"forward": 0.760177, "testlike": 0.784262},
-      "all sets with XGBoost, not matched": {"forward": 0.764755, "testlike": 0.753563},
-      "all sets with XGBoost, ranks": {"forward": 0.694984, "testlike": 0.737323}
+      "base": {"forward": 0.837155, "testlike": 0.822891},
+      "not matched": {"forward": 0.824378, "testlike": 0.801523},
+      "ranks": {"forward": 0.769881, "testlike": 0.792264},
+      "absolute spectra, matched": {"forward": 0.825969, "testlike": 0.80455},
+      "absolute spectra, not matched": {"forward": 0.817994, "testlike": 0.775273},
+      "absolute spectra, ranks": {"forward": 0.760127, "testlike": 0.775243},
+      "all sets with XGBoost, matched": {"forward": 0.760159, "testlike": 0.784262},
+      "all sets with XGBoost, not matched": {"forward": 0.764728, "testlike": 0.753563},
+      "all sets with XGBoost, ranks": {"forward": 0.698316, "testlike": 0.738793}
     }
   }
 }

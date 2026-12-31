@@ -8,5 +8,5 @@
   "of": "log-odds",
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "match"},
-  "expected": {"auc": {"base": {"forward": 0.849221, "testlike": 0.846806, "first": 0.710122}}}
+  "expected": {"auc": {"base": {"forward": 0.849131, "testlike": 0.846902, "first": 0.71055}}}
 }

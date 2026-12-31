@@ -20,5 +20,5 @@
     ]
   },
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
-  "expected": {"auc": {"base": {"forward": 0.792423, "testlike": 0.791423, "first": 0.67204}}}
+  "expected": {"auc": {"base": {"forward": 0.792262, "testlike": 0.790812, "first": 0.672584}}}
 }

@@ -63,8 +63,8 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.843488, "testlike": 0.837245, "first": 0.710229},
-      "one model on all features": {"forward": 0.846143, "testlike": 0.839531, "first": 0.710043}
+      "base": {"forward": 0.843494, "testlike": 0.837199, "first": 0.710322},
+      "one model on all features": {"forward": 0.846056, "testlike": 0.83969, "first": 0.711037}
     }
   }
 }

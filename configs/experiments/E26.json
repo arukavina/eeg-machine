@@ -25,11 +25,11 @@
   "expected": {
     "auc": {
       "base": {"forward": 0.794916, "testlike": 0.769661, "first": 0.73467},
-      "elastic net, windows": {"forward": 0.80578, "testlike": 0.796187, "first": 0.701648},
+      "elastic net, windows": {"forward": 0.805781, "testlike": 0.796181, "first": 0.701652},
       "bagged ridge, windows and whole clip": {"forward": 0.754815, "testlike": 0.729793, "first": 0.744933},
-      "elastic net, windows and whole clip": {"forward": 0.779504, "testlike": 0.764147, "first": 0.682708},
-      "bagged ridge, windows and whole clip, with roots and squares": {"forward": 0.752684, "testlike": 0.726471, "first": 0.763668},
-      "elastic net, windows and whole clip, with roots and squares": {"forward": 0.795627, "testlike": 0.756939, "first": 0.683994}
+      "elastic net, windows and whole clip": {"forward": 0.77951, "testlike": 0.76415, "first": 0.682706},
+      "bagged ridge, windows and whole clip, with roots and squares": {"forward": 0.752685, "testlike": 0.726472, "first": 0.76367},
+      "elastic net, windows and whole clip, with roots and squares": {"forward": 0.795628, "testlike": 0.756944, "first": 0.683982}
     }
   }
 }

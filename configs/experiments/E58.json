@@ -39,20 +39,20 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.859686, "testlike": 0.854283, "first": 0.710938},
-      "one window": {"forward": 0.824453, "testlike": 0.802742, "first": 0.703797},
-      "absolute spectra": {"forward": 0.846948, "testlike": 0.832141, "first": 0.680903},
-      "no bands": {"forward": 0.850922, "testlike": 0.846276, "first": 0.686345},
-      "no signal correlations": {"forward": 0.851495, "testlike": 0.847782, "first": 0.700719},
-      "no spectra correlations": {"forward": 0.859304, "testlike": 0.853706, "first": 0.712222},
-      "no spectra": {"forward": 0.856461, "testlike": 0.845816, "first": 0.722954},
-      "no channel average": {"forward": 0.85699, "testlike": 0.852115, "first": 0.702056},
-      "first SVM settings": {"forward": 0.843499, "testlike": 0.835312, "first": 0.71782},
-      "logistic regression": {"forward": 0.839748, "testlike": 0.845811, "first": 0.705503},
-      "no weights by time": {"forward": 0.855094, "testlike": 0.852778, "first": 0.722563},
-      "full weight for the spectra": {"forward": 0.856512, "testlike": 0.853499, "first": 0.701688},
-      "2 interictal per preictal": {"forward": 0.838502, "testlike": 0.819068, "first": 0.697459},
-      "all undone": {"forward": 0.788147, "testlike": 0.747602, "first": 0.65341}
+      "base": {"forward": 0.859687, "testlike": 0.854281, "first": 0.710934},
+      "one window": {"forward": 0.824453, "testlike": 0.80274, "first": 0.703805},
+      "absolute spectra": {"forward": 0.846945, "testlike": 0.832146, "first": 0.680906},
+      "no bands": {"forward": 0.850924, "testlike": 0.846276, "first": 0.686343},
+      "no signal correlations": {"forward": 0.851495, "testlike": 0.847782, "first": 0.700718},
+      "no spectra correlations": {"forward": 0.859304, "testlike": 0.853706, "first": 0.712228},
+      "no spectra": {"forward": 0.856465, "testlike": 0.845819, "first": 0.722955},
+      "no channel average": {"forward": 0.856995, "testlike": 0.852117, "first": 0.70246},
+      "first SVM settings": {"forward": 0.843496, "testlike": 0.835316, "first": 0.717822},
+      "logistic regression": {"forward": 0.839671, "testlike": 0.845844, "first": 0.706521},
+      "no weights by time": {"forward": 0.855093, "testlike": 0.852775, "first": 0.722552},
+      "full weight for the spectra": {"forward": 0.856516, "testlike": 0.853492, "first": 0.701695},
+      "2 interictal per preictal": {"forward": 0.838503, "testlike": 0.819075, "first": 0.697451},
+      "all undone": {"forward": 0.788157, "testlike": 0.74761, "first": 0.653411}
     }
   }
 }

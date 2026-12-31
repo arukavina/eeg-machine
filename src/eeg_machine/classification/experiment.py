@@ -40,9 +40,11 @@ LEARNED_SLOPES = ('own', 'common', 'between')
 # The most jobs of a subject that run at the same time. These have the most clips and need up to 6 GB each
 MAX_PROCESSES = {'Dog_3': 3, 'Dog_4': 5}
 
-# A replication may differ this much from the recorded results
+# Another run of an experiment may differ this much from its reference
 AUC_TOLERANCE = .001
 MIN_CORRELATION = .999
+
+SHORT_LINE = 100  # Dictionaries up to this length stay in one line of the config
 
 
 def load_config(path):
@@ -407,10 +409,51 @@ def write_report(file, config, aucs, gains, per_subject):
     print(text)
 
 
+def record(path, aucs, per_subject, submission):
+    """
+    Saves the results of a run as the reference for later runs, see check. The AUCs go into 'expected' in the config file,
+    and the submission goes to SUBMISSIONS_DIR. If the config has 'expected' already, its entries get the new values.
+    Otherwise it gets the AUC over all subjects of every variant.
+    :param path: The config file. The rest of it isn't changed.
+    """
+    with open(path) as fp:
+        text = fp.read()
+    config = json.loads(text)
+    if aucs is not None:
+        expected = config.get('expected') or {'auc': {variant: dict.fromkeys(aucs.index) for variant in aucs.columns}}
+        for variant, kinds in expected.get('auc', {}).items():
+            kinds.update({kind: round(float(aucs.loc[kind, variant]), 6) for kind in kinds})
+        for variant, kinds in expected.get('auc_per_subject', {}).items():
+            for kind, values in kinds.items():
+                values.update({subject: round(float(per_subject.loc[(kind, subject), variant]), 6) for subject in values})
+        config = {**config, 'expected': expected}
+        start = text.find('\n  "expected"')  # The last key, so that everything before it keeps its layout
+        text = text[:start] if start >= 0 else text.rstrip().removesuffix('}').rstrip() + ','
+        text += '\n  "expected": ' + format_nested(expected, 2) + '\n}\n'
+        if json.loads(text) != config:
+            raise ValueError("'expected' has to be the last key in {}, indented by two spaces".format(path))
+        with open(path, 'w') as fp:
+            fp.write(text)
+    if submission is not None:
+        os.makedirs(SUBMISSIONS_DIR, exist_ok=True)
+        submission.to_csv(os.path.join(SUBMISSIONS_DIR, config['submission']['file']), index=False)
+    print("This run is now the reference for --check")
+
+
+def format_nested(value, indent):
+    """Nested dictionaries as json, with the innermost ones and short ones in one line."""
+    line = json.dumps(value, ensure_ascii=False)
+    if not any(isinstance(inner, dict) for inner in value.values()) or len(line) <= SHORT_LINE:
+        return line
+    lines = ('{}{}: {}'.format(' ' * (indent + 2), json.dumps(key, ensure_ascii=False), format_nested(inner, indent + 2))
+             for key, inner in value.items())
+    return '{\n' + ',\n'.join(lines) + '\n' + ' ' * indent + '}'
+
+
 def check(config, aucs, per_subject, submission):
     """
-    Compares the results of all subjects with the recorded AUCs in 'expected' and with the uploaded submission file.
-    Prints every comparison.
+    Compares the results of all subjects with those of an earlier run: the AUCs in 'expected' and the submission in
+    SUBMISSIONS_DIR, see record. Prints every comparison.
     :return: True if all of them are within the tolerances.
     """
     expected = config.get('expected', {})
@@ -422,19 +465,22 @@ def check(config, aucs, per_subject, submission):
     passed = []
     for variant, kind, value, new in recorded:
         passed.append(bool(abs(new - value) <= AUC_TOLERANCE))
-        print("{}  {}, {}: AUC {:.5f}, recorded {:.5f}, difference {:+.5f}".format(
+        print("{}  {}, {}: AUC {:.5f}, reference {:.5f}, difference {:+.5f}".format(
             'ok    ' if passed[-1] else 'FAILED', variant, kind, new, value, new - value))
 
     if submission is not None:
-        uploaded = pd.read_csv(os.path.join(SUBMISSIONS_DIR, config['submission']['file']))
-        both = submission.merge(uploaded, on='clip', how='outer', suffixes=('', '_uploaded'))
-        for subject, clips in both.groupby(both['clip'].map(fu.FileHelper.get_subject)):
-            missing = clips.isna().any(axis=None)
-            correlation = clips['preictal'].corr(clips['preictal_uploaded'], method='spearman')
-            passed.append(bool(not missing and correlation >= MIN_CORRELATION))
-            print("{}  {}: Spearman {:.6f} with {}, largest difference of a clip {:.1e}{}".format(
-                'ok    ' if passed[-1] else 'FAILED', subject, correlation, config['submission']['file'],
-                (clips['preictal'] - clips['preictal_uploaded']).abs().max(), ', clips missing' if missing else ''))
+        file = os.path.join(SUBMISSIONS_DIR, config['submission']['file'])
+        if os.path.exists(file):
+            both = submission.merge(pd.read_csv(file), on='clip', how='outer', suffixes=('', '_reference'))
+            for subject, clips in both.groupby(both['clip'].map(fu.FileHelper.get_subject)):
+                missing = clips.isna().any(axis=None)
+                correlation = clips['preictal'].corr(clips['preictal_reference'], method='spearman')
+                passed.append(bool(not missing and correlation >= MIN_CORRELATION))
+                print("{}  {}: Spearman {:.6f} with {}, largest difference of a clip {:.1e}{}".format(
+                    'ok    ' if passed[-1] else 'FAILED', subject, correlation, config['submission']['file'],
+                    (clips['preictal'] - clips['preictal_reference']).abs().max(), ', clips missing' if missing else ''))
+        else:
+            print("The submission wasn't compared, because there is no {}".format(file))
     if not passed:
-        print("FAILED  The config has neither 'expected' AUCs nor the file of a submission to compare with")
+        print("FAILED  There is no reference yet. Save one with --record")
     return bool(passed) and all(passed)

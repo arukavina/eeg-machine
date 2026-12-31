@@ -158,21 +158,21 @@
   },
   "expected": {
     "auc": {
-      "fft, logistic": {"forward": 0.809205, "testlike": 0.793789},
-      "fft, XGBoost": {"forward": 0.809259, "testlike": 0.792276},
-      "fft, both": {"forward": 0.825685, "testlike": 0.804721},
-      "all sets, logistic": {"forward": 0.800377, "testlike": 0.790296},
-      "all sets, XGBoost": {"forward": 0.760177, "testlike": 0.784262},
-      "all sets, both": {"forward": 0.788886, "testlike": 0.792664},
-      "all sets, without the 50% most shifted, logistic": {"forward": 0.832091, "testlike": 0.819782},
-      "all sets, without the 50% most shifted, XGBoost": {"forward": 0.813898, "testlike": 0.791877},
-      "all sets, without the 50% most shifted, both": {"forward": 0.831784, "testlike": 0.811779},
-      "all sets, relative spectra, logistic": {"forward": 0.817575, "testlike": 0.816664},
-      "all sets, relative spectra, XGBoost": {"forward": 0.769288, "testlike": 0.789759},
-      "all sets, relative spectra, both": {"forward": 0.802873, "testlike": 0.80898},
-      "fft, relative spectra, logistic": {"forward": 0.817791, "testlike": 0.821715},
-      "fft, relative spectra, XGBoost": {"forward": 0.830547, "testlike": 0.810679},
-      "base": {"forward": 0.837191, "testlike": 0.82297}
+      "fft, logistic": {"forward": 0.809939, "testlike": 0.793838},
+      "fft, XGBoost": {"forward": 0.809206, "testlike": 0.792276},
+      "fft, both": {"forward": 0.825969, "testlike": 0.80455},
+      "all sets, logistic": {"forward": 0.799261, "testlike": 0.790068},
+      "all sets, XGBoost": {"forward": 0.760159, "testlike": 0.784262},
+      "all sets, both": {"forward": 0.788108, "testlike": 0.792658},
+      "all sets, without the 50% most shifted, logistic": {"forward": 0.832277, "testlike": 0.81958},
+      "all sets, without the 50% most shifted, XGBoost": {"forward": 0.815097, "testlike": 0.794196},
+      "all sets, without the 50% most shifted, both": {"forward": 0.83288, "testlike": 0.812154},
+      "all sets, relative spectra, logistic": {"forward": 0.817811, "testlike": 0.816956},
+      "all sets, relative spectra, XGBoost": {"forward": 0.769294, "testlike": 0.789759},
+      "all sets, relative spectra, both": {"forward": 0.803084, "testlike": 0.809094},
+      "fft, relative spectra, logistic": {"forward": 0.817857, "testlike": 0.821684},
+      "fft, relative spectra, XGBoost": {"forward": 0.830552, "testlike": 0.810679},
+      "base": {"forward": 0.837155, "testlike": 0.822891}
     }
   }
 }

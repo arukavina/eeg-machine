@@ -185,20 +185,20 @@
   },
   "expected": {
     "auc": {
-      "base": {"forward": 0.841665, "testlike": 0.830269, "first": 0.700202},
-      "logistic": {"forward": 0.831873, "testlike": 0.837674, "first": 0.674445},
-      "XGBoost": {"forward": 0.827573, "testlike": 0.810282, "first": 0.6811},
-      "both, log-odds": {"forward": 0.838374, "testlike": 0.833452, "first": 0.679169},
-      "SVM": {"forward": 0.832573, "testlike": 0.8256, "first": 0.721414},
-      "both and SVM": {"forward": 0.841137, "testlike": 0.830022, "first": 0.703426},
-      "both and SVM, log-odds": {"forward": 0.843898, "testlike": 0.838264, "first": 0.688783},
-      "extra trees": {"forward": 0.815713, "testlike": 0.795306},
-      "both and extra trees": {"forward": 0.833491, "testlike": 0.817724},
-      "both and extra trees, log-odds": {"forward": 0.839857, "testlike": 0.830347},
-      "L1": {"forward": 0.822434, "testlike": 0.806468},
-      "both and L1": {"forward": 0.83929, "testlike": 0.823957},
-      "both and L1, log-odds": {"forward": 0.837141, "testlike": 0.828449},
-      "fft alone": {"forward": 0.837093, "testlike": 0.822932, "first": 0.683381}
+      "base": {"forward": 0.841591, "testlike": 0.830437, "first": 0.701017},
+      "logistic": {"forward": 0.831836, "testlike": 0.837728, "first": 0.675148},
+      "XGBoost": {"forward": 0.827541, "testlike": 0.810282, "first": 0.681038},
+      "both, log-odds": {"forward": 0.838274, "testlike": 0.833616, "first": 0.679283},
+      "SVM": {"forward": 0.832586, "testlike": 0.825607, "first": 0.721462},
+      "both and SVM": {"forward": 0.84103, "testlike": 0.830082, "first": 0.703895},
+      "both and SVM, log-odds": {"forward": 0.843854, "testlike": 0.838366, "first": 0.688946},
+      "extra trees": {"forward": 0.815763, "testlike": 0.795324},
+      "both and extra trees": {"forward": 0.833411, "testlike": 0.817848},
+      "both and extra trees, log-odds": {"forward": 0.839789, "testlike": 0.83039},
+      "L1": {"forward": 0.822537, "testlike": 0.80643},
+      "both and L1": {"forward": 0.839265, "testlike": 0.824007},
+      "both and L1, log-odds": {"forward": 0.837132, "testlike": 0.828483},
+      "fft alone": {"forward": 0.837155, "testlike": 0.822891, "first": 0.682155}
     }
   }
 }

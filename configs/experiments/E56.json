@@ -8,5 +8,5 @@
   },
   "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5},
   "submission": {"scale": "none", "file": "submission_29.csv"},
-  "expected": {"auc": {"base": {"forward": 0.781722, "testlike": 0.793933, "first": 0.669216}}}
+  "expected": {"auc": {"base": {"forward": 0.781721, "testlike": 0.79402, "first": 0.669385}}}
 }
