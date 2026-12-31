@@ -8,7 +8,7 @@ uv run eeg-model configs/experiments/E47.json --check
 ```
 
 This trains the models, writes the results to `output/replication/E47/` and compares them with the recorded ones. It needs
-the features of all seven subjects, see [pipeline.md](pipeline.md).
+the features of all seven subjects. [pipeline.md](pipeline.md#settings-of-the-experiments) lists the settings to extract them.
 
 | File | Content |
 | --- | --- |
@@ -17,12 +17,17 @@ the features of all seven subjects, see [pipeline.md](pipeline.md).
 | `scores.csv` | The score of each held-out clip |
 | `submission.csv` | The scores of the test clips, if the experiment made a submission |
 
+The first three are only written if the config has a validation.
+
 ## What the check means
 
 - An **AUC** passes if it's within .001 of the recorded one.
-- A **submission** passes if, for each subject, the Spearman correlation with the uploaded file is at least .999. The
-  uploaded files aren't in the repository, they have to be in `output/submissions/`.
+- A **submission** passes if, for each subject, the Spearman correlation with the uploaded file is at least .999.
 - The exit code is 1 if anything misses.
+
+The uploaded files aren't in the repository, they have to be in `output/submissions/`. Without its file, a config with a
+submission prints the comparison of the AUCs and then stops with a `FileNotFoundError`. 49 of the 81 configs have no submission
+and can be checked completely without these files. `E44` is a good first one, because it needs the same features as `E47`.
 
 ## Runs can be stopped
 
@@ -35,7 +40,11 @@ minutes each. If the memory runs out, use a smaller number for `--processes`.
 
 ## Result of the replication
 
-All configs were run in December 2026: **50 of 79 pass every check, 29 miss at least one.** Of 2,096 checks, 1,888 pass.
+The original experiments were done with separate scripts. In December 2026, all of them were run again from their configs:
+**50 of 79 pass every check, 29 miss at least one.** Of 2,096 checks, 1,888 pass.
+
+Two more configs aren't part of this count, because they were added during the replication: `E5_xgboost_all_windows` and
+`E40_logistic_converged`. The recorded values of the second one are from its own first run.
 
 For 203 of the 208 misses the reason was confirmed: with the calculation of the original script, the recorded value comes back.
 The most common reasons are:
@@ -49,3 +58,5 @@ The most common reasons are:
 The original scripts didn't all calculate in the same way, so no single version of the engine can match all of them. The
 differences are small. The best variant is the same in 184 of 190 comparisons. The only conclusion that changes is the
 strength of the regularization of the logistic regression in E40, which was nearly a tie.
+
+After the replication the code was simplified, and all 81 configs were run once more. Every check gave the same value as before.

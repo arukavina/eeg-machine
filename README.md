@@ -27,7 +27,7 @@ The code builds on:
 
 ## Status
 
-- The dependencies were updated to current releases on **Python 3.14**, which resolves the open security alerts.
+- The project runs on **Python 3.14** with current releases of its dependencies. Dependabot watches them for security alerts.
 - Every step from the recordings to a submission is covered by the test suite, which runs on synthetic data.
 - Every experiment that trains models can be run from a config file, and compared with the results recorded at the time. See
   [docs/replication.md](docs/replication.md).
@@ -47,12 +47,15 @@ with `uv run <command>`.
 ## Project layout
 
 ```
-configs/                  example settings, and a config file for each experiment
+configs/
+  feature_settings.example.json   settings to copy for your own feature extraction
+  features/               settings for the features of the experiments
+  experiments/            a config file for each experiment that trains models
 docs/                     how the pipeline works, and how to check the experiments
 src/eeg_machine/
   cli/                    command-line entry points
   datasets/               loads the .mat segments and the feature files
-  features/               one module per kind of feature, and the channel statistics
+  features/               the feature types, and the channel statistics
   classification/         models, validation, scoring, experiments, submissions
   util/                   file and settings helpers
 tests/                    pytest suite (runs on synthetic segments)
@@ -86,16 +89,21 @@ Feature extraction is controlled by a JSON settings file. Copy the example and e
 cp configs/feature_settings.example.json configs/feature_settings.json
 ```
 
+The files in `configs/features/` have the settings that the experiments need. [docs/pipeline.md](docs/pipeline.md) lists what
+each one extracts.
 
 | Key | Meaning |
 | --- | --- |
-| `TRAIN_DATA_PATH`, `TEST_DATA_PATH` | Subject folders holding the `.mat` segments |
+| `TRAIN_DATA_PATH` | Subject folders holding the `.mat` segments, the training and the test ones |
 | `FEATURE_PATH` | Where the feature CSV files are written, in one folder per feature type |
 | `FEATURE_TYPE` | One of the feature types below, a list of them, or `combined` for `fft`, `xcorr` and `wavelets` |
 | `FEATURE_SETTINGS.WINDOW_SIZE` | Window length in seconds |
 | `FEATURE_SETTINGS.FRAME_LENGTH` | Windows per row of the feature files. `eeg-model` expects 12 windows of 5 s, 3 of 20 s or 1 of 60 s |
 | `FEATURE_SETTINGS.NORMALIZE_SIGNAL` | `true` standardizes each segment with the subject statistics from `eeg-stats`. `"segment"` uses the segment's own median and deviation, which suits subjects with some very loud recordings (`Patient_1` and `Patient_2`). `false` leaves the signal as it is |
 | `FEATURE_SETTINGS.SUBTRACT_CHANNEL_AVERAGE` | `true` subtracts the average of all channels from each channel. In the Kaggle data the dogs' recordings already have it, the patients' don't. Default `false`. When normalizing, `STATS_FILES` must come from `eeg-stats --subtract-channel-average` |
+| `FEATURE_SETTINGS.RESAMPLE_FREQUENCY` | A new sampling frequency in Hz, or `null` to keep the original. The experiments use 400 for the `wavelets` of the patients, who were recorded at 5000 Hz |
+| `FEATURE_SETTINGS.SINGLE_PRECISION` | `true` rounds the features to 32 bits, which halves the size of the files. Doesn't apply to `xcorr` and `wavelets`. Default `false` |
+| `MATLAB_SEGMENT_FORMAT` | Leave it at `true`. `false` loads the segments into a pandas DataFrame, which can't be normalized |
 | `STATS_FILES` | Glob for the statistics CSVs produced by `eeg-stats` (needed when normalizing) |
 | `SAMPLE_SIZE` | Use only this many segments, or `null` for all. Every feature type gets the same ones |
 | `WORKERS` | Number of parallel extraction processes |
@@ -110,10 +118,12 @@ The feature types:
 | `bands` | The relative power of the EEG bands up to 180 Hz, and the shape of the spectrum and the signal. Never normalized |
 | `xcorr` | The largest correlation of each pair of channels, when one is shifted in time |
 | `wavelets` | How steady the phase difference between two channels is, in each EEG band |
-| `minute`, `whole_clip`, `signal_descriptors`, `slow_loud_fast`, `log_power`, `memory`, `spikes`, `lags`, `coupling` | Features of whole minutes or clips that some experiments use. The modules in `features/` describe them |
+| `minute`, `whole_clip`, `signal_descriptors`, `slow_loud_fast`, `log_power`, `memory`, `spikes`, `lags`, `coupling` | Features of whole minutes or clips that some experiments use. They are never normalized. The modules in `features/` describe them |
 
 Keys whose name contains `PATH` are resolved relative to the settings file's own directory. In the example the data
 is expected in `data/` at the repository root. `STATS_FILES` is resolved from the current directory.
+
+If the windows of `fft` or `bands` aren't 5 seconds long, their length is part of the folder name, as in `fft_20s`.
 
 ## Output
 
@@ -122,10 +132,11 @@ is expected in `data/` at the repository root. `STATS_FILES` is resolved from th
 ```
 output/
   statistics/                     channel statistics from eeg-stats
-  features/fft/Dog_1/ ...         feature CSVs, one per segment
+  features/fft/Dog_1/ ...         feature CSVs, one per segment, and recordings.csv
   replication/E47/ ...            results of each experiment
-  replication/parts/, cache/      trained parts and loaded features, to continue or repeat a run faster
-  submissions/                    submissions that were uploaded to Kaggle
+  replication/features/           features that only some experiments use
+  replication/parts/, cache/      scores of trained parts and loaded features, to continue or repeat a run faster
+  submissions/                    submissions that were uploaded to Kaggle, for --check
   logs/
 ```
 
@@ -139,6 +150,9 @@ full run from the Kaggle data to a submission. The sections below describe each 
 ```bash
 uv run eeg-stats data/Dog_1
 ```
+
+This writes `output/statistics/Dog_1_segments_statistics.csv`. With `--subtract-channel-average`, write to another folder with
+`--csv-directory`.
 
 ### 2. Feature extraction
 
@@ -169,7 +183,7 @@ The config file says which features and models to use, how to validate them, and
 
 | Key | Meaning |
 | --- | --- |
-| `features` | The folders below `output/features`, in the order the columns should have |
+| `features` | The folders below `output/features` or `output/replication/features`, in the order the columns should have |
 | `model` | The `type` of the model and its settings. `classification/models.py` has all types |
 | `relative_spectrum`, `fill_missing`, `standardize_by`, ... | How the data is prepared. `classification/scoring.py` lists all of these settings and their defaults |
 | `validation` | The kinds of splits, the share of the preictal recordings used for training, and the number of seeds. `classification/validation.py` describes the splits |
@@ -186,7 +200,7 @@ The config file says which features and models to use, how to validate them, and
 | --- | --- |
 | `--check` | Compares the results with the recorded ones |
 | `--processes` | The number of worker processes, 4 by default |
-| `--subjects` | Only uses these subjects, for example `Dog_1,Dog_2` |
+| `--subjects` | Only uses these subjects, for example `Dog_1,Dog_2`. Can't be combined with `--check` |
 | `--fresh` | Reads all features and trains everything again |
 
 Segments cut from the same recording are much alike, so validation keeps them on the same side of every split. `eeg-features`
@@ -196,10 +210,12 @@ ignores this, to show how much too good the results look then.
 ### 4. Merging score files
 
 ```bash
-uv run eeg-submissions output/submissions/*.csv -o output/submissions/merged.csv
+uv run eeg-submissions dogs.csv patients.csv -o merged.csv
 ```
 
-With `--average`, segments which are in several files get the average of their scores.
+If a segment is in several files, the last one in alphabetical order counts. With `--average`, it gets the average of the
+log-odds, and the mean score of each subject stays the same. `--normalize` puts the scores of all subjects on one scale, by
+their mean and SD.
 
 ## Development
 
@@ -207,6 +223,8 @@ With `--average`, segments which are in several files get the average of their s
 uv run ruff check      # lint
 uv run pytest          # tests; they build synthetic .mat segments, so no Kaggle data is needed
 ```
+
+The engine makes no plots. If you write scripts that do, `uv sync --group figures` adds matplotlib.
 
 GitHub Actions runs both on every push to `master` and on pull requests.
 

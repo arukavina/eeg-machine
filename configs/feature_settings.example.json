@@ -8,15 +8,6 @@
     "../data/Patient_1",
     "../data/Patient_2"
   ],
-  "TEST_DATA_PATH": [
-    "../data/Dog_1",
-    "../data/Dog_2",
-    "../data/Dog_3",
-    "../data/Dog_4",
-    "../data/Dog_5",
-    "../data/Patient_1",
-    "../data/Patient_2"
-  ],
   "STATS_FILES": "output/statistics/*.csv",
   "MATLAB_SEGMENT_FORMAT": true,
   "LOG_PATH": "../output/logs",

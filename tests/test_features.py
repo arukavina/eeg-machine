@@ -94,7 +94,7 @@ def test_cross_correlations(segment_paths):
 def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_type, workers):
     basic_segment_statistics.calculate_statistics(str(subject_dir), "stats")
     settings = {
-        "TRAIN_DATA_PATH": [str(subject_dir)], "TEST_DATA_PATH": [str(subject_dir)], "STATS_FILES": "stats/*.csv",
+        "TRAIN_DATA_PATH": [str(subject_dir)], "STATS_FILES": "stats/*.csv",
         "MATLAB_SEGMENT_FORMAT": True, "LOG_PATH": "logs",
         "LOG_LEVEL": 30, "SAMPLE_SIZE": 5,
         "FEATURE_PATH": "features", "FEATURE_TYPE": feature_type, "WORKERS": workers, "ONLY_MISSING_FILES": False,
