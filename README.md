@@ -186,11 +186,11 @@ The config file says which features and models to use, how to validate them, and
 | `features` | The folders below `output/features` or `output/replication/features`, in the order the columns should have |
 | `model` | The `type` of the model and its settings. `classification/models.py` has all types |
 | `relative_spectrum`, `fill_missing`, `standardize_by`, ... | How the data is prepared. `classification/scoring.py` lists all of these settings and their defaults |
-| `validation` | The kinds of splits, the share of the preictal recordings used for training, and the number of seeds. `classification/validation.py` describes the splits |
+| `validation` | The kinds of splits, the share of the preictal recordings used for training, and the number of seeds. `classification/validation.py` describes the splits. With `"class_shares": "unknown"` the variants are also compared on test sets with random class shares, which is needed to compare scales |
 | `variants` | Changes of the settings to compare with the base, by name |
 | `grid` | Lists of values for the settings of the model. Each combination becomes a variant |
 | `members` | Other configs whose scores are averaged, instead of a model |
-| `submission` | How the scores of the test clips are put on one scale, and the name of the file that `--record` saves in `output/submissions/` |
+| `submission` | How the scores of the test clips are put on one scale, and the name of the file that `--record` saves in `output/submissions/`. `classification/submissions.py` has the scales, and `classification/spread.py` describes `slope` and `offset`. `rank_with` orders the clips of a subject also by the scores of another config |
 | `expected` | The AUCs of an earlier run, written by `--record`. The reference for `--check` |
 
 `features`, `model` and the settings of the data can be different for each subject, or for the dogs and the patients:

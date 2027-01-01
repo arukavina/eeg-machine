@@ -39,7 +39,7 @@ DATA_SETTINGS = {'features': None,
                  'drop_most_shifted': 0,  # A share of the columns
                  'frames': {},  # 'training' and 'scoring': 'all' or 'every second'
                  'interictal_per_preictal': None,
-                 'standardize_by': 'training',  # Or 'own', 'joint'
+                 'standardize_by': 'training',  # Or 'own', 'joint', or 'interictal' as in combine_subjects
                  'train_on': None}  # A list of pairs (subject, its features). By default only the subject itself
 MODEL_SETTINGS = {'model': None, 'clip_score': 'mean'}
 

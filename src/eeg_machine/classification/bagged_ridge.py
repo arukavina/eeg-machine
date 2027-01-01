@@ -18,7 +18,7 @@ class BaggedRidge(ClassifierMixin, BaseEstimator):
         :param n_models: The number of models to average.
         :param feature_share: The share of the features that each model uses.
         :param penalty: The ridge penalty per feature used, for the mean squared error of standardized features.
-        :param random_state: Seed
+        :param random_state: The seed of the random draws.
         :param limit: The standardized features are cut at +- this value.
         """
         self.n_models = n_models

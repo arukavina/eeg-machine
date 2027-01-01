@@ -1,0 +1,19 @@
+{
+  "description": "E65: does the XGBoost of E51 get better if the last preictal recording counts 4 times as much as the first?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "xgboost", "n_estimators": 600, "max_depth": 3, "learning_rate": 0.03, "colsample_bytree": 0.1, "max_bin": 32},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "last counts 4 times": {"model": {"time_ratio": 4}},
+    "first counts 4 times": {"model": {"time_ratio": 0.25}}
+  },
+  "submission": {"scale": "median_log_odds"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.784355, "testlike": 0.801923, "first": 0.63489},
+      "last counts 4 times": {"forward": 0.788752, "testlike": 0.807073, "first": 0.632117},
+      "first counts 4 times": {"forward": 0.780237, "testlike": 0.797732, "first": 0.641844}
+    }
+  }
+}

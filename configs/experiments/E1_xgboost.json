@@ -13,5 +13,5 @@
     "Patient_1": {"type": "xgboost", "n_estimators": 100, "max_depth": 2, "learning_rate": 0.1, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806},
     "Patient_2": {"type": "xgboost", "n_estimators": 100, "max_depth": 2, "learning_rate": 0.03, "colsample_bytree": 1, "max_bin": 256, "random_state": 2806}
   },
-  "submission": {"scale": "mean_sd_pipeline", "file": "hills_xgboost.csv"}
+  "submission": {"scale": "mean_sd_pipeline", "file": "submission_basic_xgboost.csv"}
 }

@@ -1,0 +1,35 @@
+{
+  "description": "E63: does the elastic net of E50 get better with another penalty, a lower limit, or with the dogs standardized apart?",
+  "features": {"Dog": ["signal_descriptors"], "Patient": ["signal_descriptors"]},
+  "model": {"type": "elastic_net", "lam": 0.001, "mix": 0.1, "steps": 500, "limit": 10},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "grid": {"lam": [0.001, 0.003, 0.01, 0.03], "limit": [3, 10]},
+  "variants": {
+    "dogs standardized apart": {"standardize_by": {"Dog": "own", "Patient": "training"}}
+  },
+  "compare": [
+    ["lam 0.001, limit 3", "base"],
+    ["lam 0.003, limit 3", "base"],
+    ["lam 0.003, limit 10", "base"],
+    ["lam 0.01, limit 3", "base"],
+    ["lam 0.01, limit 10", "base"],
+    ["lam 0.03, limit 3", "base"],
+    ["lam 0.03, limit 10", "base"],
+    ["dogs standardized apart", "base"]
+  ],
+  "submission": {"scale": "median_log_odds"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.708673, "testlike": 0.744754, "first": 0.631359},
+      "lam 0.001, limit 3": {"forward": 0.71083, "testlike": 0.750855, "first": 0.63142},
+      "lam 0.001, limit 10": {"forward": 0.708673, "testlike": 0.744754, "first": 0.631359},
+      "lam 0.003, limit 3": {"forward": 0.706999, "testlike": 0.743116, "first": 0.627471},
+      "lam 0.003, limit 10": {"forward": 0.701188, "testlike": 0.739644, "first": 0.633133},
+      "lam 0.01, limit 3": {"forward": 0.710002, "testlike": 0.737934, "first": 0.627128},
+      "lam 0.01, limit 10": {"forward": 0.705323, "testlike": 0.733061, "first": 0.632638},
+      "lam 0.03, limit 3": {"forward": 0.718537, "testlike": 0.731249, "first": 0.634397},
+      "lam 0.03, limit 10": {"forward": 0.716162, "testlike": 0.7275, "first": 0.640133},
+      "dogs standardized apart": {"forward": 0.69018, "testlike": 0.739362, "first": 0.639837}
+    }
+  }
+}

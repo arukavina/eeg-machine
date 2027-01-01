@@ -14,10 +14,11 @@ features of all seven subjects. [pipeline.md](pipeline.md#settings-of-the-experi
 | --- | --- |
 | `report.txt` | The AUC of each variant over all subjects and per subject, and the gains |
 | `gains.csv` | For each comparison: the gain in AUC, the lowest gain without one of the subjects, the share of bootstrap samples with a gain, and the splits won |
+| `gains_unknown_shares.csv` | The same on test sets with random class shares, if the config has `"class_shares": "unknown"` |
 | `scores.csv` | The score of each held-out clip |
 | `submission.csv` | The scores of the test clips, if the experiment made a submission |
 
-The first three are only written if the config has a validation.
+All but `submission.csv` are only written if the config has a validation.
 
 ## Record first, then check
 
@@ -47,13 +48,17 @@ Every trained part (one subject, one split, one set of settings) is saved in `ou
 where the last one stopped, and experiments share the parts they have in common. A part is only used again if the settings,
 the feature files and the code that decides the scores are all the same. `--fresh` trains everything again.
 
-All experiments together take about 8 hours on a laptop with 12 cores and 36 GB of memory, and most of them less than ten
+All experiments together take about 9 hours on a laptop with 12 cores and 36 GB of memory, and most of them less than ten
 minutes each. If the memory runs out, use a smaller number for `--processes`.
 
 ## Do the results repeat?
 
-All 81 configs were trained completely twice in December 2026, before and after the code was simplified. All 2,106 results
-that were compared, AUCs and correlations, were the same to every printed digit.
+There are 90 configs. In December 2026, 81 of them were trained completely twice, before and after the code was simplified.
+All 2,106 results that were compared, AUCs and correlations, were the same to every printed digit.
+
+These 81 and E61 to E64 were trained completely again on 2026-12-31, after the logistic regression, XGBoost and the elastic
+net got `time_ratio`. The 280 files with their results were the same as before, byte for byte. The configs of E65, E67 and
+E71 were made with this version of the code.
 
 The experiments were first done with separate scripts, before the engine existed. Compared with those, 50 of 79 configs passed
 every check, and 1,888 of 2,096 checks. The reasons for the rest were mostly differences in rounding, and in the formulas for

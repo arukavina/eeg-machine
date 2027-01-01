@@ -1,0 +1,23 @@
+{
+  "description": "E67: the average of E51 with weights by time in all four models.",
+  "members": {
+    "svm": "E49",
+    "logistic": {"config": "E65_logistic", "variant": "last counts 4 times", "scale": "median"},
+    "xgboost": {"config": "E65_xgboost", "variant": "last counts 4 times", "scale": "median"},
+    "elastic net": {"config": "E65_elastic_net", "variant": "last counts 4 times", "scale": "median"}
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "as E51": {"members": {"svm": "E49", "logistic": {"config": "E40_logistic", "scale": "median"}, "xgboost": {"config": "E40_xgboost", "scale": "median"}, "elastic net": "E50"}}
+  },
+  "compare": [
+    ["base", "as E51"]
+  ],
+  "submission": {"scale": "none", "file": "submission_33.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.785703, "testlike": 0.801372, "first": 0.677012},
+      "as E51": {"forward": 0.780862, "testlike": 0.79642, "first": 0.679748}
+    }
+  }
+}

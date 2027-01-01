@@ -12,7 +12,7 @@ from eeg_machine.util import file_utils as fu
 
 def main():
     parser = argparse.ArgumentParser(description="Trains and validates the models of an experiment, from the features "
-                                                 "in output/features. The results go to output/replication.")
+                                                 "of eeg-features. The results go to output/replication.")
     parser.add_argument("config", help="Path to the config file, for example configs/experiments/E47.json")
     parser.add_argument("--check",
                         help="Compare the results with the reference, an earlier run that was saved with --record. The "

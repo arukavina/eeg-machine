@@ -1,0 +1,19 @@
+{
+  "description": "E65: does the logistic regression of E51 get better if the last preictal recording counts 4 times as much as the first?",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "logistic", "alpha": 0.01},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "last counts 4 times": {"model": {"time_ratio": 4}},
+    "first counts 4 times": {"model": {"time_ratio": 0.25}}
+  },
+  "submission": {"scale": "median_log_odds"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.799856, "testlike": 0.821874, "first": 0.678578},
+      "last counts 4 times": {"forward": 0.807057, "testlike": 0.825262, "first": 0.67176},
+      "first counts 4 times": {"forward": 0.792723, "testlike": 0.815631, "first": 0.692031}
+    }
+  }
+}

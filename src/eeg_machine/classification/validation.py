@@ -7,7 +7,7 @@ recordings, with the same proportion of both classes:
     forward     the last preictal recordings, and interictal ones at random
     testlike    the last preictal recordings, and the interictal ones that look most like the test clips
     first       the first preictal recordings, and interictal ones at random
-These two make folds, so that every clip is held out once:
+These make folds, so that every clip is held out once:
     recording   folds of whole recordings
     segment     folds of clips, so clips of one recording can be in both the training and the held-out data
     blocks      each fold has the next part of the preictal and of the interictal recordings, by their numbers
@@ -18,6 +18,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 from xgboost import XGBClassifier
@@ -29,6 +30,10 @@ TIME_KINDS = ('random', 'forward', 'testlike', 'first')
 FOLD_KINDS = ('recording', 'segment', 'blocks', 'random_blocks')
 N_FOLDS = 5
 SPLIT = ['kind', 'cut', 'seed']
+
+# For test sets with unknown class shares, see draw_test_set. The numbers of clips are in the names of the files
+TEST_CLIPS = {'Dog_1': 502, 'Dog_2': 1000, 'Dog_3': 907, 'Dog_4': 990, 'Dog_5': 191, 'Patient_1': 195, 'Patient_2': 150}
+PREICTAL_SHARES = .02, .3
 
 # The features that tell how much a recording looks like the test clips. They are the same for every experiment, so that
 # all experiments hold out the same clips
@@ -49,7 +54,7 @@ def list_splits(validation):
 def split_clips(matrix, subject, kind, cut, seed):
     """
     Splits the training clips of a subject.
-    :param matrix: The Matrix of the subject. Only its labels and recordings are used.
+    :param matrix: The Matrix of the subject. Only its labels, clips and recordings are used.
     :param cut: The part of the preictal recordings used for training, 'half' or 'two thirds'.
     :return: A list of pairs (training clips, held-out clips) with the numbers of the clips. Folds give several pairs.
     """
@@ -200,7 +205,8 @@ def compare(scaled, names, pairs, samples=1000):
         values = values[:, [names.index(name) for name in compared]]
         without.append([[roc_auc_score(y[subject != left_out], column[subject != left_out]) for column in values.T]
                         for left_out in (subjects if len(subjects) > 1 else [None])])
-        resampled.append([weighted_aucs(y, column, weights[:, recording[rows]]) for column in values.T])
+        drawn = weights[:, recording[rows]]
+        resampled.append([weighted_aucs(y, column, drawn) for column in values.T])
     kinds, aucs, without, resampled = (np.array(x) for x in (kinds, aucs, without, resampled))
 
     table = pd.DataFrame({kind: aucs[kinds == kind].mean(axis=0) for kind in dict.fromkeys(kinds)}, index=names).T
@@ -222,6 +228,31 @@ def compare(scaled, names, pairs, samples=1000):
     return table, pd.DataFrame(gains)
 
 
+def draw_test_set(tables, sample):
+    """
+    Makes a test set from the held-out clips of a split. It has as many clips of each subject as the real one, but nobody
+    knows how many of them are preictal, so that share is random. The training share would favor the scales that use it.
+    :param tables: A dictionary from subject to a DataFrame with the columns recording and y.
+    :param sample: The number of the sample. The shares are the same for all splits.
+    :return: A dictionary from subject to the numbers of the rows, which can repeat.
+    """
+    rng = np.random.default_rng(sample)
+    shares = np.exp(rng.uniform(*np.log(PREICTAL_SHARES), len(TEST_CLIPS)))
+    chosen = {}
+    for (subject, n_clips), share in zip(TEST_CLIPS.items(), shares):
+        if subject not in tables:
+            continue
+        recordings, y = (tables[subject][column].to_numpy() for column in ('recording', 'y'))
+        n_preictal = max(1, round(share * n_clips))
+        rows = []
+        for label, n in ((1, n_preictal), (0, n_clips - n_preictal)):
+            names = np.unique(recordings[y == label])
+            drawn = np.concatenate([np.flatnonzero(recordings == name) for name in rng.choice(names, len(names))])
+            rows.append(np.resize(rng.permutation(drawn), n))  # Every clip about equally often
+        chosen[subject] = np.concatenate(rows)
+    return chosen
+
+
 def bootstrap_weights(scores, ids, recording, samples):
     """How often each recording is drawn in each sample. They are drawn within each subject and class."""
     rng = np.random.default_rng(1)
@@ -231,6 +262,13 @@ def bootstrap_weights(scores, ids, recording, samples):
         for sample in weights:
             sample += np.bincount(rng.choice(group.index.to_numpy(), len(group)), minlength=len(ids))
     return weights
+
+
+def fast_auc(y, scores):
+    """The same as roc_auc_score, without its checks."""
+    n_preictal = y.sum()
+    ranks = rankdata(scores)[y == 1].sum() - n_preictal * (n_preictal + 1) / 2
+    return ranks / (n_preictal * (len(y) - n_preictal))
 
 
 def weighted_aucs(y, scores, weights):

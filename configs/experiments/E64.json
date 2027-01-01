@@ -1,0 +1,21 @@
+{
+  "description": "E64: should the last preictal recording count 8 or 16 times as much as the first, instead of 4 times? The SVM of E47.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "last counts 8 times": {"model": {"time_ratio": 8}},
+    "last counts 16 times": {"model": {"time_ratio": 16}},
+    "first counts 8 times": {"model": {"time_ratio": 0.125}}
+  },
+  "submission": {"scale": "median_log_odds"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.814642, "testlike": 0.823634, "first": 0.672448},
+      "last counts 8 times": {"forward": 0.817117, "testlike": 0.823567, "first": 0.666372},
+      "last counts 16 times": {"forward": 0.819214, "testlike": 0.82433, "first": 0.657084},
+      "first counts 8 times": {"forward": 0.7955, "testlike": 0.81247, "first": 0.704833}
+    }
+  }
+}

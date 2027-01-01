@@ -43,21 +43,22 @@ def normalize_scores(clip_scores):
     return new_clip_scores
 
 
-def match_share(scores, share):
+def match_share(scores, share, cut=1e-9):
     """
     Shifts the log-odds of a subject's scores by a constant, so that their mean is the expected share of preictal clips.
     The order of the scores stays the same.
-    :param scores: A dictionary from clip to probability.
+    :param scores: An array of probabilities.
     :param share: Between 0 and 1.
+    :param cut: The scores are kept this far away from 0 and 1.
     """
-    log_odds = logit(np.clip(list(scores.values()), 1e-9, 1 - 1e-9))
-    shift = brentq(lambda x: expit(log_odds + x).mean() - share, -60, 60)
-    return dict(zip(scores, expit(log_odds + shift).tolist(), strict=True))
+    shifted = log_odds(scores, cut)
+    shift = brentq(lambda x: expit(shifted + x).mean() - share, -60, 60)
+    return expit(shifted + shift)
 
 
 def match_scale(scores, share):
-    """match_share for an array. The scores are cut at 1e-6 first, like in all recorded validations."""
-    return np.array(list(match_share(dict(enumerate(np.clip(scores, 1e-6, 1 - 1e-6))), share).values()))
+    """match_share with the cut of all recorded validations."""
+    return match_share(scores, share, cut=1e-6)
 
 
 def center(scores):
@@ -88,6 +89,15 @@ SCALES = {'none': lambda scores, share: scores,
           'rank': lambda scores, share: rankdata(scores) / len(scores)}
 
 
+def average_ranks(scores, other):
+    """
+    Orders the clips of a subject by the mean of their ranks in two lists of scores. The values stay those of *scores*, so
+    that the scale of the subject doesn't change.
+    """
+    position = rankdata(rankdata(scores) + rankdata(other)) - 1
+    return np.interp(position, np.arange(len(scores)), np.sort(scores))
+
+
 def average_scores(score_dicts):
     """
     Averages the log-odds of each clip over several score files. The mean score of each subject stays the same.
@@ -104,9 +114,9 @@ def average_scores(score_dicts):
 
     averages = {}
     for segments in subject_segments.values():
-        log_odds = {segment: logit(np.clip(scores, 1e-9, 1 - 1e-9)).mean() for segment, scores in segments.items()}
+        means = expit([log_odds(scores, 1e-9).mean() for scores in segments.values()])
         share = np.mean([np.mean(scores) for scores in segments.values()])
-        averages.update(match_share(dict(zip(segments, expit(list(log_odds.values())), strict=True)), share))
+        averages.update(zip(segments, match_share(means, share).tolist()))
     return averages
 
 

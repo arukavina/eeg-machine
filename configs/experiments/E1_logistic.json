@@ -62,5 +62,5 @@
       "max_iter": 100
     }
   },
-  "submission": {"scale": "mean_sd_pipeline", "file": "hills_logistic.csv"}
+  "submission": {"scale": "mean_sd_pipeline", "file": "submission_basic.csv"}
 }

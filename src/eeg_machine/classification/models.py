@@ -2,7 +2,8 @@
 The models. MODELS has the function for each 'type' of model in a config.
 
 Such a function gets the Training data and the other settings of the model. It returns a function that takes a matrix of
-features and returns the probability that each row is preictal. A model never gets the held-out data while it's trained.
+features and returns the probability that each row is preictal. A model never learns from the held-out clips. But with
+'joint' as standardize_by, their features count for the mean and SD that all features are standardized with.
 """
 
 import functools
@@ -124,6 +125,14 @@ def time_weights(recordings, y, time_ratio):
     return weights
 
 
+def row_weights(training, time_ratio):
+    """The weights of the training data, multiplied by those of time_weights. None if all rows count the same."""
+    if time_ratio == 1:
+        return training.weights
+    weights = time_weights(training.recordings, training.y, time_ratio)
+    return weights if training.weights is None else weights * training.weights
+
+
 def fit_svm(training, distances, C, gamma, time_ratio):
     """
     Trains an SVM with an RBF kernel. The kernel is calculated here, which is much faster than in scikit-learn.
@@ -183,7 +192,7 @@ def scale_groups(training, X, group_weights):
 
 
 def logistic(training, alpha, l1_ratio=0, class_weight=None, divide=True, standardize=True, max_iter=500, tol=1e-4,
-             solver='auto', decision=False):
+             solver='auto', decision=False, time_ratio=1):
     """
     Logistic regression on standardized features.
 
@@ -195,6 +204,7 @@ def logistic(training, alpha, l1_ratio=0, class_weight=None, divide=True, standa
     :param divide: Divide the features by the square root of their number, so that the same alpha suits any number.
     :param standardize: If False, the features are used as they are.
     :param decision: Return the log-odds instead of the probabilities.
+    :param time_ratio: How much more the last preictal recording counts than the first, see time_weights.
     """
     if not standardize:
         P, convert = training.X.astype(float), lambda X: X.astype(float)
@@ -207,20 +217,20 @@ def logistic(training, alpha, l1_ratio=0, class_weight=None, divide=True, standa
         P, convert = training.basis
     model = LogisticRegression(alpha=alpha, l1_ratio=l1_ratio, class_weight=class_weight, max_iter=max_iter, tol=tol,
                                solver=solver, random_state=0)
-    model.fit(P, training.y, sample_weight=training.weights)
+    model.fit(P, training.y, sample_weight=row_weights(training, time_ratio))
     if decision:
         return lambda X: model.decision_function(convert(X))
     return lambda X: model.predict_proba(convert(X))[:, 1]
 
 
 def xgboost(training, n_estimators=100, max_depth=3, learning_rate=0.1, colsample_bytree=0.1, max_bin=32,
-            class_weight=None, random_state=0):
-    """Boosted trees. The columns that a tree gets depend on their order."""
+            class_weight=None, random_state=0, time_ratio=1):
+    """Boosted trees. The columns that a tree gets depend on their order. For *time_ratio* see time_weights."""
     balance = (training.y == 0).sum() / training.y.sum() if class_weight == 'balanced' else 1
     model = XGBClassifier(n_estimators=n_estimators, max_depth=max_depth, learning_rate=learning_rate,
                           colsample_bytree=colsample_bytree, max_bin=max_bin, scale_pos_weight=balance, n_jobs=1,
                           random_state=random_state)
-    model.fit(training.X, training.y, sample_weight=training.weights)
+    model.fit(training.X, training.y, sample_weight=row_weights(training, time_ratio))
     return lambda X: model.predict_proba(X)[:, 1]
 
 
@@ -246,7 +256,7 @@ def add_roots_and_squares(training, limit=10):
     return scaled, lambda X: expanded.standardize(expand(X), limit)
 
 
-def elastic_net(training, lam=1e-3, mix=0.1, steps=500, limit=10, roots_and_squares=False):
+def elastic_net(training, lam=1e-3, mix=0.1, steps=500, limit=10, roots_and_squares=False, time_ratio=1):
     """
     Logistic regression with a mixed L1 and L2 penalty, solved with FISTA. It doesn't run until convergence,
     so the number of steps is part of the model.
@@ -254,25 +264,27 @@ def elastic_net(training, lam=1e-3, mix=0.1, steps=500, limit=10, roots_and_squa
     :param mix: The share of the L1 penalty.
     :param limit: The standardized features are cut at +- this value.
     :param roots_and_squares: See add_roots_and_squares.
+    :param time_ratio: How much more the last preictal recording counts than the first, see time_weights.
     """
     if roots_and_squares:
         training, convert = add_roots_and_squares(training)
-        predict = elastic_net(training, lam, mix, steps, np.inf)
+        predict = elastic_net(training, lam, mix, steps, np.inf, time_ratio=time_ratio)
         return lambda X: predict(convert(X))
 
     A, y = training.standardize(training.X, limit), training.y
     n, p = A.shape
+    weights = time_weights(training.recordings, y, time_ratio).astype('float32')
     direction = np.random.default_rng(0).normal(size=p).astype('float32')
     for _ in range(20):
-        direction = A.T @ (A @ direction)
+        direction = A.T @ (weights * (A @ direction))
         direction /= np.linalg.norm(direction)
-    curvature = float(direction @ (A.T @ (A @ direction))) / n / 4 * 1.05 + .25 + lam
+    curvature = float(direction @ (A.T @ (weights * (A @ direction)))) / n / 4 * 1.05 + .25 + lam
 
     coef = ahead = np.zeros(p, 'float32')
     intercept = intercept_ahead = float(np.log(y.mean() / (1 - y.mean())))
     momentum = 1
     for _ in range(steps):
-        error = (expit(A @ ahead + intercept_ahead) - y).astype('float32')
+        error = (expit(A @ ahead + intercept_ahead) - y).astype('float32') * weights
         step = ahead - (A.T @ error / n + lam * (1 - mix) * ahead) / curvature
         new = np.sign(step) * np.maximum(np.abs(step) - lam * mix / curvature, 0)
         new_intercept = intercept_ahead - error.mean() / curvature

@@ -1,0 +1,26 @@
+{
+  "description": "E61: can validation judge the scales between subjects if the class shares of the test set are unknown? The SVM of E47.",
+  "features": {"Dog": ["fft", "bands"], "Patient": ["channel_average/fft", "channel_average/bands"]},
+  "relative_spectrum": true,
+  "model": {"type": "svm", "C": 10, "gamma": 0.3, "group_weights": {"spectra": 0.5}, "time_ratio": 4},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "median": {"submission": {"scale": "median"}},
+    "median of the log-odds": {"submission": {"scale": "median_log_odds"}},
+    "median of the log-odds, offset": {"submission": {"scale": "median_log_odds", "offset": "E45"}}
+  },
+  "compare": [
+    ["median", "base"],
+    ["median of the log-odds", "median"],
+    ["median of the log-odds, offset", "median"]
+  ],
+  "submission": {"scale": "match"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.859687, "testlike": 0.854281, "first": 0.710934},
+      "median": {"forward": 0.81147, "testlike": 0.813208, "first": 0.679147},
+      "median of the log-odds": {"forward": 0.814642, "testlike": 0.823634, "first": 0.672448},
+      "median of the log-odds, offset": {"forward": 0.828078, "testlike": 0.837009, "first": 0.677623}
+    }
+  }
+}

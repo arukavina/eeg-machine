@@ -1,0 +1,26 @@
+{
+  "description": "E71: the average of E67, with the clips of Dog_3 ordered by the mean of its ranks and those of the model of Dog_5.",
+  "members": {
+    "svm": "E49",
+    "logistic": {"config": "E65_logistic", "variant": "last counts 4 times", "scale": "median"},
+    "xgboost": {"config": "E65_xgboost", "variant": "last counts 4 times", "scale": "median"},
+    "elastic net": {"config": "E65_elastic_net", "variant": "last counts 4 times", "scale": "median"}
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "as E67": {"submission": {"rank_with": null}},
+    "control, the model of Dog_2": {"submission": {"rank_with": {"Dog_3": {"config": "E23_pairs", "variant": "trained on Dog_2"}}}}
+  },
+  "compare": [
+    ["base", "as E67"],
+    ["control, the model of Dog_2", "as E67"]
+  ],
+  "submission": {"scale": "none", "rank_with": {"Dog_3": {"config": "E23_pairs", "variant": "trained on Dog_5"}}, "file": "submission_34.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.791237, "testlike": 0.819402, "first": 0.707244},
+      "as E67": {"forward": 0.785703, "testlike": 0.801372, "first": 0.677012},
+      "control, the model of Dog_2": {"forward": 0.772267, "testlike": 0.777685, "first": 0.664066}
+    }
+  }
+}

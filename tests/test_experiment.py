@@ -80,15 +80,19 @@ def test_experiment_from_config(tmp_path, monkeypatch):
     assert experiment.check(config, *again)
     assert set(Path("output/replication/parts").rglob("*.csv")) == parts
 
-    # The average of a config with itself, with a learned slope, keeps the order of the scores
+    # The average of a config with itself, with a learned slope and offset and its own ranks, keeps the order of the scores
     Path("average.json").write_text(json.dumps({
-        "members": {"one": "test", "two": {"config": "test", "scale": "median"}}, "validation": config["validation"],
-        "submission": {"scale": "none", "file": "test_submission.csv"},
-        "expected": {"auc": {"base": {"forward": 1, "recording": 1}}}}))
+        "members": {"one": "test", "two": {"config": "test", "scale": "median"}},
+        "validation": {"splits": ["forward"], "cuts": ["half"], "seeds": 1, "class_shares": "unknown"},
+        "variants": {"without the offset": {"submission": {"offset": None}}},
+        "submission": {"scale": "none", "offset": "test", "rank_with": {"Dog_1": "test"}, "file": "test_submission.csv"},
+        "expected": {"auc": {"base": {"forward": 1}, "without the offset": {"forward": 1}}}}))
     config["submission"]["slope"] = "between"
     Path("test.json").write_text(json.dumps(config))
     average = experiment.load_config("average.json")
     assert experiment.check(average, *experiment.run(average, "average", ["Dog_1", "Dog_2"]))
+    [gain] = pd.read_csv("output/replication/average/gains_unknown_shares.csv").to_dict("records")
+    assert gain["auc"] == 1 and gain["gain"] == gain["within"] == 0
 
     config["model"]["group_weights"] = {"signal": 0, "spectracorr": 0}
     assert not experiment.check(config, *experiment.run(config, "changed", ["Dog_1", "Dog_2"]))
@@ -111,7 +115,8 @@ def test_variants():
 
 
 @pytest.mark.parametrize("model", [
-    {"type": "logistic", "alpha": 0.01}, {"type": "knn", "neighbors": 5}, {"type": "elastic_net"},
+    {"type": "logistic", "alpha": 0.01, "time_ratio": 4}, {"type": "knn", "neighbors": 5},
+    {"type": "elastic_net", "time_ratio": 4},
     {"type": "kmeans_svm", "clusters": 4, "C": 10, "gamma": 0.3},
     {"type": "network", "layers": [16, 16], "epochs": 30, "starts": 2, "whiten": ["a"], "neighbors": True},
     {"type": "best_features", "n": 3, "model": {

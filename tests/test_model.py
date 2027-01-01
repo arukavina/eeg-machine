@@ -44,9 +44,15 @@ def test_relative_spectrum_ignores_amplitude():
 
 
 def test_match_share_keeps_the_order():
-    scores = submissions.match_share({"a": 0.9, "b": 0.5, "c": 0.7}, 0.1)
-    assert np.mean(list(scores.values())) == pytest.approx(0.1)
-    assert scores["b"] < scores["c"] < scores["a"]
+    first, second, third = scores = submissions.match_share([0.9, 0.5, 0.7], 0.1)
+    assert np.mean(scores) == pytest.approx(0.1)
+    assert second < third < first
+
+
+def test_average_ranks_keeps_the_values():
+    scores = [0.1, 0.2, 0.3, 0.8]
+    assert submissions.average_ranks(scores, [2, 4, 1, 3]).tolist() == pytest.approx([0.1, 0.3, 0.2, 0.8])
+    assert submissions.average_ranks(scores, [4, 3, 2, 1]).tolist() == pytest.approx([0.25] * 4)  # All ranks are tied
 
 
 def test_average_scores_keeps_the_mean_of_each_subject():

@@ -1,6 +1,6 @@
 """
-Runs an experiment described by a config file, see configs/experiments/. It trains the models on the features in
-output/features and writes the scores of the held-out clips, a report and a submission to output/replication/<name>.
+Runs an experiment described by a config file, see configs/experiments/. It trains the models on the features of
+eeg-features and writes the scores of the held-out clips, a report and a submission to output/replication/<name>.
 
 Every trained part (one subject, one split, one set of settings) is kept, see scoring.py. So a run can be stopped and
 started again, and experiments share the parts they have in common.
@@ -17,9 +17,10 @@ from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 
 from eeg_machine.classification import scoring, spread, validation
-from eeg_machine.classification.submissions import SCALES
+from eeg_machine.classification.submissions import SCALES, average_ranks
 from eeg_machine.datasets import matrix as mx
 from eeg_machine.util import file_utils as fu
 from eeg_machine.util import settings_util
@@ -34,11 +35,13 @@ BASE = 'base'  # The name of the settings of the config without changes, next to
 VARIANT_KEYS = {*scoring.DATA_SETTINGS, *scoring.MODEL_SETTINGS, 'members', 'of', 'grid', 'submission', 'validation'}
 KEYS = VARIANT_KEYS | {'description', 'subjects', 'variants', 'compare', 'expected'}
 # The rest of 'submission' are changes of the settings that only count for the test clips
-SUBMISSION_KEYS = {'scale', 'file', 'slope'}
+SUBMISSION_KEYS = {'scale', 'file', 'slope', 'offset', 'rank_with'}
 LEARNED_SLOPES = ('own', 'common', 'between')
 
 # The most jobs of a subject that run at the same time. These have the most clips and need up to 6 GB each
 MAX_PROCESSES = {'Dog_3': 3, 'Dog_4': 5}
+
+N_TEST_SETS = 500  # For validation with unknown class shares
 
 # Another run of an experiment may differ this much from its reference
 AUC_TOLERANCE = .001
@@ -58,6 +61,13 @@ def load_config(path):
         if isinstance(members, dict):
             names = {**config['members'], **members}
             settings['members'] = {name: load_member(names, name, os.path.dirname(path)) for name in members}
+        offset = settings.get('submission', {}).get('offset')
+        if offset:  # The config of the model that tells how well each subject can be predicted
+            settings['submission']['offset'] = load_member({}, offset, os.path.dirname(path))
+        others = settings.get('submission', {}).get('rank_with')
+        if others:  # For some subjects, the config of another model
+            settings['submission']['rank_with'] = {subject: load_member(others, subject, os.path.dirname(path))
+                                                   for subject in others}
     return config
 
 
@@ -207,6 +217,13 @@ def list_parts(settings, subjects, splits):
     parts = []
     for other in [*settings.get('members', {}).values(), *([settings['spread_like']] if 'spread_like' in settings else [])]:
         parts += list_parts(other, subjects, splits)
+    offset = settings.get('submission', {}).get('offset')
+    if offset:
+        parts += [(subject, *subject_settings(offset, subject, inner), inner)
+                  for split in splits for inner in inner_splits(split) for subject in subjects]
+    for subject, other in (settings.get('submission', {}).get('rank_with') or {}).items():
+        if subject in subjects:
+            parts += list_parts(other, [subject], splits)
     if 'members' in settings:
         return parts
     if get_slope(settings) in LEARNED_SLOPES:
@@ -224,29 +241,45 @@ def read_scores(file):
     return pd.read_csv(file)
 
 
-def score_split(settings, subjects, split):
+@functools.lru_cache(maxsize=None)
+def get_offsets(settings, subjects, split):
+    """See spread.learn_offsets. The settings are json, because the cache needs a text."""
+    settings = json.loads(settings)
+    return spread.learn_offsets([{subject: read_part(settings, subject, inner) for subject in subjects}
+                                 for inner in inner_splits(split)])
+
+
+def score_split(settings, subjects, split, chosen=None):
     """
     The scores of a variant for the held-out clips of a split, or for the test clips if *split* is None.
+    :param chosen: Use only these rows of each subject, see validation.draw_test_set. Everything that is calculated from the
+                   scores of several clips, like the scale, then depends on them.
     :return: A dictionary from subject to a DataFrame with a row per clip. 'score' is the one of the model or the average of
              the members, and 'scaled' is on the common scale.
     """
     if 'members' in settings:
-        members = [score_split(member, subjects, split) for member in settings['members'].values()]
+        members = [score_split(member, subjects, split, chosen) for member in settings['members'].values()]
         average = scoring.AVERAGES[settings.get('of', 'scores')]
         tables = {}
         for subject in subjects:
-            same_clips([member[subject] for member in members])
+            if not chosen:
+                same_clips([member[subject] for member in members])
             tables[subject] = members[0][subject].assign(
                 score=average([member[subject]['scaled'].to_numpy() for member in members]))
     else:
         tables = {subject: read_part(settings, subject, split) for subject in subjects}
+        if chosen:
+            tables = {subject: table[['share', 'score']].iloc[chosen[subject]] for subject, table in tables.items()}
 
     slope = get_slope(settings)
     slopes = dict.fromkeys(subjects, slope)
     if slope in LEARNED_SLOPES:
         slopes = spread.learn_slopes([{subject: read_part(settings, subject, inner) for subject in subjects}
                                       for inner in inner_splits(split)], slope)
-    reference = score_split(settings['spread_like'], subjects, split) if 'spread_like' in settings else None
+    reference = score_split(settings['spread_like'], subjects, split, chosen) if 'spread_like' in settings else None
+    offset = settings.get('submission', {}).get('offset')
+    offsets = get_offsets(json.dumps(offset), tuple(subjects), split) if offset else None
+    others = settings.get('submission', {}).get('rank_with') or {}
 
     scale = SCALES[get_scale(settings, split)]
     scaled = {}
@@ -257,6 +290,14 @@ def score_split(settings, subjects, split):
         scores = scale(scores, table['share'].mean())
         if reference:
             scores = (scores - .5) * reference[subject]['scaled'].std() / np.std(scores, ddof=1) + .5
+        if offsets:
+            scores = expit(scores - offsets[subject])  # The scale gives log-odds, and a submission has probabilities
+        if subject in others:
+            other = score_split(others[subject], [subject], split, chosen)[subject]
+            if not chosen:
+                same_clips([table, other])
+            scores = average_ranks(scores, other['score'].to_numpy())
+            table = table.assign(score=scores)  # For the AUC of the subject, because the order has changed
         scaled[subject] = table.assign(scaled=scores)
     return scaled
 
@@ -374,7 +415,11 @@ def run(config, name, subjects=None, processes=1, fresh=False):
         aucs, gains = validation.compare(scaled, variants, pairs)
         gains.to_csv(os.path.join(folder, 'gains.csv'), index=False)
         per_subject = validation.auc_per_subject(scores, list(variants))
-        write_report(os.path.join(folder, 'report.txt'), config, aucs, gains, per_subject)
+        unknown_shares = None
+        if config['validation'].get('class_shares') == 'unknown':
+            unknown_shares = compare_with_unknown_shares(variants, pairs, subjects, splits, per_subject, processes)
+            unknown_shares.to_csv(os.path.join(folder, 'gains_unknown_shares.csv'), index=False)
+        write_report(os.path.join(folder, 'report.txt'), config, aucs, gains, per_subject, unknown_shares)
     if makes_submission:
         submission = pd.concat(score_split(variants[BASE], subjects, None).values())
         submission = submission[['clip', 'scaled']].rename(columns={'scaled': 'preictal'})
@@ -397,11 +442,62 @@ def collect_scores(variants, subjects, splits):
     return [pd.concat(tables, ignore_index=True) for tables in zip(*rows)]
 
 
-def write_report(file, config, aucs, gains, per_subject):
+def score_test_sets(variants, subjects, split):
+    """
+    The AUCs of the variants on test sets with unknown class shares.
+    :return: An array samples x (all subjects, then without each one) x variants.
+    """
+    first = next(iter(variants.values()))
+    held_out = {subject: table[['recording', 'y']] for subject, table in score_split(first, subjects, split).items()}
+    aucs = np.empty((N_TEST_SETS, 1 + len(subjects), len(variants)))
+    for sample in range(N_TEST_SETS):
+        chosen = validation.draw_test_set(held_out, sample)
+        subject = np.repeat(subjects, [len(chosen[name]) for name in subjects])
+        y = np.concatenate([held_out[name]['y'].to_numpy()[chosen[name]] for name in subjects])
+        for i, settings in enumerate(variants.values()):
+            tables = score_split(settings, subjects, split, chosen)
+            scores = np.concatenate([tables[name]['scaled'].to_numpy() for name in subjects])
+            aucs[sample, :, i] = [validation.fast_auc(y[used], scores[used])
+                                  for used in [np.full(len(y), True), *(subject != name for name in subjects)]]
+    return aucs
+
+
+def compare_with_unknown_shares(variants, pairs, subjects, splits, per_subject, processes):
+    """
+    Compares variants like validation.compare, but on test sets with random class shares, see validation.draw_test_set. The
+    scale of the scores is calculated again for each of them, so this can also judge scales.
+    :param per_subject: See validation.auc_per_subject.
+    :return: The same as the second DataFrame of validation.compare, but instead of the splits won it has the gain *within* the
+             subjects: the mean of their gains, weighted by their numbers of test clips.
+    """
+    if not {split[0] for split in splits} <= set(validation.TIME_KINDS):
+        raise ValueError("Unknown class shares only work with the splits {}".format(', '.join(validation.TIME_KINDS)))
+    compared = {name: variants[name] for pair in pairs for name in pair}
+    with ProcessPoolExecutor(processes) as executor:
+        aucs = list(executor.map(functools.partial(score_test_sets, compared, subjects), splits))
+    clips = [validation.TEST_CLIPS[subject] for subject in subjects]
+    names, gains = list(compared), []
+    for new, against in pairs:
+        for kind in dict.fromkeys(split[0] for split in splits):
+            of_kind = np.mean([auc for auc, split in zip(aucs, splits) if split[0] == kind], axis=0)
+            difference = of_kind[:, :, names.index(new)] - of_kind[:, :, names.index(against)]
+            lowest = difference[:, 1:].mean(axis=0)
+            within = per_subject.loc[kind, new] - per_subject.loc[kind, against]
+            gains.append({'new': new, 'against': against, 'split': kind, 'auc': of_kind[:, 0, names.index(new)].mean(),
+                          'gain': difference[:, 0].mean(), 'lowest': lowest.min(), 'without': subjects[lowest.argmin()],
+                          'share': (difference[:, 0] > 0).mean(),
+                          'within': np.average(within[list(subjects)], weights=clips)})
+    return pd.DataFrame(gains)
+
+
+def write_report(file, config, aucs, gains, per_subject, unknown_shares=None):
     sections = [config.get('description', ''), "AUC over all subjects together", aucs.T.round(4).to_string()]
     if len(gains):
         sections += ["Gains. lowest: the lowest gain without one of the subjects. share: of the bootstrap samples "
                      "with a gain", gains.round(4).to_string(index=False)]
+    if unknown_shares is not None:
+        sections += ["The same with unknown class shares. within: the mean gain of the subjects, weighted by their test clips",
+                     unknown_shares.round(4).to_string(index=False)]
     sections += ["AUC per subject", per_subject.T.round(3).to_string()]
     text = '\n\n'.join(sections) + '\n'
     with open(file, 'w') as fp:

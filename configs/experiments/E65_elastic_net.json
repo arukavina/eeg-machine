@@ -1,0 +1,18 @@
+{
+  "description": "E65: does the elastic net of E51 get better if the last preictal recording counts 4 times as much as the first?",
+  "features": {"Dog": ["signal_descriptors"], "Patient": ["signal_descriptors"]},
+  "model": {"type": "elastic_net", "lam": 0.001, "mix": 0.1, "steps": 500, "limit": 10},
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "last counts 4 times": {"model": {"time_ratio": 4}},
+    "first counts 4 times": {"model": {"time_ratio": 0.25}}
+  },
+  "submission": {"scale": "median_log_odds"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.708673, "testlike": 0.744754, "first": 0.631359},
+      "last counts 4 times": {"forward": 0.720437, "testlike": 0.753242, "first": 0.621774},
+      "first counts 4 times": {"forward": 0.690947, "testlike": 0.731336, "first": 0.64089}
+    }
+  }
+}

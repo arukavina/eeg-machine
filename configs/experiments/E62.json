@@ -1,0 +1,31 @@
+{
+  "description": "E62: is the average of four models better with the median of the log-odds, and with an offset for how well each subject can be predicted?",
+  "members": {
+    "svm": {"config": "E47", "scale": "median_log_odds"},
+    "logistic": {"config": "E40_logistic", "scale": "median_log_odds"},
+    "xgboost": {"config": "E40_xgboost", "scale": "median_log_odds"},
+    "elastic net": {"config": "E50", "scale": "median_log_odds"}
+  },
+  "validation": {"splits": ["forward", "testlike", "first"], "cuts": ["half", "two thirds"], "seeds": 5, "class_shares": "unknown"},
+  "variants": {
+    "without the offset": {"submission": {"offset": null}},
+    "as E51": {
+      "members": {
+        "svm": "E49",
+        "logistic": {"config": "E40_logistic", "scale": "median"},
+        "xgboost": {"config": "E40_xgboost", "scale": "median"},
+        "elastic net": "E50"
+      },
+      "submission": {"offset": null}
+    }
+  },
+  "compare": [["base", "as E51"], ["without the offset", "as E51"]],
+  "submission": {"scale": "none", "offset": "E45", "file": "submission_32.csv"},
+  "expected": {
+    "auc": {
+      "base": {"forward": 0.790996, "testlike": 0.824197, "first": 0.66172},
+      "without the offset": {"forward": 0.782317, "testlike": 0.813998, "first": 0.656632},
+      "as E51": {"forward": 0.780862, "testlike": 0.79642, "first": 0.679748}
+    }
+  }
+}
