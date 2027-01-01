@@ -1,6 +1,6 @@
 """
 Features of whole minutes: the shape of the signal and its spectrum, and how the channels relate to each other. The
-slow_loud_fast features are slow waves, the loudness and fast waves, which all other features leave out.
+slow_loud_fast features are slow waves, the loudness and fast waves, which the bands features leave out.
 """
 
 import numpy as np
@@ -75,17 +75,17 @@ def signal_descriptors(frame, sampling_frequency):
 
 def slow_loud_fast_features(frame, sampling_frequency):
     """
-    Calculates what the other features leave out: slow waves, the loudness and, if the sampling frequency allows it, fast
-    waves.
+    Calculates what the bands features leave out: slow waves, the loudness and, if the sampling frequency is high enough,
+    fast waves.
     :param frame: An array of the shape (channels, samples).
     :param sampling_frequency: The sampling frequency in Hz.
-    :return: An array with the log power of the slow bands relative to 1 to 180 Hz, the log variance and the log power of
-             the fast bands. Each band has the values of all channels.
+    :return: An array with the log power of the slow bands, the log variance and the log power of the fast bands. The
+             powers are relative to the one of 1 to 180 Hz. Each band has the values of all channels.
     """
     centered = frame - frame.mean(axis=1, keepdims=True)
     frequencies = np.fft.rfftfreq(frame.shape[1], 1 / sampling_frequency)
     power = np.abs(np.fft.rfft(centered * np.hanning(frame.shape[1])))**2
-    mains = 60 * np.round(frequencies / 60)
+    mains = 60 * np.round(frequencies / 60)  # The closest multiple of 60 Hz. Below 30 Hz it's 0, which isn't noise
     used = (np.abs(frequencies - mains) >= bands.MAINS_WIDTH) | (frequencies < 30)
 
     def band_power(low, high):

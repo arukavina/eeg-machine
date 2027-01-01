@@ -118,17 +118,17 @@ def main():
                         help="Directory to write the csv files to.",
                         default=os.path.join(OUTPUT_DIR, 'features', 'fft'))
     parser.add_argument("--matlab-segment-format",
-                        help="Should the segment object be loaded with the old segment format.",
+                        help="Load the segments as Segment instead of DFSegment. --normalize-signal needs it.",
                         action='store_true',
                         dest='matlab_segment_format',
                         default=False)
     parser.add_argument("--only-missing-files",
-                        help="Should process only missing segments",
+                        help="Only process the segments that don't have a feature file yet.",
                         action='store_true',
                         dest='only_missing_files',
                         default=False)
     parser.add_argument("--window-size",
-                        help="What length in seconds the epochs should be.",
+                        help="The length of the windows in seconds.",
                         type=float,
                         default=5.0)
     parser.add_argument("--frame-length",
@@ -157,17 +157,11 @@ def main():
                         dest='normalize_signal',
                         default=False)
     parser.add_argument("--log-dir",
-                        help="Directory for writing classification log files.",
+                        help="Directory for the log files.",
                         default=LOG_DIR,
                         dest='log_path')
     parser.add_argument("--log-level",
-                        help="Logging module verbosity level:"
-                             "CRITICAL = 50"
-                             "ERROR = 40"
-                             "WARNING = 30"
-                             "INFO = 20"
-                             "DEBUG = 10"
-                             "NOTSET = 0",
+                        help="The lowest level to log: 10 is DEBUG, 20 INFO, 30 WARNING, 40 ERROR and 50 CRITICAL.",
                         default=20,
                         choices=[50, 40, 30, 20, 10, 0],
                         type=int,

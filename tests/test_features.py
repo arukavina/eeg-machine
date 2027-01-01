@@ -25,7 +25,7 @@ def test_fft_features(segment_paths):
     features = fft.extract_fft_features_for_segment(segment, feature_length_seconds=60, window_size=5)
     assert len(features) == 2
     assert len(features[0]) == len(features[1]) > 0  # No window may be missing from the last frame
-    # The extraction must leave the segment alone and not write any plots
+    # The extraction must leave the segment alone and not write any files
     assert segment.get_sampling_frequency() == 400.0
     assert not os.listdir()
 
@@ -89,6 +89,12 @@ def test_cross_correlations(segment_paths):
     assert loaded.shape == (2, n_pairs)
     assert loaded.notna().sum(axis=1).tolist() == [n_pairs, n_pairs - 15]
 
+    signal = np.random.default_rng(0).normal(size=100)
+    [(lag, _)] = cross_correlate.maximum_crosscorrelation(signal[:-3], signal[3:], (-5, 5, 1))
+    assert lag == 3
+    [(lag, _)] = cross_correlate.maximum_crosscorrelation(signal[3:], signal[:-3], (-5, 5, 1))
+    assert lag == -3
+
 
 @pytest.mark.parametrize(("feature_type", "workers"), [("fft", 1), ("xcorr", 2)])
 def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_type, workers):
@@ -112,6 +118,11 @@ def test_eeg_features_writes_csvs(subject_dir, tmp_path, monkeypatch, feature_ty
     # The two segments of each class are consecutive parts of one recording
     recordings = [line.split(",")[1] for line in (folder / "recordings.csv").read_text().split()[1:]]
     assert recordings == ["1", "1", "2", "2"]
+
+    # A second run must not touch the file, because eeg-model trains everything again if its date changes
+    os.utime(folder / "recordings.csv", (0, 0))
+    features_cli.main()
+    assert os.path.getmtime(folder / "recordings.csv") == 0
 
 
 def test_segment_normalization_ignores_loudness(segment_paths, tmp_path):

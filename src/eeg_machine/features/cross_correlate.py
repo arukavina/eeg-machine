@@ -1,4 +1,7 @@
-"""The xcorr features: the largest correlation of each pair of channels when one of them is shifted in time."""
+"""
+The xcorr features: the correlation of each pair of channels. The command of this module can also shift one of the two in
+time and keep the largest correlation. eeg-features doesn't shift them.
+"""
 
 import csv
 import os
@@ -37,7 +40,7 @@ def calculate_cross_correlations(s,
     :return: See rows_per_time_lag.
     """
 
-    eeg_logger.info("Using extraction function: XCORR calculate_cross_correlations")
+    eeg_logger.info("Extracting the xcorr features")
 
     if channels is None:
         channels = s.get_channels()
@@ -48,6 +51,13 @@ def calculate_cross_correlations(s,
         segment_start = 0
     if segment_end is None:
         segment_end = s.get_duration()
+
+    if window_length is not None:
+        windows = [(window_start, window_start + window_length)
+                   for window_start in np.arange(segment_start, segment_end, window_length)]
+    else:
+        windows = [(segment_start, segment_end)]
+    signals = {channel: [s.get_channel_data(channel, start, end) for start, end in windows] for channel in channels}
 
     results = defaultdict(list)
 
@@ -65,17 +75,7 @@ def calculate_cross_correlations(s,
                                 int(time_delta_end * frequency),
                                 max(int(time_delta_step * frequency), 1))
 
-            if window_length is not None:
-                windows = [(window_start, window_start + window_length)
-                           for window_start
-                           in np.arange(segment_start, segment_end, window_length)]
-            else:
-                windows = [(segment_start, segment_end)]
-
-            for window_start, window_end in windows:
-                window_i = s.get_channel_data(channel_i, window_start, window_end)
-                window_j = s.get_channel_data(channel_j, window_start, window_end)
-
+            for (window_start, window_end), window_i, window_j in zip(windows, signals[channel_i], signals[channel_j]):
                 # The rest at the end of a segment can be too short
                 if len(window_i) > 2:
                     time_deltas = maximum_crosscorrelation(window_i, window_j, time_delta_range, all_time_deltas)
@@ -140,7 +140,7 @@ def maximum_crosscorrelation(x, y, time_delta_range, all_time_deltas=False):
             time_deltas.append((t, c))
         if c > current_max:
             current_max = c
-            best_t = -t
+            best_t = t
 
     for t in range(0, time_delta_end + 1, time_delta_step):
         c_xy = corr(x, y, t)
@@ -239,7 +239,7 @@ def extract_features(segment_paths,
     :param time_delta_config: See time_delta_config_file in setup_time_delta.
     """
 
-    eeg_logger.info("Starting XCorrelations (XCrorr) extractor")
+    eeg_logger.info("Starting the xcorr extractor")
 
     time_delta_config = setup_time_delta(time_delta_begin, time_delta_end, time_delta_step, time_delta_config)
 
@@ -306,11 +306,11 @@ def main():
     parser.add_argument("--workers", help="The number of worker processes used for calculating the cross-correlations.",
                         type=int, default=1)
     parser.add_argument("--only-missing-files",
-                        help="Should the feature extractor only extract features for non-missing files",
+                        help="Only process the segments that don't have a feature file yet.",
                         default=False,
                         action='store_true',
                         dest='only_missing_files')
-    parser.add_argument("--resample-frequency", help="The frequency to resample to,",
+    parser.add_argument("--resample-frequency", help="The frequency to resample to.",
                         type=float,
                         dest='resample_frequency')
     parser.add_argument("--normalize-signal",
@@ -319,17 +319,11 @@ def main():
                         action='store_true',
                         dest='normalize_signal')
     parser.add_argument("--log-dir",
-                        help="Directory for writing classification log files.",
+                        help="Directory for the log files.",
                         default=fu.LOG_DIR,
                         dest='log_path')
     parser.add_argument("--log-level",
-                        help="Logging module verbosity level:"
-                             "CRITICAL = 50"
-                             "ERROR = 40"
-                             "WARNING = 30"
-                             "INFO = 20"
-                             "DEBUG = 10"
-                             "NOTSET = 0",
+                        help="The lowest level to log: 10 is DEBUG, 20 INFO, 30 WARNING, 40 ERROR and 50 CRITICAL.",
                         default=20,
                         choices=[50, 40, 30, 20, 10, 0],
                         type=int,
@@ -345,7 +339,7 @@ def main():
     global eeg_logger
     eeg_logger = logging.getLogger('eeg_machine.features.cross_correlate')
 
-    eeg_logger.info("Calculating Cross-Correlation (XCorr) features")
+    eeg_logger.info("Calculating the xcorr features")
 
     extract_features(segment_paths=args.segments,
                      output_dir=args.csv_directory,

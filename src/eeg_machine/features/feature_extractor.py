@@ -60,7 +60,8 @@ def extract(segment_paths,
 
     if sample_size is not None:
         if sample_size > len(segments):
-            raise ValueError("The sample size {} is larger than the number of segments, {}".format(sample_size, len(segments)))
+            raise ValueError("The sample size {} is larger than the number of segments, {}"
+                             .format(sample_size, len(segments)))
         # Always pick the same segments, so that every feature type covers the same ones
         segments = random.Random(0).sample(segments, sample_size)
 
@@ -97,29 +98,41 @@ def extract(segment_paths,
         write_recordings(list(folder_segments), folder)
 
 
+@functools.lru_cache(maxsize=None)
+def read_sequence(segment_path):
+    """
+    The place of a training segment in its hour of recording, from 1 to 6. It's kept in memory, because every feature
+    type needs it and the whole file has to be loaded for it.
+    """
+    return sg.Segment(segment_path).get_sequence()
+
+
 def write_recordings(segment_paths, output_dir):
     """
     Writes a table with the recording that each training segment is from. An hour of recording is cut into six segments,
     which are numbered by their sequence. They are much alike, so validation has to keep them together.
     :param segment_paths: The training segments of a subject, sorted.
     """
-    rows = []
+    rows = [['segment', 'recording']]
     previous_class, previous_sequence, recording = None, None, 0
     for segment_path in segment_paths:
         name = os.path.basename(segment_path)
         segment_class = name.split('_segment_')[0]
-        sequence = sg.Segment(segment_path).get_sequence()
+        sequence = read_sequence(segment_path)
         # Some recordings aren't complete, so only the restart of the sequence shows where the next one begins
         if segment_class != previous_class or sequence <= previous_sequence:
             recording += 1
-        rows.append([name, recording])
+        rows.append([name, str(recording)])
         previous_class, previous_sequence = segment_class, sequence
 
+    path = os.path.join(output_dir, fu.RECORDINGS_FILE)
+    if os.path.exists(path):
+        with open(path) as csv_file:
+            if list(csv.reader(csv_file)) == rows:
+                return  # eeg-model trains everything again if a file in this folder has a new date
     os.makedirs(output_dir, exist_ok=True)
-    with open(os.path.join(output_dir, fu.RECORDINGS_FILE), 'w') as csv_file:
-        csv_writer = csv.writer(csv_file)
-        csv_writer.writerow(['segment', 'recording'])
-        csv_writer.writerows(rows)
+    with open(path, 'w') as csv_file:
+        csv.writer(csv_file).writerows(rows)
 
 
 def worker_function(segment_path,

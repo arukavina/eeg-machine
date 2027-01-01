@@ -8,7 +8,6 @@ synchrony." Journal of neuroscience methods 111.2 (2001): 83-98.
 import logging
 import datetime
 import os.path
-import random
 
 import mne
 import numpy as np
@@ -31,53 +30,19 @@ def epochs_from_segment(segment, window_size=5.0):
 
     assert isinstance(segment, sg.Segment) or isinstance(segment, sg.DFSegment)
 
-    ch_names = list(segment.get_channels())
-    ch_types = ['eeg' for _ in range(len(ch_names))]
     sample_rate = segment.get_sampling_frequency()
-
-    info = mne.create_info(ch_names, sample_rate, ch_types)
-
+    info = mne.create_info(list(segment.get_channels()), sample_rate, 'eeg')
     raw = mne.io.RawArray(np.asarray(segment.get_data()), info)
 
-    # Any number works as the event id, if it fits in 32 bits
-    random_id = random.randrange(2147483647)
-    events = make_fixed_length_events(raw, random_id, window_duration=window_size)
+    # Not mne.make_fixed_length_events, because that leaves out a sample between some of the windows
+    samples_per_window = int(sample_rate * window_size)
+    n_windows = int(int(segment.get_duration()) / window_size)
+    starts = np.arange(n_windows) * samples_per_window
+    events = np.column_stack([starts, np.zeros_like(starts), np.ones_like(starts)])  # The last column is the event id
+
     # mne includes the sample at tmax, so stop one earlier. Otherwise the last window doesn't fit and is dropped
-    samples_per_window = int(np.floor(sample_rate * window_size))
-    epochs = mne.Epochs(raw, events, event_id=random_id, tmin=0, tmax=(samples_per_window - 1) / sample_rate,
-                        baseline=(0, 0))  # Subtracts the first sample of each window
-
-    return epochs
-
-
-def make_fixed_length_events(raw, event_id, window_duration=5.):
-    """
-    Marks the start of each window. Unlike the function of mne with the same name, all windows have the same number of
-    samples.
-    :return: An array of events for mne.Epochs.
-    """
-
-    start = raw.time_as_index(0)
-    start = start[0] + raw.first_samp
-    frequency = raw.info['sfreq']
-
-    if not isinstance(event_id, int):
-        raise ValueError('event_id must be an integer')
-
-    total_duration = int(np.floor(raw.n_times / frequency))
-    floored_samples_per_window = int(np.floor(frequency * window_duration))
-    floored_windows_per_segment = int(np.floor(total_duration /
-                                               window_duration))
-
-    stop = floored_windows_per_segment * floored_samples_per_window
-
-    event_samples = np.arange(
-        start, stop, np.floor(frequency * window_duration)).astype(int)
-
-    n_events = len(event_samples)
-    events = np.c_[event_samples, np.zeros(n_events, dtype=int),
-                   event_id * np.ones(n_events, dtype=int)]
-    return events
+    return mne.Epochs(raw, events, event_id=1, tmin=0, tmax=(samples_per_window - 1) / sample_rate,
+                      baseline=(0, 0))  # Subtracts the first sample of each window
 
 
 def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, window_size=5):
@@ -86,10 +51,10 @@ def calculate_segment_wavelet_synchrony(segment, feature_length_seconds=60, wind
     :param feature_length_seconds: The length of a frame, a multiple of *window_size*.
     :param window_size: The length of a window in seconds.
     :return: A dictionary from the number of each frame to its features: all windows of the first band, then all windows
-             of the next one and so on.
+             of the next one and so on. The bands are in alphabetical order.
     """
 
-    eeg_logger.info("Using extraction function: WAVELETS calculate_segment_wavelet_synchrony")
+    eeg_logger.info("Extracting the wavelets features")
 
     windows_in_frame = int(feature_length_seconds / window_size)
     total_windows = int(segment.get_duration() / window_size)
@@ -162,41 +127,23 @@ def band_wavelet_synchrony(epochs, start_freq, stop_freq):
 
     freqs = list(range(start_freq, stop_freq))
     tf_decompositions = []
-    for n, _ in enumerate(epochs):
+    for window in epochs.get_data():
         # The complex output keeps the phase
-        tfd = mne.time_frequency.tfr_morlet(epochs[n],
-                                            freqs=freqs,
-                                            n_cycles=2,
-                                            use_fft=True,
-                                            output='complex',
-                                            average=False,
-                                            return_itc=False)
-
-        coefficients = tfd.data[0]  # There is only one epoch in tfd
+        [coefficients] = mne.time_frequency.tfr_array_morlet(window[np.newaxis], epochs.info['sfreq'], freqs,
+                                                             n_cycles=2, zero_mean=True, use_fft=True,
+                                                             output='complex')
+        amplitudes, conjugates = np.absolute(coefficients), coefficients.conjugate()
         n_channels, n_frequencies, n_samples = coefficients.shape
 
-        av_phase_sync = np.zeros((n_channels, n_channels), dtype=np.double)
-        for frequency_idx in range(n_frequencies):
-            freq_coefficients = coefficients[:, frequency_idx, :]
-            freq_phase_sync = np.zeros((n_channels, n_channels), dtype=np.double)
-            for ch_i in range(n_channels):
-                for ch_j in range(ch_i + 1, n_channels):
-                    ch_i_vals = freq_coefficients[ch_i, :]
-                    ch_j_vals = freq_coefficients[ch_j, :]
-                    # The phase difference at each sample, as a complex number of length 1
-                    angles = ((ch_i_vals * ch_j_vals.conjugate()) /
-                              (np.absolute(ch_i_vals) * np.absolute(ch_j_vals)))
-                    # The length of their mean is 1 if the phase difference is constant, and close to 0 if it's random
-                    phase_sync = np.absolute(angles.sum() / n_samples)
-                    if (phase_sync > 1.0) or (phase_sync < 0.0):
-                        eeg_logger.warning("Invalid phase synchrony: {}".format(phase_sync))
-                    freq_phase_sync[ch_i, ch_j] = phase_sync
+        av_phase_sync = np.zeros((n_channels, n_channels))
+        for f in range(n_frequencies):
+            for i in range(n_channels - 1):
+                # The phase difference to each of the next channels at each sample, as a complex number of length 1
+                angles = coefficients[i, f] * conjugates[i + 1:, f] / (amplitudes[i, f] * amplitudes[i + 1:, f])
+                # The length of their mean is 1 if the phase difference is constant, and close to 0 if it's random
+                av_phase_sync[i, i + 1:] += np.absolute(angles.sum(axis=-1) / n_samples)
 
-            av_phase_sync += freq_phase_sync
-
-        av_phase_sync /= n_frequencies
-
-        tf_decompositions.append(av_phase_sync)
+        tf_decompositions.append(av_phase_sync / n_frequencies)
 
     return tf_decompositions
 
@@ -216,7 +163,7 @@ def extract_features(segment_paths,
                      queue=None):
     """Extracts the wavelets features of many segments, see feature_extractor.extract."""
 
-    eeg_logger.info("Starting Wavelets extractor")
+    eeg_logger.info("Starting the wavelets extractor")
 
     feature_extractor.extract(segment_paths,
                               calculate_segment_wavelet_synchrony,
@@ -244,12 +191,12 @@ def main():
                         nargs='+',
                         metavar="SEGMENT_FILE")
     parser.add_argument("--matlab-segment-format",
-                        help="Should the segment object be loaded with the old segment format.",
+                        help="Load the segments as Segment instead of DFSegment. --normalize-signal needs it.",
                         action='store_true',
                         dest='matlab_segment_format',
                         default=False)
     parser.add_argument("--only-missing-files",
-                        help="Should process only missing segments",
+                        help="Only process the segments that don't have a feature file yet.",
                         action='store_true',
                         dest='only_missing_files',
                         default=False)
@@ -257,7 +204,7 @@ def main():
                         help="Directory to write the csv files to.",
                         default=os.path.join(OUTPUT_DIR, 'features', 'wavelets'))
     parser.add_argument("--window-size",
-                        help="What length in seconds the epochs should be.",
+                        help="The length of the windows in seconds.",
                         type=float,
                         default=5.0)
     parser.add_argument("--feature-length",
@@ -270,7 +217,7 @@ def main():
                         type=int,
                         default=1)
     parser.add_argument("--resample-frequency",
-                        help="The frequency to resample to,",
+                        help="The frequency to resample to.",
                         type=float,
                         dest='resample_frequency')
     parser.add_argument("--sample-size",
@@ -283,17 +230,11 @@ def main():
                         dest='normalize_signal',
                         default=False)
     parser.add_argument("--log-dir",
-                        help="Directory for writing classification log files.",
+                        help="Directory for the log files.",
                         default=LOG_DIR,
                         dest='log_path')
     parser.add_argument("--log-level",
-                        help="Logging module verbosity level:"
-                             "CRITICAL = 50"
-                             "ERROR = 40"
-                             "WARNING = 30"
-                             "INFO = 20"
-                             "DEBUG = 10"
-                             "NOTSET = 0",
+                        help="The lowest level to log: 10 is DEBUG, 20 INFO, 30 WARNING, 40 ERROR and 50 CRITICAL.",
                         default=20,
                         choices=[50, 40, 30, 20, 10, 0],
                         type=int,
@@ -309,7 +250,7 @@ def main():
     global eeg_logger
     eeg_logger = logging.getLogger('eeg_machine.features.wavelets')
 
-    eeg_logger.info("Calculating Wavelets features")
+    eeg_logger.info("Calculating the wavelets features")
 
     extract_features(args.segments,
                      output_dir=args.csv_directory,

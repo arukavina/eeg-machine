@@ -10,15 +10,16 @@ coupling: which bands of a channel become stronger and weaker together
 import numpy as np
 import scipy.signal
 
+from eeg_machine.features import bands
+
 MEMORY_LAGS = (1, 2, 4, 8, 16, 32, 64)  # In samples
 COUPLING_BANDS_HZ = ((1, 4), (4, 8), (8, 15), (15, 30), (30, 70), (70, 170))
-MAINS_HZ = (60, 120, 180)
 
 
 def load_signal(segment):
     """
-    Returns the signal and its sampling frequency. The patients were recorded at 5000 Hz and are resampled to 400 Hz, close
-    to the dogs.
+    Returns the signal and its sampling frequency. The patients were recorded at 5000 Hz and are resampled to 400 Hz,
+    close to the dogs.
     """
     data = np.asarray(segment.get_data(), dtype=float)
     frequency = segment.get_sampling_frequency()
@@ -215,7 +216,7 @@ def coupling_features(data, frequency):
     windows = (windows - windows.mean(axis=-1, keepdims=True)) * np.hanning(samples)
     power = np.abs(np.fft.rfft(windows))**2
     frequencies = np.fft.rfftfreq(samples, 1 / frequency)
-    used = np.all([np.abs(frequencies - mains) >= 3 for mains in MAINS_HZ], axis=0)
+    used = np.all([np.abs(frequencies - mains) >= bands.MAINS_WIDTH for mains in bands.MAINS_HZ], axis=0)
 
     log_power = np.log(np.stack([power[..., (frequencies >= low) & (frequencies < high) & used].sum(axis=-1)
                                  for low, high in COUPLING_BANDS_HZ], axis=-2) + 1e-9)

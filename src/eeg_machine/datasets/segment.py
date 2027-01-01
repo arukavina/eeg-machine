@@ -107,6 +107,13 @@ def load_subject_center_and_scale(mat_filename, stats_glob, center_name, scale_n
     return center, scale
 
 
+def sample_range(start_time, end_time, frequency):
+    """The samples between two times in seconds, as a slice. Without a time, it goes to the start or the end."""
+    start = None if start_time is None else int(np.floor(start_time * frequency))
+    end = None if end_time is None else int(np.ceil(end_time * frequency))
+    return slice(start, end)
+
+
 def resample(data, frequency, new_frequency, axis):
     n_samples = int(data.shape[axis] * new_frequency / frequency)
     return scipy.signal.resample(data, n_samples, axis=axis)
@@ -140,9 +147,6 @@ class Segment:
             segment_logger.info("Error when loading {}".format(mat_filename))
             raise exception
 
-    def get_name(self):
-        return self.name
-
     def get_filename(self):
         return self.filename
 
@@ -169,22 +173,8 @@ class Segment:
         if isinstance(channel, int):
             index = channel
         else:
-            index = list(self.get_channels()).index(str(channel))
-
-        if start_time is not None or end_time is not None:
-            if start_time is None:
-                start_index = 0
-            else:
-                start_index = int(np.floor(start_time * self.get_sampling_frequency()))
-
-            if end_time is None:
-                end_index = self.mat_struct.data.shape[1]
-            else:
-                end_index = int(np.ceil(end_time * self.get_sampling_frequency()))
-
-            return self.get_data()[index][start_index:end_index]
-        else:
-            return self.get_data()[index]
+            index = self.get_channels().index(str(channel))
+        return self.get_data()[index][sample_range(start_time, end_time, self.get_sampling_frequency())]
 
     def get_data(self):
         return self.mat_struct.data
@@ -209,11 +199,7 @@ class Segment:
         :param scale: An array of the shape (n_channels, 1).
         """
 
-        limits = k * scale
-        outliers = np.abs(self.mat_struct.data) > limits
-        limited = np.sign(self.mat_struct.data) * limits
-        assert isinstance(limited, np.ndarray)
-        self.mat_struct.data[outliers] = limited[outliers]
+        self.mat_struct.data = np.clip(self.mat_struct.data, -k * scale, k * scale)
 
     def subtract_channel_average(self):
         """Removes what all channels have in common."""
@@ -229,9 +215,6 @@ class Segment:
 
         self.mat_struct.data = self.mat_struct.data / scale
 
-    def mean(self):
-        return np.mean(self.mat_struct.data, axis=1)[:, np.newaxis]
-
     def median(self):
         return np.median(self.mat_struct.data, axis=1)[:, np.newaxis]
 
@@ -240,16 +223,13 @@ class Segment:
         The median absolute deviation of each channel, scaled so that it's close to the SD for a normal distribution.
         """
 
-        c = scipy.stats.norm.ppf(3 / 4)
         if median is None:
-            subject_median = self.median()
-        else:
-            subject_median = median
-        median_residuals = self.mat_struct.data - subject_median
-        mad = np.median(np.abs(median_residuals), axis=1)[:, np.newaxis]
-        return mad / c
+            median = self.median()
+        mad = np.median(np.abs(self.mat_struct.data - median), axis=1)[:, np.newaxis]
+        return mad / scipy.stats.norm.ppf(3 / 4)
 
-class DFSegment(object):
+
+class DFSegment:
     """A segment with the signal in a DataFrame, one column per channel. eeg-stats uses it."""
     def __init__(self, sampling_frequency, dataframe):
         self.sampling_frequency = sampling_frequency
@@ -267,42 +247,11 @@ class DFSegment(object):
 
     def get_channel_data(self, channel, start_time=None, end_time=None):
         """See Segment.get_channel_data."""
-        if isinstance(channel, int):
-            channel_index = self.get_channels()[channel]
-        else:
-            channel_index = channel
+        name = self.get_channels()[channel] if isinstance(channel, int) else channel
+        return self.dataframe[name].iloc[sample_range(start_time, end_time, self.sampling_frequency)]
 
-        if start_time is None and end_time is None:
-            return self.dataframe.loc[:, channel_index]
-        else:
-            if start_time is None:
-                start_index = 0
-            else:
-                start_index = int(np.floor(start_time * self.get_sampling_frequency()))
-
-            if end_time is None:
-                end_index = self.get_n_samples()
-            else:
-                end_index = int(np.ceil(end_time * self.get_sampling_frequency()))
-            return self.dataframe[channel_index].iloc[start_index:end_index]
-
-    def get_data(self, start_time=None, end_time=None):
-        if start_time is None and end_time is None:
-            return self.dataframe.transpose()
-        else:
-            if start_time is None:
-                start_index = 0
-            else:
-                start_index = int(np.floor(start_time * self.get_sampling_frequency()))
-
-            if end_time is None:
-                end_index = self.get_n_samples()
-            else:
-                end_index = int(np.ceil(end_time * self.get_sampling_frequency()))
-            return self.dataframe.iloc[start_index:end_index].transpose()
-
-    def get_length_sec(self):
-        return self.get_duration()
+    def get_data(self):
+        return self.dataframe.transpose()
 
     def get_sampling_frequency(self):
         return self.sampling_frequency
